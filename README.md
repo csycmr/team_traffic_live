@@ -7,6 +7,10 @@
 - [대시보드](https://flask-production-343483a0.up.railway.app/)
 - [기자용 뉴스룸](https://flask-production-343483a0.up.railway.app/newsroom)
 
+## 탐사 분석 및 시각화 인계
+
+- [노인보호구역 탐사 분석 및 시각화 인계](docs/INVESTIGATION.md): 분석 우선순위, 분석 결과, 데이터 계산 기준, 시각화 의도와 해석상 주의사항을 정리합니다.
+
 ## 화면 구성
 
 | 영역 | 내용 |
