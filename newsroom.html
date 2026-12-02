@@ -896,7 +896,7 @@
         <input id="photoQuery" type="search" placeholder="제목·키워드·캡션 검색 (예: 노인보호구역, 성대전통시장)" maxlength="100">
         <button type="submit">검색</button>
       </form>
-      <p class="draft-note">이용 허가가 확인되지 않은 사진도 배치할 수 있지만, 편집장 승인 화면에 경고가 표시됩니다.</p>
+      <p class="draft-note">이용 허가가 확인되지 않은 사진도 배치할 수 있고, 편집장 승인 후 기사 게시판에 게재됩니다. 승인 화면에 경고가 표시됩니다.</p>
       <div id="photoGrid" class="photo-grid"></div>
     </div>
     <p id="photoPickerStatus" class="draft-status" role="status" aria-live="polite"></p>
@@ -2169,7 +2169,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     const unconfirmed = results.filter(r => r.state === 'ok' && r.asset.rights_status === UNCONFIRMED);
     const missing = results.filter(r => r.state === 'missing');
     if (!unconfirmed.length && !missing.length) {
-      warning.replaceChildren(el('span', '', `본문 사진 ${ids.length}장 모두 이용 권한 상태가 기록돼 있습니다. 공개 기사에는 사진 없이 글만 나갑니다.`));
+      warning.replaceChildren(el('span', '', `본문 사진 ${ids.length}장 모두 이용 권한 상태가 기록돼 있습니다. 승인하면 사진도 기사 게시판에 함께 게재됩니다.`));
       return;
     }
     warning.replaceChildren();
@@ -2180,7 +2180,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       warning.append(list);
     }
     if (missing.length) warning.append(el('div', '', `찾을 수 없는 사진 번호: ${missing.map(r => '#' + r.id).join(', ')}`));
-    warning.append(el('div', '', '승인은 가능합니다. 공개 기사에는 사진 없이 글만 나가며, 사진을 실제로 게재하려면 이용 조건을 먼저 확인하세요.'));
+    warning.append(el('div', '', '승인하면 이용 허가 미확인 사진도 기사 게시판에 그대로 게재됩니다. 게재 전 이용 조건을 확인하세요.'));
   }
   new MutationObserver(checkEditorPhotos).observe(edBody, {childList: true, characterData: true, subtree: true});
   document.addEventListener('newsroom:media-login', checkEditorPhotos);
