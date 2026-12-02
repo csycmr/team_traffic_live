@@ -6,6 +6,9 @@
 
   <title>기사 작성 | 서울 교통안전 라이브</title>
   <link rel="stylesheet" href="/assets/newsroom-nav.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700;900&display=swap">
 
   <style>
     :root {
@@ -351,7 +354,7 @@
     .wb-context strong { color:var(--text); font-weight:700; }
 
     /* 작업대: 화면 전체 폭 3열, 열마다 따로 스크롤 */
-    .wb { display:grid; grid-template-columns:minmax(330px,.92fr) minmax(560px,1.75fr) minmax(380px,1.08fr); gap:1px; background:var(--line); height:calc(100dvh - var(--wb-head)); min-height:560px; }
+    .wb { display:grid; grid-template-columns:minmax(320px,.85fr) minmax(560px,1.55fr) minmax(420px,1.2fr); gap:1px; background:var(--line); height:calc(100dvh - var(--wb-head)); min-height:560px; }
     .wb-col { min-width:0; overflow:auto; background:var(--col); padding:14px; display:flex; flex-direction:column; gap:14px; scrollbar-width:thin; scrollbar-color:#c5cfd9 transparent; }
     .wb-stage { scroll-margin-top:14px; }
     .wb-stage-head { display:flex; align-items:flex-start; gap:10px; padding:2px 2px 10px; }
@@ -367,8 +370,8 @@
 
     /* 열 폭에 맞춰 단계 내부 2단 구성을 정리 */
     .rec-layout, .validation-grid, .ed-grid, .published-grid { grid-template-columns:1fr!important; margin-top:0!important; gap:12px!important; }
-    .draft-grid { grid-template-columns:minmax(190px,232px) minmax(0,1fr)!important; margin-top:0!important; gap:12px!important; }
-    .draft-ideas { max-height:calc(100dvh - var(--wb-head) - 230px); }
+    .draft-grid { grid-template-columns:1fr!important; margin-top:0!important; gap:12px!important; }
+    .draft-ideas { max-height:320px; overflow:auto; }
     .rec-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .rec-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); }
     /* 검수·승인은 가운데 열에서 고른 기사를 따라가므로 각자의 목록은 숨긴다 */
@@ -450,20 +453,18 @@
 
     /* 반응형: 중간 폭은 2열(추천은 위), 좁은 폭은 한 줄로 쌓고 페이지 스크롤 */
     @media (max-width: 1499px) {
-      /* 초안을 왼쪽 넓은 칸에, 추천과 검수·승인·공개를 오른쪽에 쌓는다 */
-      .wb { grid-template-columns:minmax(0,1.55fr) minmax(360px,1fr); grid-template-areas:"b a" "b c"; grid-template-rows:auto 1fr; height:auto; min-height:0; }
+      /* 노트북 폭: 왼쪽에 초안 진행(02~05)과 추천, 오른쪽에 미리보기 고정 */
+      .wb { grid-template-columns:minmax(0,1.35fr) minmax(380px,1fr); grid-template-areas:"b c" "a c"; grid-template-rows:auto 1fr; }
       .wb-col-a { grid-area:a; } .wb-col-b { grid-area:b; } .wb-col-c { grid-area:c; }
-      .wb-col { overflow:visible; }
-      .wb-col-b .wb-stage { position:sticky; top:0; }
-      .draft-ideas { max-height:520px; }
+      .wb-col-a, .wb-col-b { overflow:visible; }
+      .wb { height:auto; min-height:0; }
+      .wb-col-c { position:sticky; top:0; height:100dvh; overflow:auto; }
     }
     @media (max-width: 1099px) {
       .wb-header { grid-template-columns:1fr; grid-template-areas:"brand" "flow" "context"; }
       .wb-meta { flex-wrap:wrap; gap:6px 14px; } .wb-context { flex-basis:100%; white-space:normal; }
       .wb { grid-template-columns:1fr; grid-template-areas:"a" "b" "c"; grid-template-rows:none; }
-      .wb-col-b .wb-stage { position:static; }
-      .draft-grid { grid-template-columns:1fr!important; }
-      .draft-ideas { max-height:240px; }
+      .wb-col-c { position:static; height:auto; overflow:visible; }
     }
     @media (max-width: 640px) {
       .wb-header { padding:12px 14px; }
@@ -491,6 +492,44 @@
     .wb-login-actions button:disabled { opacity:.6; cursor:wait; }
     .wb-login-actions a { font-size:13px; color:var(--muted); }
     body.wb-locked .wb, body.wb-locked .wb-header nav, body.wb-locked .wb-meta { visibility:hidden; }
+
+    /* 기사거리 고르기: 편집 박스 상단 한 줄 + 접이식 목록 */
+    .idea-picker { margin:-4px 0 14px; border:1px solid var(--line); border-radius:9px; background:var(--card-2); }
+    .idea-picker summary { display:flex; align-items:center; gap:10px; padding:10px 12px; cursor:pointer; list-style:none; }
+    .idea-picker summary::-webkit-details-marker { display:none; }
+    .idea-picker-label { flex:0 0 auto; padding:2px 7px; border-radius:5px; background:var(--mint-soft); color:var(--mint); font:700 11px var(--head-font); }
+    .idea-picker summary strong { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:700 14px/1.4 var(--head-font); color:var(--text); }
+    .idea-picker-hint { flex:0 0 auto; font-size:12px; font-weight:700; color:var(--mint); }
+    .idea-picker-hint::after { content:" ▾"; }
+    .idea-picker[open] .idea-picker-hint::after { content:" ▴"; }
+    .idea-picker-body { padding:0 12px 12px; border-top:1px solid var(--line); }
+    .idea-picker-tools { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; }
+    .idea-picker-tools .draft-status { margin:0; font-size:12px; color:var(--muted)!important; }
+    .idea-picker-tools button { padding:6px 11px; border-radius:7px; border:1px solid var(--mint-line); background:transparent; color:var(--mint); font:700 12px var(--head-font); cursor:pointer; }
+    .idea-picker .draft-ideas { margin-top:0; gap:6px; }
+    .idea-picker .draft-idea { padding:9px 11px; }
+    .idea-picker .draft-idea strong { font-size:13px; }
+    #draftIdeaInfo { display:none; }  /* 같은 내용이 위 한 줄에 보인다 */
+
+    /* 오른쪽 열: 게시판(신문 지면) 모양의 기사 미리보기 */
+    .wb-col-c { background:#efeadf; }
+    .wb-preview .wb-stage-head .wb-no { font-size:15px; }
+    .np-sheet { background:#f7f4ec; border:1px solid #d9d1bf; box-shadow:0 1px 3px rgba(21,21,21,.08); padding:18px 26px 30px; color:#151515; }
+    .np-ear { display:flex; justify-content:space-between; gap:10px; font:700 11px var(--head-font); letter-spacing:.2em; color:#9b1c1c; }
+    .np-ear span:last-child { letter-spacing:0; font-weight:500; color:#6d685d; font-family:"Noto Sans KR", sans-serif; }
+    .np-rule { margin:8px 0 18px; border-top:3px solid #151515; border-bottom:1px solid #151515; height:5px; }
+    .wb-preview #photoPreview { margin:0; padding:0!important; border:0!important; background:transparent!important; color:#151515!important; font:400 16px/1.95 "Noto Serif KR", "Nanum Myeongjo", "Batang", serif; word-break:keep-all; overflow-wrap:anywhere; }
+    .wb-preview #photoPreview h4 { margin:0 0 12px; font:900 clamp(24px,2vw,32px)/1.25 "Noto Serif KR", serif!important; letter-spacing:-.035em; color:#151515!important; }
+    .wb-preview #photoPreview h4::after { content:"서울 교통안전 라이브 데이터팀 · 미리보기"; display:block; margin-top:12px; padding:7px 0; border-top:1px solid #151515; border-bottom:1px solid #cfc7b5; font:500 12px "Noto Sans KR", sans-serif; letter-spacing:0; color:#3a3833; }
+    .wb-preview #photoPreview p { margin:0 0 1.05em; font:inherit; color:#151515!important; text-align:left; white-space:pre-wrap; }
+    .wb-preview #photoPreview h4 + p::first-letter { float:left; font:900 3.4em/.92 "Noto Serif KR", serif; margin:.06em .1em 0 0; }
+    .wb-preview .photo-figure { margin:20px 0 22px; }
+    .wb-preview .photo-figure img { max-height:none; border-radius:0; background:#e9e3d6!important; }
+    .wb-preview .photo-figure figcaption { margin-top:7px; padding-bottom:8px; border-bottom:1px solid #cfc7b5; font:400 13px/1.6 "Noto Serif KR", serif!important; color:#3a3833!important; }
+    .wb-preview .photo-figure small { font:500 11.5px "Noto Sans KR", sans-serif; color:#6d685d!important; margin-top:3px; }
+    .wb-preview .rights-flag { margin-top:6px; }
+    .wb-preview .photo-missing { background:#efe9dc!important; border-color:#cfc7b5!important; color:#6d685d!important; border-radius:0; font-family:"Noto Sans KR", sans-serif; }
+    .wb-preview .photo-chip { background:#efe9dc!important; color:#9b1c1c!important; }
   </style>
 </head>
 
@@ -577,17 +616,17 @@
     </div>
     <div class="wb-col wb-col-b">
     <section class="wb-stage" id="stage1" data-stage="1" aria-labelledby="stage1Title">
-      <header class="wb-stage-head"><span class="wb-no">02</span><div><h2 id="stage1Title">기사 초안</h2><p>저장한 기사거리를 고르고, 확인된 근거로 초안을 쓰고 사진을 배치합니다.</p></div><span class="wb-state" data-state="1"></span></header>
+      <header class="wb-stage-head"><span class="wb-no">02</span><div><h2 id="stage1Title">기사 초안</h2><p>기사거리를 고르고, 확인된 근거로 초안을 쓰고 사진을 배치합니다. 결과는 오른쪽 미리보기에 바로 보입니다.</p></div><span class="wb-state" data-state="1"></span></header>
       <div id="draftApp" hidden>
         <div class="draft-grid">
           <section class="draft-pane">
-            <h3>저장된 기사거리</h3>
-            <p>기사거리를 선택하면 기존 초안을 먼저 조회합니다.</p>
-            <div class="draft-actions"><button type="button" id="draftReload" class="secondary">목록 새로고침</button></div>
-            <p id="draftListStatus" class="draft-status" role="status"></p>
-            <div id="draftIdeas" class="draft-ideas"></div>
-          </section>
-          <section class="draft-pane">
+            <details class="idea-picker" id="ideaPicker">
+              <summary><span class="idea-picker-label">기사거리</span><strong id="ideaPickerTitle">기사거리를 고르세요</strong><span class="idea-picker-hint">목록 열기</span></summary>
+              <div class="idea-picker-body">
+                <div class="idea-picker-tools"><span id="draftListStatus" class="draft-status" role="status"></span><button type="button" id="draftReload" class="secondary">목록 새로고침</button></div>
+                <div id="draftIdeas" class="draft-ideas"></div>
+              </div>
+            </details>
             <h3>기사 초안 작성·편집</h3>
             <p id="draftIdeaInfo">왼쪽에서 기사거리를 선택해 주세요.</p>
             <p class="draft-note">AI가 만든 초안은 기사 확정본이 아닙니다. 통계의 집계 기준, 원문 출처, 인과관계 표현을 기자가 확인해야 합니다. 새 초안 생성 시 API 요금이 발생할 수 있습니다.</p>
@@ -604,12 +643,11 @@
             <label class="draft-field">기사 제목<input type="text" id="draftTitle" maxlength="500" placeholder="초안을 생성하거나 불러오세요" disabled></label>
             <div class="photo-toolbar" aria-label="본문 사진">
               <button id="photoInsert" type="button" disabled title="본문의 커서 위치에 사진 자리를 넣습니다">사진 넣기</button>
-              <button id="photoPreviewToggle" type="button" class="secondary" aria-pressed="false">미리보기</button>
+              <button id="photoPreviewToggle" type="button" class="secondary" aria-pressed="true" hidden>미리보기</button>
               <a href="/newsroom/media" target="_blank" rel="noopener" class="photo-library-link">사진 라이브러리 열기 ↗</a>
             </div>
             <label class="draft-field">기사 본문<textarea id="draftContent" placeholder="기사 초안 본문" disabled></textarea></label>
-            <p class="draft-note photo-help">사진은 본문에 <code>[[사진:번호]]</code> 한 줄로 들어갑니다. 줄을 옮기면 위치가 바뀌고, 지우면 빠집니다. 사진은 워크스페이스 안에서만 보이고, 승인 후 공개되는 기사에는 글만 나갑니다.</p>
-            <section id="photoPreview" class="photo-preview" hidden aria-label="본문 미리보기" aria-live="polite"></section>
+            <p class="draft-note photo-help">사진은 본문에 <code>[[사진:번호]]</code> 한 줄로 들어갑니다. 줄을 옮기면 위치가 바뀌고, 지우면 빠집니다. 배치 결과는 오른쪽 기사 미리보기에서 바로 확인할 수 있습니다.</p>
             <div class="draft-actions"><button id="draftSave" type="button" disabled>수정 내용 MySQL 저장</button></div>
             <p id="draftStatus" class="draft-status" role="status" aria-live="polite"></p>
             <section id="draftEvidenceSection" hidden
@@ -625,10 +663,8 @@
         </div>
       </div>
     </section>
-    </div>
-    <div class="wb-col wb-col-c">
     <section class="wb-stage" id="stage2" data-stage="2" aria-labelledby="stage2Title">
-      <header class="wb-stage-head"><span class="wb-no">03</span><div><h2 id="stage2Title">자동 사실 검수</h2><p>가운데에서 고른 기사의 통계·연도·출처·인과 표현을 검사합니다.</p></div><span class="wb-state" data-state="2"></span></header>
+      <header class="wb-stage-head"><span class="wb-no">03</span><div><h2 id="stage2Title">자동 사실 검수</h2><p>위에서 고른 기사의 통계·연도·출처·인과 표현을 검사합니다.</p></div><span class="wb-state" data-state="2"></span></header>
       <div id="validationApp" hidden>
         <div class="validation-grid">
           <section class="validation-pane" aria-label="검수할 기사 목록">
@@ -707,6 +743,16 @@
             </article>
           </section>
         </div>
+      </div>
+    </section>
+    </div>
+    <div class="wb-col wb-col-c">
+    <section class="wb-stage wb-preview" id="stagePreview" aria-labelledby="previewTitle">
+      <header class="wb-stage-head"><span class="wb-no" aria-hidden="true">◧</span><div><h2 id="previewTitle">기사 미리보기</h2><p>게시판 지면 모양으로 지금 원고를 보여 줍니다. 사진은 워크스페이스 안에서만 보이고, 공개 게시판에는 글만 실립니다.</p></div><span class="wb-state" id="previewState"></span></header>
+      <div class="np-sheet">
+        <div class="np-ear"><span>연재기획 · 심층취재</span><span id="previewDate"></span></div>
+        <div class="np-rule" aria-hidden="true"></div>
+        <section id="photoPreview" class="photo-preview" aria-label="기사 미리보기" aria-live="polite"></section>
       </div>
     </section>
     </div>
@@ -1885,7 +1931,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     if (ed) ed.click();
     else {  // 승인 목록은 초안이 있는 기사만 담는다
       $('editorDetail').hidden = true;
-      $('edStatus').textContent = '가운데에서 고른 기사거리에는 아직 초안이 없습니다.';
+      $('edStatus').textContent = '위에서 고른 기사거리에는 아직 초안이 없습니다.';
     }
     refreshStatus();
   }
@@ -1935,6 +1981,22 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     }
   }
 
+  /* 기사거리 고르기 한 줄: 선택한 제목을 보여 주고, 고르면 목록을 닫는다 */
+  const picker = $('ideaPicker');
+  function updatePicker() {
+    const pressed = pick('.draft-idea[aria-pressed="true"]');
+    $('ideaPickerTitle').textContent = pressed
+      ? `#${pressed.dataset.id} ${pressed.querySelector('strong')?.textContent || ''}`
+      : '기사거리를 고르세요';
+    if (!pressed && document.querySelector('.draft-idea')) picker.open = true;
+  }
+  $('draftIdeas').addEventListener('click', event => {
+    if (event.target.closest('.draft-idea')) { picker.open = false; setTimeout(updatePicker, 0); }
+  });
+  new MutationObserver(() => setTimeout(updatePicker, 0)).observe($('draftIdeas'), {childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed']});
+  document.addEventListener('newsroom:draft-selected', () => setTimeout(updatePicker, 0));
+  $('previewDate').textContent = new Date().toLocaleDateString('ko-KR', {year: 'numeric', month: 'long', day: 'numeric'});
+
   /* 헤더와 단계 머리에 현재 기사의 진행 상태 표시 */
   function setState(step, text, tone) {
     document.querySelectorAll(`.wb-state[data-state="${step}"]`).forEach(node => {
@@ -1962,8 +2024,9 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       context.replaceChildren();
       const strong = document.createElement('strong'); strong.textContent = `기사거리 #${id} ${title}`;
       context.append(strong, document.createTextNode(draft ? ` → 기사 #${draft.id} · ${draft.status}` : ' → 아직 초안 없음'));
-      if (!draft) { setState(1, '초안 없음', 'warn'); [2,3,4].forEach(s => setState(s, '')); return; }
+      if (!draft) { $('previewState').textContent = '초안 없음'; setState(1, '초안 없음', 'warn'); [2,3,4].forEach(s => setState(s, '')); return; }
       setState(1, `기사 #${draft.id}`, 'ok');
+      $('previewState').textContent = `기사 #${draft.id} · ${draft.status}`;
       let result = draft.validation_result;
       if (typeof result === 'string') { try { result = JSON.parse(result); } catch (_) { result = null; } }
       setState(2, result ? (result.passed ? '검수 PASS' : '보완 필요') : '미검수', result ? (result.passed ? 'ok' : 'warn') : '');
