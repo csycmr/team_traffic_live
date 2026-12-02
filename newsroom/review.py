@@ -54,13 +54,20 @@ def numeric(a):
     stats=[e for e in a["evidence"] if e["evidence_role"]=="STATISTIC" and e["payload"]]
     if len(stats)!=1:return []
     f=stats[0]["payload"]["facts_json"]; content=a["title"]+"\n"+strip_markers(a["content"]); out=[]  # 사진 표시의 번호는 수치가 아님
+    LABELS={"accidents":"고령 보행자 사고 건수","accidents_per_10000_residents":"고령인구 1만 명당 사고 건수"}
     for pattern,key,allow in [
         (r"고령\s*보행자\s*사고(?:\s*건수)?\s*(?:는|가|은|:|총)?\s*(\d[\d,]*)\s*건","accidents",Decimal(0)),
         (r"(?:고령인구|65세\s*이상\s*(?:거주)?인구)\s*1만\s*명당\s*(?:고령\s*보행자\s*)?사고(?:율|\s*건수)?\s*(?:는|가|은|:)?\s*(\d+(?:\.\d+)?)\s*건","accidents_per_10000_residents",Decimal("0.051"))]:
         if f.get(key) is None:continue
         for m in re.finditer(pattern,content):
-            if abs(Decimal(m.group(1).replace(",",""))-Decimal(str(f[key])))>allow:
-                out.append({"category":"NUMBER","excerpt":m.group(0),"reason":f"{key}: 근거값 {f[key]}"})
+            found=Decimal(m.group(1).replace(",",""))
+            correct=Decimal(str(f[key]))
+            if abs(found-correct)>allow:
+                label=LABELS.get(key,key)
+                correct_str=f"{int(correct):,}" if key=="accidents" else str(correct)
+                out.append({"category":"NUMBER","excerpt":m.group(0),
+                    "reason":f"{label}: 기사 '{found}' ≠ Fact Sheet '{f[key]}'",
+                    "suggestion":f"'{m.group(1)}' → '{correct_str}'로 수정 (Fact Sheet 근거값 {f[key]}건)"})
     return out
 
 class Finding(BaseModel):
@@ -88,7 +95,7 @@ Fact Sheet의 연도·지역·사고건수·고령인구·산식과 기사 문�
 METADATA_ONLY는 근거가 아님. VERIFIED의 대조된 원문 발췌만 외부 사실 근거.
 칭찬·문체 취향·추정 오류 제외. 동일 오류 중복 지적하지 말 것.
 오류 구절을 기사에서 정확히 발췌하고, 해당 Fact Sheet와 충돌하는 이유를 특정하라.
-기사는 수정하지 말 것."""
+suggestion: 오류 구절을 어떻게 고쳐야 하는지 구체적인 수정 문장(또는 삭제 권고)을 한국어로 작성하라. 예: "'51건'을 '2060건'으로 수정", "해당 문장 삭제 권고 — 출처 미확인"."""
 
 def ai_findings(a):
     if not os.getenv("OPENAI_API_KEY"):raise RuntimeError("OPENAI_API_KEY 없음")
