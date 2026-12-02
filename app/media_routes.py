@@ -1,4 +1,5 @@
-"""비공개 사진 라이브러리 API. 모든 경로(로그인 제외)는 편집 인력 로그인이 필요하다."""
+"""비공개 사진 라이브러리 API. 편집 인력 로그인 후 이용한다."""
+
 from functools import wraps
 
 from flask import Blueprint, Response, jsonify, make_response, request, send_from_directory
@@ -9,7 +10,7 @@ from newsroom.persistence import ROOT_DIR, engine_from_env
 bp = Blueprint("media", __name__)
 
 
-def _storage():  # 테스트에서 교체할 수 있게 분리
+def _storage():
     return media.storage_client()
 
 
@@ -28,12 +29,12 @@ def with_engine(fn):
         engine = engine_from_env()
         try:
             return fn(engine, *args, **kwargs)
-        except ValueError as e:
-            return jsonify(error=str(e)), 400
-        except LookupError as e:
-            return jsonify(error=str(e)), 404
-        except RuntimeError as e:
-            return jsonify(error=str(e)), 503
+        except ValueError as error:
+            return jsonify(error=str(error)), 400
+        except LookupError as error:
+            return jsonify(error=str(error)), 404
+        except RuntimeError as error:
+            return jsonify(error=str(error)), 503
         finally:
             engine.dispose()
     return wrapper
@@ -41,7 +42,9 @@ def with_engine(fn):
 
 @bp.get("/newsroom/media")
 def page():
-    return send_from_directory(ROOT_DIR, "media-library.html")
+    response = send_from_directory(ROOT_DIR, "media-library.html")
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @bp.post("/api/media/login")
@@ -49,46 +52,77 @@ def login():
     body = request.get_json(silent=True) or {}
     if not media.editor_password_valid_safe(str(body.get("password", ""))):
         return jsonify(error="비밀번호가 올바르지 않거나 설정되지 않았습니다."), 401
-    resp = make_response(jsonify(ok=True))
-    resp.set_cookie(media.COOKIE, media.issue_token(), max_age=media.TOKEN_TTL, httponly=True,
-                    samesite="Strict", secure=request.is_secure or request.headers.get("X-Forwarded-Proto") == "https")
-    return resp
+    response = make_response(jsonify(ok=True))
+    response.set_cookie(
+        media.COOKIE,
+        media.issue_token(),
+        max_age=media.TOKEN_TTL,
+        httponly=True,
+        samesite="Strict",
+        secure=request.is_secure or request.headers.get("X-Forwarded-Proto") == "https",
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @bp.post("/api/media/logout")
 def logout():
-    resp = make_response(jsonify(ok=True))
-    resp.delete_cookie(media.COOKIE)
-    return resp
+    response = make_response(jsonify(ok=True))
+    response.delete_cookie(media.COOKIE)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @bp.get("/api/media/session")
 def session():
-    return jsonify(authenticated=media.token_valid(request.cookies.get(media.COOKIE)))
+    response = jsonify(authenticated=media.token_valid(request.cookies.get(media.COOKIE)))
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @bp.get("/api/media")
 @login_required
 @with_engine
 def search(engine):
-    items = media.search_assets(engine, request.args.get("q", ""),
-                                request.args.get("limit", 40, type=int),
-                                request.args.get("offset", 0, type=int))
-    return jsonify(items=items, count=len(items))
+    items = media.search_assets(
+        engine,
+        request.args.get("q", ""),
+        request.args.get("limit", 40, type=int),
+        request.args.get("offset", 0, type=int),
+    )
+    response = jsonify(items=items, count=len(items))
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @bp.post("/api/media")
 @login_required
 @with_engine
 def upload(engine):
-    f = request.files.get("file")
-    if f is None:
-        raise ValueError("file 필드가 필요합니다.")
+    file = request.files.get("file")
+    if file is None:
+        raise ValueError("사진 파일을 선택해 주세요.")
     form = request.form
-    asset = media.upload_photo(engine, _storage(), f.read(media.MAX_BYTES + 1), f.filename,
-                               form.get("caption"), form.get("credit"), form.get("tags"),
-                               form.get("taken_at"), form.get("uploaded_by"))
-    return jsonify(asset), 201
+    asset = media.upload_photo(
+        engine=engine,
+        client=_storage(),
+        data=file.read(media.MAX_BYTES + 1),
+        filename=file.filename,
+        title=form.get("title", ""),
+        keywords=form.get("keywords"),
+        source_name=form.get("source_name"),
+        source_url=form.get("source_url"),
+        rights_status=form.get("rights_status") or "이용 허가 여부 미확인",
+        caption=form.get("caption"),
+        related_article=form.get("related_article"),
+        photographer=form.get("photographer"),
+        taken_at=form.get("taken_at"),
+        uploaded_by=form.get("uploaded_by"),
+    )
+    response = jsonify(asset)
+    response.status_code = 201
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @bp.get("/api/media/<int:asset_id>")
@@ -98,7 +132,9 @@ def detail(engine, asset_id):
     asset = media.get_asset(engine, asset_id)
     if not asset:
         raise LookupError("사진을 찾을 수 없습니다.")
-    return jsonify(asset)
+    response = jsonify(asset)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @bp.patch("/api/media/<int:asset_id>")
@@ -107,7 +143,11 @@ def detail(engine, asset_id):
 def edit(engine, asset_id):
     if not media.get_asset(engine, asset_id):
         raise LookupError("사진을 찾을 수 없습니다.")
-    return jsonify(media.update_asset(engine, asset_id, request.get_json(silent=True) or {}))
+    response = jsonify(
+        media.update_asset(engine, asset_id, request.get_json(silent=True) or {})
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @bp.get("/api/media/<int:asset_id>/content")
@@ -115,14 +155,20 @@ def edit(engine, asset_id):
 @with_engine
 def content(engine, asset_id):
     row = media.get_asset(engine, asset_id, with_key=True)
-    if not row or not row.get("object_key"):
-        raise LookupError("사진 파일을 찾을 수 없습니다.")
-    obj = _storage().get_object(Bucket=media.bucket_name(), Key=row["object_key"])
-    resp = Response(obj["Body"].read(), mimetype=row.get("content_type") or "application/octet-stream")
-    resp.headers["Cache-Control"] = "private, no-store"
-    resp.headers["X-Content-Type-Options"] = "nosniff"
-    resp.headers["Content-Disposition"] = "inline"
-    return resp
+    if not row or not row.get("image_path"):
+        raise LookupError("사진 파일이 아직 연결되지 않았습니다.")
+    obj = _storage().get_object(
+        Bucket=media.bucket_name(),
+        Key=row["image_path"],
+    )
+    response = Response(
+        obj["Body"].read(),
+        mimetype=row.get("content_type") or "application/octet-stream",
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Content-Disposition"] = "inline"
+    return response
 
 
 @bp.get("/api/media/articles")
@@ -130,8 +176,12 @@ def content(engine, asset_id):
 @with_engine
 def articles(engine):
     from newsroom.review import list_articles
-    return jsonify(items=[{"id": a["id"], "title": a["title"], "status": a["status"]}
-                          for a in list_articles(engine)])
+
+    items = [
+        {"id": article["id"], "title": article["title"], "status": article["status"]}
+        for article in list_articles(engine)
+    ]
+    return jsonify(items=items)
 
 
 @bp.get("/api/media/articles/<int:article_id>")
@@ -145,8 +195,15 @@ def article_list(engine, article_id):
 @login_required
 @with_engine
 def article_attach(engine, article_id, asset_id):
-    media.attach(engine, article_id, asset_id, (request.get_json(silent=True) or {}).get("note"))
-    return jsonify(items=media.article_assets(engine, article_id)), 201
+    media.attach(
+        engine,
+        article_id,
+        asset_id,
+        (request.get_json(silent=True) or {}).get("note"),
+    )
+    response = jsonify(items=media.article_assets(engine, article_id))
+    response.status_code = 201
+    return response
 
 
 @bp.delete("/api/media/articles/<int:article_id>/<int:asset_id>")
