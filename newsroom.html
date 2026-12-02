@@ -1611,10 +1611,10 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
   }
   function controls() {
     const pending=current?.draft?.status==='검토대기';
-    const credentials=!!$('edReviewer').value.trim();  // 워크스페이스 로그인으로 권한 확인
-    $('edApprove').disabled=busy || !pending || report()?.passed!==true || checks.length!==4 || !checks.every(c=>c.checked) || !credentials;
-    $('edHold').disabled=busy || !pending || !credentials;
-    $('edReject').disabled=busy || !pending || !credentials;
+    // 편집장 이름은 브라우저 자동완성이 입력 이벤트 없이 채울 수 있어 버튼 활성 조건에서 빼고, 누를 때 확인한다.
+    $('edApprove').disabled=busy || !pending || report()?.passed!==true || checks.length!==4 || !checks.every(c=>c.checked);
+    $('edHold').disabled=busy || !pending;
+    $('edReject').disabled=busy || !pending;
   }
   async function choose(idea) {
     if(busy)return;
@@ -1675,6 +1675,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
   async function decide(action) {
     if(!current||busy)return;
     controls();const button=$({approve:'edApprove',hold:'edHold',reject:'edReject'}[action]);if(button.disabled)return;
+    if(!$('edReviewer').value.trim()){$('edDecision').textContent='편집장 이름을 입력하세요.';$('edReviewer').focus();return}
     if(!confirm({approve:'이 기사를 최종 승인할까요? 승인하면 기사 게시판에 게시됩니다.',hold:'이 기사를 보류할까요? 초안으로 남아 다시 수정할 수 있습니다.',reject:'이 기사를 반려할까요? 반려 기사 목록으로 옮겨집니다.'}[action]))return;
     busy=true;controls();$('edDecision').textContent='결정 저장 중…';
     try {
