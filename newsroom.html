@@ -581,9 +581,10 @@
     .wb-btn:disabled { opacity:.45; cursor:not-allowed; }
     /* 02 머리: [번호][기사 초안] … [초안 작성] / 제목 글자 선부터 [드롭다운][불러오기] */
     #stage1 .wb-stage-head { display:grid; grid-template-columns:auto minmax(0,1fr) auto; column-gap:10px; row-gap:8px; align-items:center; }
+    #stage1 .wb-stage-head > .wb-no { grid-row:1 / span 2; align-self:center; }
     #stage1 .wb-stage-head > div { grid-column:2; }
-    #stage1 .draft-select { grid-column:1 / span 2; grid-row:2; width:100%; height:34px; padding:0 10px; border:1px solid var(--line-2); border-radius:7px; background:#fff; color:var(--text); font:500 13px var(--head-font); }
-    #stage1 .draft-open-btn { grid-column:3; grid-row:2; }
+    #stage1 .draft-select { grid-column:2; grid-row:2; width:100%; min-width:0; height:34px; padding:0 10px; border:1px solid var(--line-2); border-radius:7px; background:#fff; color:var(--text); font:500 13px var(--head-font); }
+    #stage1 .draft-generate-col { grid-column:3; grid-row:2; align-items:flex-end; }
     #stage1 .photo-toolbar { flex-wrap:nowrap; align-items:center; }
     /* 저장 상태 문구는 오류일 때만 */
     #stage1 #draftStatus:not(.error) { display:none; }
