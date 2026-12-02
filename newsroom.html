@@ -266,6 +266,7 @@
     .validation-issue {border:1px solid #e5d4b9;background:#fffaf2;border-radius:9px;padding:13px;margin:10px 0}
     .validation-issue strong {font-size:13px;color:#815019}
     .validation-issue p {margin:7px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+    .issue-edit-btn {margin-top:10px;padding:8px 13px;font-size:12px}
     .validation-chip {display:inline-block;border-radius:999px;background:#e7f5ed;color:#176b5c;font-size:12px;font-weight:700;padding:6px 10px}
     .validation-chip.fail {background:#fff0df;color:#9e5717}
     @media(max-width:850px) {.validation-grid {grid-template-columns:1fr}.validation-list {max-height:280px}}
@@ -577,10 +578,7 @@
     #stage1 .wb-stage-head > div { grid-column:2; }
     #stage1 .draft-select { grid-column:1 / span 2; grid-row:2; width:100%; height:34px; padding:0 10px; border:1px solid var(--line-2); border-radius:7px; background:#fff; color:var(--text); font:500 13px var(--head-font); }
     #stage1 .draft-open-btn { grid-column:3; grid-row:2; }
-    /* 사진 버튼 옆 안내문: 버튼 높이 안에서 두 줄 */
     #stage1 .photo-toolbar { flex-wrap:nowrap; align-items:center; }
-    .photo-hint { margin:0 0 0 4px!important; min-width:0; font-size:11px!important; line-height:1.45!important; color:var(--muted)!important; max-height:34px; overflow:hidden; }
-    .photo-hint code { padding:0 3px; border-radius:3px; background:var(--card-2); color:var(--mint); font-size:10.5px; }
     /* 저장 상태 문구는 오류일 때만 */
     #stage1 #draftStatus:not(.error) { display:none; }
     #stage1 .draft-actions { margin-top:10px; }
@@ -589,8 +587,7 @@
     #stage2 #validationRun { margin-left:auto; }
     @media (max-width: 640px) {
       #stage1 .wb-stage-head { grid-template-columns:auto minmax(0,1fr) auto; }
-      #stage1 .photo-toolbar { flex-wrap:wrap; } .photo-hint { flex-basis:100%; max-height:none; margin:4px 0 0!important; }
-      .photo-hint br { display:none; }
+      #stage1 .photo-toolbar { flex-wrap:wrap; }
     }
 
     /* 기사 저장: 가운데, 흰 바탕·초록 글자 */
@@ -633,7 +630,7 @@
       <span class="wb-icon" aria-hidden="true">✎</span>
       <div><div class="eyebrow">서울 교통안전 라이브 · 뉴스룸</div><h1>AI 기사 제작 워크스페이스</h1></div>
     </a>
-    <nav class="workspace-nav wb-flow" aria-label="기사 제작 단계"><button type="button" data-step="0" class="active"><span class="wb-no">01</span><span class="wb-label">기사거리 추천</span><span class="wb-state" data-state="0"></span></button><button type="button" data-step="1"><span class="wb-no">02</span><span class="wb-label">기사 초안</span><span class="wb-state" data-state="1"></span></button><button type="button" data-step="2"><span class="wb-no">03</span><span class="wb-label">자동 사실 검수</span><span class="wb-state" data-state="2"></span></button><button type="button" data-step="3"><span class="wb-no">04</span><span class="wb-label">편집장 승인</span><span class="wb-state" data-state="3"></span></button><button type="button" data-step="4"><span class="wb-no">05</span><span class="wb-label">승인 기사</span><span class="wb-state" data-state="4"></span></button></nav>
+    <nav class="workspace-nav wb-flow" aria-label="기사 제작 단계"><button type="button" data-step="0" class="active"><span class="wb-no">01</span><span class="wb-label">기사거리 추천</span><span class="wb-state" data-state="0"></span></button><button type="button" data-step="1"><span class="wb-no">02</span><span class="wb-label">기사 초안</span><span class="wb-state" data-state="1"></span></button><button type="button" data-step="2"><span class="wb-no">03</span><span class="wb-label">팩트체크</span><span class="wb-state" data-state="2"></span></button><button type="button" data-step="3"><span class="wb-no">04</span><span class="wb-label">편집장 승인</span><span class="wb-state" data-state="3"></span></button><button type="button" data-step="4"><span class="wb-no">05</span><span class="wb-label">승인 기사</span><span class="wb-state" data-state="4"></span></button></nav>
     <div class="wb-meta">
       <p class="wb-context" id="wbContext" role="status" aria-live="polite">기사거리를 고르면 다섯 단계가 같은 기사로 맞춰집니다.</p>
       <a class="wb-link" href="/newsroom/media" target="_blank" rel="noopener">사진 라이브러리 ↗</a>
@@ -738,7 +735,6 @@
               <a id="photoRegister" href="/newsroom/media" target="_blank" rel="noopener" class="wb-btn">사진 등록</a>
               <button id="photoPreviewToggle" type="button" class="secondary" aria-pressed="true" hidden>미리보기</button>
               <button id="chartInsert" type="button" class="wb-btn" disabled title="본문의 커서 위치에 자체 데이터 차트를 넣습니다">차트 넣기</button>
-              <p class="photo-hint">사진·차트는 본문에 표시 한 줄로 들어갑니다. 줄을 옮기면 위치가 바뀌고,<br>지우면 빠집니다. 배치 결과는 오른쪽 기사 미리보기에서 바로 확인할 수 있습니다.</p>
             </div>
             <div class="draft-actions draft-save-row"><button id="draftSave" type="button" class="wb-btn wb-btn-outline" disabled>기사 저장</button></div>
             <p id="draftStatus" class="draft-status" role="status" aria-live="polite"></p>
@@ -756,7 +752,7 @@
       </div>
     </section>
     <section class="wb-stage" id="stage2" data-stage="2" aria-labelledby="stage2Title">
-      <header class="wb-stage-head"><span class="wb-no">03</span><div><h2 id="stage2Title">자동 사실 검수</h2></div><button id="validationRun" type="button" class="wb-btn" disabled>검수 실행</button></header>
+      <header class="wb-stage-head"><span class="wb-no">03</span><div><h2 id="stage2Title">팩트체크</h2></div><button id="validationRun" type="button" class="wb-btn" disabled>검수 실행</button></header>
       <div id="validationApp" hidden>
         <div class="validation-grid">
           <section class="validation-pane" aria-label="검수할 기사 목록">
@@ -766,7 +762,7 @@
             <p id="validationListStatus" class="validation-status" role="status"></p>
             <div id="validationList" class="validation-list"></div>
           </section>
-          <section class="validation-pane" aria-label="자동 사실 검수 결과">
+          <section class="validation-pane" aria-label="팩트체크 결과">
             <h3 class="validation-heading">검수 결과</h3>
             <p id="validationInfo" class="is-gone"></p>
             <h4 id="validationTitle" class="is-gone"></h4>
@@ -925,7 +921,7 @@
     const steps = [
       ["기사거리 추천", "고령 보행자 사고 데이터를 기반으로 취재 가치가 있는 기사거리를 발굴합니다."],
       ["기사 초안", "선택한 기사거리와 확인된 근거를 바탕으로 기사 초안을 작성합니다."],
-      ["자동 사실 검수", "기사의 통계, 연도, 출처, 인과관계 표현을 검토합니다."],
+      ["팩트체크", "기사의 통계, 연도, 출처, 인과관계 표현을 검토합니다."],
       ["편집장 승인", "기자 체크리스트와 검수 결과를 확인해 승인 또는 보류합니다."],
       ["승인 기사", "최종 승인된 기사를 조회합니다."]
     ];
@@ -1272,6 +1268,19 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     editing(!!draft && ['검토대기', '보류'].includes(draft.status));
     if (draft) status(`기사 ID ${draft.id} · ${draft.status} · ${draft.status === '검토대기' ? '수정 가능' : '읽기 전용'}`);
     else status('아직 초안이 없습니다. AI 기사 초안 생성을 누르세요.');
+    const pendingExcerpt = sessionStorage.getItem('newsroomEditExcerpt');
+    if (pendingExcerpt && draft?.content) {
+      sessionStorage.removeItem('newsroomEditExcerpt');
+      const idx = draft.content.indexOf(pendingExcerpt);
+      if (idx !== -1) {
+        const content = $('draftContent');
+        setTimeout(() => {
+          content.focus();
+          content.setSelectionRange(idx, idx + pendingExcerpt.length);
+          content.blur(); content.focus();
+        }, 100);
+      }
+    }
   }
   async function selectIdea(idea) {
     if (busy) return;
@@ -1452,6 +1461,22 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       for (const [name, value] of [['문제 구절', issue.excerpt], ['이유', issue.reason], ['수정 제안', issue.suggestion]]) {
         if (!value) continue;
         const p = document.createElement('p'); p.textContent = `${name}: ${value}`; box.append(p);
+      }
+      if (issue.excerpt) {
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'validation-button secondary issue-edit-btn';
+        editBtn.textContent = '기사 초안 수정';
+        editBtn.addEventListener('click', () => {
+          if (!selectedIdea) return;
+          sessionStorage.setItem('newsroomEditExcerpt', issue.excerpt);
+          sessionStorage.setItem('newsroomDraftIdeaId', String(selectedIdea.id));
+          document.querySelector('.workspace-nav button[data-step="1"]').click();
+          const selectedButton = Array.from(document.querySelectorAll('.draft-idea'))
+            .find(button => Number(button.dataset.id) === selectedIdea.id);
+          if (selectedButton) selectedButton.click();
+        });
+        box.append(editBtn);
       }
       target.append(box);
     }
