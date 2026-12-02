@@ -20,6 +20,24 @@ from app.media_routes import bp as media_bp  # noqa: E402
 
 app.register_blueprint(media_bp)
 
+# 워크스페이스 입장 로그인: 한 번 로그인하면(쿠키) 기사 제작·사진·승인 API를 모두 쓸 수 있다.
+# 승인 기사 공개 API(GET /api/newsroom/articles)는 게시판용이라 로그인 없이 연다.
+_PUBLIC_NEWSROOM = re.compile(r"^/api/newsroom/articles(?:/\d+)?$")
+
+
+@app.before_request
+def require_workspace_login():
+    from newsroom import media as _media
+
+    path = request.path
+    if not path.startswith("/api/newsroom/"):
+        return None
+    if request.method == "GET" and _PUBLIC_NEWSROOM.match(path):
+        return None
+    if _media.token_valid(request.cookies.get(_media.COOKIE)):
+        return None
+    return jsonify(error="워크스페이스 로그인이 필요합니다."), 401
+
 
 @app.errorhandler(ServiceError)
 def handle_service_error(error):
@@ -481,7 +499,9 @@ def newsroom_editor_decision(article_id):
             engine=engine,
             id=article_id,
             reviewer=payload["reviewer"],
-            password=payload["password"],
+            # 워크스페이스 로그인을 통과한 요청만 여기 도달하므로 별도 비밀번호는 받지 않는다.
+            password=payload.get("password", ""),
+            authorized=True,
             checks=checks,
             approve=(action == "approve"),
             note=payload.get("note", ""),

@@ -475,10 +475,26 @@
       .rec-fields { grid-template-columns:1fr; }
       .rec-metrics { grid-template-columns:1fr 1fr 1fr; }
     }
+
+    /* 워크스페이스 입장 로그인 */
+    .wb-login { width:min(420px, calc(100vw - 32px)); border:1px solid var(--line); border-radius:14px; padding:28px 26px 24px; background:#fff; color:var(--text); box-shadow:0 24px 70px rgba(11,18,29,.35); }
+    .wb-login::backdrop { background:#0b121d; }
+    .wb-login .wb-icon { color:var(--mint); border-color:var(--mint-line); margin-bottom:14px; }
+    .wb-login .eyebrow { margin:0 0 4px; color:var(--muted); font:700 12px var(--head-font); letter-spacing:.12em; }
+    .wb-login h2 { margin:0 0 10px; font:700 22px/1.3 var(--head-font); letter-spacing:-.04em; }
+    .wb-login-note { margin:0 0 16px; font-size:13px; line-height:1.7; color:var(--text-2); }
+    .wb-login-field { display:block; font-size:13px; font-weight:700; color:var(--text-2); }
+    .wb-login-field input { display:block; width:100%; margin-top:6px; padding:12px; font:inherit; font-size:16px; letter-spacing:.2em; border:1px solid var(--line-2); border-radius:8px; color:var(--text); }
+    .wb-login-error { min-height:20px; margin:8px 0 0; font-size:12.5px; color:var(--err); }
+    .wb-login-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:8px; }
+    .wb-login-actions button { padding:11px 20px; border:1px solid var(--mint); border-radius:8px; background:var(--mint); color:var(--mint-ink); font-weight:700; cursor:pointer; }
+    .wb-login-actions button:disabled { opacity:.6; cursor:wait; }
+    .wb-login-actions a { font-size:13px; color:var(--muted); }
+    body.wb-locked .wb, body.wb-locked .wb-header nav, body.wb-locked .wb-meta { visibility:hidden; }
   </style>
 </head>
 
-<body>
+<body class="wb-locked">
   <header class="wb-header" id="wbHeader">
     <a class="wb-brand" href="/" title="브리핑으로">
       <span class="wb-icon" aria-hidden="true">✎</span>
@@ -655,7 +671,7 @@
               <p>승인 시 4개 항목을 모두 확인하세요. 보류는 자동 검수 PASS 이전에도 가능합니다.</p>
               <div id="edChecks" class="ed-checks"></div>
               <label class="ed-field">편집장 이름<input id="edReviewer" maxlength="100" placeholder="검토자 이름"></label>
-              <label class="ed-field">편집장 비밀번호<input id="edPassword" type="password" autocomplete="off" placeholder="편집장 비밀번호"></label>
+              <input id="edPassword" type="hidden" value="">
               <label class="ed-field">검토 메모 (선택)<textarea id="edNote" maxlength="3000" placeholder="판단 사유·추가 취재 요청"></textarea></label>
               <div id="edPhotoWarning" class="photo-warning" hidden role="status"></div>
               <div class="ed-actions"><button id="edApprove" type="button" disabled>최종 승인</button><button id="edHold" type="button" class="secondary" disabled>보류</button><button id="edToValidation" type="button" class="secondary">자동 검수로</button></div>
@@ -695,6 +711,23 @@
     </section>
     </div>
   </main>
+
+  <dialog id="wbLogin" class="wb-login" aria-labelledby="wbLoginTitle">
+    <form id="wbLoginForm" method="dialog">
+      <span class="wb-icon" aria-hidden="true">✎</span>
+      <p class="eyebrow">서울 교통안전 라이브 · 뉴스룸</p>
+      <h2 id="wbLoginTitle">AI 기사 제작 워크스페이스</h2>
+      <p class="wb-login-note">편집 인력 전용 공간입니다. 비밀번호를 입력하면 기사 제작·사진 배치·검수·승인을 모두 이용할 수 있습니다.</p>
+      <label class="wb-login-field">비밀번호
+        <input id="wbLoginPassword" type="password" autocomplete="current-password" inputmode="numeric" required>
+      </label>
+      <p id="wbLoginError" class="wb-login-error" role="alert"></p>
+      <div class="wb-login-actions">
+        <button type="submit" id="wbLoginSubmit">입장하기</button>
+        <a href="/">브리핑으로 돌아가기</a>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="photoPicker" class="photo-dialog" aria-labelledby="photoPickerTitle">
     <div class="photo-dialog-head">
@@ -759,12 +792,6 @@
   const stageKey = 'newsroomActiveStep';
   document.querySelectorAll('.workspace-nav button').forEach(button => {
     button.addEventListener('click', () => sessionStorage.setItem(stageKey, button.dataset.step));
-  });
-  window.addEventListener('DOMContentLoaded', () => {
-    const step = sessionStorage.getItem(stageKey);
-    const target = Array.from(document.querySelectorAll('.workspace-nav button'))
-      .find(button => button.dataset.step === step);
-    if (target && step !== '0') target.click();
   });
 
   document.getElementById("backToBriefing")
@@ -1335,7 +1362,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
   }
   function controls() {
     const pending=current?.draft?.status==='검토대기';
-    const credentials=$('edReviewer').value.trim() && $('edPassword').value;
+    const credentials=!!$('edReviewer').value.trim();  // 워크스페이스 로그인으로 권한 확인
     $('edApprove').disabled=busy || !pending || report()?.passed!==true || checks.length!==4 || !checks.every(c=>c.checked) || !credentials;
     $('edHold').disabled=busy || !pending || !credentials;
   }
@@ -1413,7 +1440,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
   $('edApprove').addEventListener('click',()=>decide('approve'));
   $('edHold').addEventListener('click',()=>decide('hold'));
   $('edReload').addEventListener('click',load);
-  $('edReviewer').addEventListener('input',controls);$('edPassword').addEventListener('input',controls);
+  $('edReviewer').addEventListener('input',controls);
   $('edToValidation').addEventListener('click',()=>{
     if(current)sessionStorage.setItem('newsroomValidationIdeaId',String(current.idea.id));
     document.querySelector('.workspace-nav button[data-step="2"]').click();
@@ -1887,6 +1914,9 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       const url = typeof input === 'string' ? input : input.url;
       const method = (init.method || 'GET').toUpperCase();
       if (response.ok && method !== 'GET') setTimeout(() => after(url, method), 0);
+      const path = new URL(url, location.href).pathname;
+      if (response.status === 401 && /^\/api\/(newsroom|media)\//.test(path) && path !== '/api/media/login')
+        lock('로그인 시간이 끝났습니다. 비밀번호를 다시 입력하세요.');
     } catch (_) {}
     return response;
   };
@@ -1943,11 +1973,49 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     } catch (_) { /* 상태 표시는 보조 정보라 실패해도 넘어간다 */ }
   }
 
+  /* 입장 로그인: 워크스페이스에 들어올 때 한 번만 비밀번호를 받는다(세션 8시간) */
+  const gate = $('wbLogin');
+  let started = false;
+  gate.addEventListener('cancel', event => event.preventDefault());  // Esc로 닫지 못하게
+  function lock(message) {
+    document.body.classList.add('wb-locked');
+    $('wbLoginError').textContent = message || '';
+    $('wbLoginPassword').value = '';
+    if (!gate.open) gate.showModal();
+    $('wbLoginPassword').focus();
+  }
+  $('wbLoginForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    $('wbLoginSubmit').disabled = true; $('wbLoginError').textContent = '';
+    try {
+      const response = await nativeFetch('/api/media/login', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, credentials: 'same-origin',
+        body: JSON.stringify({password: $('wbLoginPassword').value})
+      });
+      if (!response.ok) { lock('비밀번호가 맞지 않습니다.'); return; }
+      gate.close();
+      document.body.classList.remove('wb-locked');
+      document.dispatchEvent(new CustomEvent('newsroom:media-login'));
+      start();
+    } catch (_) { $('wbLoginError').textContent = '서버에 연결하지 못했습니다. 잠시 후 다시 시도하세요.'; }
+    finally { $('wbLoginSubmit').disabled = false; }
+  });
+
   /* 다섯 단계를 한꺼번에 띄운다: 각 단계 스크립트는 자기 탭이 처음 눌릴 때 데이터를 불러온다 */
-  window.addEventListener('DOMContentLoaded', () => {
+  function start() {
+    if (started) return;
+    started = true;
     ['4', '3', '2', '0', '1'].forEach(step => pick(`.workspace-nav button[data-step="${step}"]`)?.click());
     booting = false;
     focusStage('1', false);
+  }
+  window.addEventListener('DOMContentLoaded', async () => {
+    try {
+      const response = await nativeFetch('/api/media/session', {credentials: 'same-origin'});
+      const data = await response.json();
+      if (data.authenticated) { document.body.classList.remove('wb-locked'); start(); }
+      else lock();
+    } catch (_) { lock('서버 상태를 확인하지 못했습니다.'); }
   });
 })();
 </script>

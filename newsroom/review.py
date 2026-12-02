@@ -127,10 +127,11 @@ def editor_password_valid(password):
         return hmac.compare_digest(found,bytes.fromhex(expected))
     except (TypeError,ValueError,OverflowError):return False
 
-def decide(engine,id,reviewer,password,checks,approve,note=""):
+def decide(engine,id,reviewer,password,checks,approve,note="",authorized=False):
     reviewer=reviewer.strip()
     if not reviewer or len(reviewer)>100 or len(checks)!=4:raise ValueError("편집장 이름·체크리스트 확인")
-    if not editor_password_valid(password):raise ValueError("편집장 비밀번호 불일치 또는 미설정")
+    # authorized: 워크스페이스 로그인 세션으로 이미 확인된 요청(라우트에서 보장)
+    if not authorized and not editor_password_valid(password):raise ValueError("편집장 비밀번호 불일치 또는 미설정")
     with engine.begin() as conn:
         a=context(conn,id,True)
         if a["status"]!="검토대기":raise ValueError("검토대기 기사만 결정 가능")
