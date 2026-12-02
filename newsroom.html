@@ -361,7 +361,7 @@
     .wb-icon { display:grid; place-items:center; width:42px; height:42px; border:1px solid var(--mint-line); border-radius:10px; color:var(--mint); font-size:21px; }
     .wb-brand .eyebrow { margin:0 0 2px; color:var(--muted); font:700 12px/1.3 var(--head-font); letter-spacing:.12em; }
     .wb-brand h1 { margin:0; font:700 clamp(18px,2vw,24px)/1.25 var(--head-font); letter-spacing:-.05em; }
-    .wb-flow { flex:1 1 0; min-width:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.05fr); gap:6px; margin:0; counter-reset:none; }
+    .wb-flow { flex:1 1 0; min-width:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:0; counter-reset:none; }
     .wb-flow button { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto; gap:1px 8px; align-items:center; text-align:left; padding:8px 11px; min-width:0; background:#2f4863; border:1px solid var(--line); border-radius:8px; color:var(--text-2); cursor:pointer; font-size:13px; }
     .wb-flow button:hover { border-color:var(--mint-line); }
     .wb-flow button.active { background:#2f4863; color:var(--text); border-color:var(--mint); font-weight:400; }
@@ -376,13 +376,12 @@
     .wb-stage-head .wb-state[data-tone="ok"] { background:var(--mint-soft); }
     .wb-stage-head .wb-state[data-tone="warn"] { background:var(--warn-bg); }
     .wb-flow button[data-tone="warn"] { border-color:var(--warn-line); }
-    .wb-illust { display:flex; align-items:center; gap:9px; padding:6px 13px 6px 9px; min-width:0; background:#2f4863; border:1px solid var(--line); border-radius:8px; color:var(--text); text-decoration:none; font:700 13px/1.3 var(--head-font); white-space:nowrap; }
+    .wb-illust { display:flex; align-items:center; gap:9px; padding:9px; min-width:0; background:#2f4863; border:1px solid var(--line); border-radius:8px; color:var(--text); text-decoration:none; font:700 13px/1.3 var(--head-font); white-space:nowrap; }
     .wb-illust:hover { border-color:var(--mint); }
-    .wb-illust-svg { width:44px; height:37px; flex:0 0 auto; }
+    .wb-illust-svg { width:42px; height:35px; flex:0 0 auto; }
     .wb-illust-label { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-    .wb-meta .wb-illust { align-self:stretch; }
     .wb-flow button[data-step="3"]::after { display:none; }
-    .wb-meta { display:flex; align-items:center; gap:14px; flex-shrink:0; }
+    .wb-meta { display:flex; align-items:center; gap:6px; flex-shrink:0; margin-left:18px; }
     .wb-link { flex:0 0 auto; font-size:12px; font-weight:700; color:var(--mint); text-decoration:none; }
     .wb-link:hover { text-decoration:underline; }
     .wb-context { flex:1 1 auto; min-width:0; margin:0; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -504,8 +503,7 @@
     }
     @media (max-width: 640px) {
       .wb-header { padding:12px 14px; }
-      .wb-flow { grid-template-columns:repeat(4,minmax(0,1fr)) auto; overflow:visible; }
-      .wb-flow .wb-illust-label { display:none; }
+      .wb-flow { grid-template-columns:repeat(4,minmax(0,1fr)); overflow:visible; }
       .wb-flow .wb-state, .wb-flow .wb-label { display:none; }
       .wb-flow button { display:grid; place-items:center; padding:8px 4px; }
       .wb-flow .wb-no { grid-row:auto; }
@@ -556,7 +554,7 @@
     .np-ear span:last-child { letter-spacing:0; font-weight:500; color:#6d685d; font-family:"Noto Sans KR", sans-serif; }
     .np-rule { margin:8px 0 18px; border-top:3px solid #151515; border-bottom:1px solid #151515; height:5px; }
     .wb-preview #photoPreview { margin:0; padding:0!important; border:0!important; background:transparent!important; color:#151515!important; font:400 16px/1.95 "Noto Serif KR", "Nanum Myeongjo", "Batang", serif; word-break:keep-all; overflow-wrap:anywhere; }
-    .wb-preview #photoPreview h4 { margin:0 0 12px; font:900 clamp(24px,2vw,32px)/1.25 "Noto Serif KR", serif!important; letter-spacing:-.035em; color:#151515!important; }
+    .wb-preview #photoPreview h4 { margin:0 0 12px; font:900 clamp(20px,1.55vw,26px)/1.3 "Noto Serif KR", serif!important; letter-spacing:-.035em; color:#151515!important; }
     .wb-preview #photoPreview h4::after { content:"서울 교통안전 라이브 데이터팀"; display:block; margin-top:12px; padding:7px 0; border-top:1px solid #151515; border-bottom:1px solid #cfc7b5; font:500 12px "Noto Sans KR", sans-serif; letter-spacing:0; color:#3a3833; }
     .wb-preview #photoPreview p { margin:0 0 1.05em; font:inherit; color:#151515!important; text-align:left; white-space:pre-wrap; }
     .wb-preview #photoPreview h5 { margin:1.6em 0 .65em; padding-top:.5em; border-top:1px solid #cfc7b5; font:700 20px/1.45 "Noto Serif KR", serif!important; color:#151515!important; }
@@ -649,8 +647,9 @@
       <span class="wb-onair-dot" aria-hidden="true"></span>
       <span class="wb-onair-label" id="wbOnairLabel">#00 기사 작성 중</span>
     </div>
-    <nav class="workspace-nav wb-flow" aria-label="기사 제작 단계"><button type="button" data-step="0" class="active"><span class="wb-no">01</span><span class="wb-label">기사거리 추천</span><span class="wb-state" data-state="0"></span></button><button type="button" data-step="1"><span class="wb-no">02</span><span class="wb-label">기사 작성</span><span class="wb-state" data-state="1"></span></button><button type="button" data-step="2"><span class="wb-no">03</span><span class="wb-label">팩트체크</span><span class="wb-state" data-state="2"></span></button><button type="button" data-step="3"><span class="wb-no">04</span><span class="wb-label">편집장 승인</span><span class="wb-state" data-state="3"></span></button><a class="wb-illust wb-illust-board" href="/newsroom/board" target="_blank" rel="noopener" aria-label="기사 게시판으로 이동"><svg class="wb-illust-svg" viewBox="0 0 48 40" aria-hidden="true"><rect x="9" y="5" width="30" height="32" rx="2" fill="#f4efe3" stroke="#0b121d" stroke-width="1.5"/><path d="M5 12v22a3 3 0 0 0 3 3" fill="none" stroke="#8fa3b8" stroke-width="2" stroke-linecap="round"/><rect x="13" y="9" width="22" height="5" fill="#0b121d"/><rect x="13" y="17" width="10" height="8" fill="#b9c4cf"/><path d="M26 18h9M26 22h9M13 28h22M13 32h22" stroke="#0b121d" stroke-width="1.4" stroke-linecap="round"/></svg><span class="wb-illust-label">기사 게시판</span></a></nav>
+    <nav class="workspace-nav wb-flow" aria-label="기사 제작 단계"><button type="button" data-step="0" class="active"><span class="wb-no">01</span><span class="wb-label">기사거리 추천</span><span class="wb-state" data-state="0"></span></button><button type="button" data-step="1"><span class="wb-no">02</span><span class="wb-label">기사 작성</span><span class="wb-state" data-state="1"></span></button><button type="button" data-step="2"><span class="wb-no">03</span><span class="wb-label">팩트체크</span><span class="wb-state" data-state="2"></span></button><button type="button" data-step="3"><span class="wb-no">04</span><span class="wb-label">편집장 승인</span><span class="wb-state" data-state="3"></span></button></nav>
     <div class="wb-meta">
+      <a class="wb-illust wb-illust-board" href="/newsroom/board" target="_blank" rel="noopener" aria-label="기사 게시판으로 이동"><svg class="wb-illust-svg" viewBox="0 0 48 40" aria-hidden="true"><rect x="9" y="5" width="30" height="32" rx="2" fill="#f4efe3" stroke="#0b121d" stroke-width="1.5"/><path d="M5 12v22a3 3 0 0 0 3 3" fill="none" stroke="#8fa3b8" stroke-width="2" stroke-linecap="round"/><rect x="13" y="9" width="22" height="5" fill="#0b121d"/><rect x="13" y="17" width="10" height="8" fill="#b9c4cf"/><path d="M26 18h9M26 22h9M13 28h22M13 32h22" stroke="#0b121d" stroke-width="1.4" stroke-linecap="round"/></svg><span class="wb-illust-label">기사 게시판</span></a>
       <a class="wb-illust wb-illust-photo" href="/newsroom/media" target="_blank" rel="noopener" aria-label="사진 라이브러리로 이동"><svg class="wb-illust-svg" viewBox="0 0 48 40" aria-hidden="true"><path d="M4 9a2 2 0 0 1 2-2h12l4 5h20a2 2 0 0 1 2 2v21a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#e0b84f" stroke="#0b121d" stroke-width="1.5" stroke-linejoin="round"/><rect x="12" y="17" width="26" height="16" rx="2.5" fill="#2b3a4c" stroke="#0b121d" stroke-width="1.5"/><path d="M19 17l2-3h8l2 3" fill="#2b3a4c" stroke="#0b121d" stroke-width="1.5" stroke-linejoin="round"/><circle cx="25" cy="25" r="5.5" fill="#d9e4ee" stroke="#0b121d" stroke-width="1.5"/><circle cx="25" cy="25" r="2.4" fill="#3b7fb0"/><circle cx="34.5" cy="20.5" r="1.1" fill="#e53535"/></svg><span class="wb-illust-label">사진 라이브러리</span></a>
     </div>
   </header>
