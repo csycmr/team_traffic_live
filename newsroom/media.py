@@ -1,7 +1,5 @@
-"""비공개 사진 라이브러리: 원본은 비공개 Railway Bucket, 메타데이터는 MySQL media_assets.
+"""비공개 사진 라이브러리: Railway Bucket 원본과 MySQL 메타데이터."""
 
-사진은 공개 URL을 만들지 않는다. 서버가 로그인한 편집 인력에게만 바이트를 중계한다.
-"""
 from __future__ import annotations
 
 import hashlib
@@ -17,7 +15,6 @@ MAX_BYTES = 15 * 1024 * 1024
 TOKEN_TTL = 8 * 3600
 COOKIE = "media_session"
 
-# 확장자는 요청값이 아니라 실제 파일 시그니처로 정한다.
 SIGNATURES = (
     (b"\xff\xd8\xff", "image/jpeg", "jpg"),
     (b"\x89PNG\r\n\x1a\n", "image/png", "png"),
@@ -35,14 +32,13 @@ def sniff_image(data: bytes):
     return None
 
 
-# ---------- 접근 토큰 (편집장 비밀번호로 로그인, 서명된 쿠키) ----------
 def _key() -> bytes:
     secret = os.getenv("EDITOR_PASSWORD_HASH", "")
     return hashlib.sha256(b"media-session:" + secret.encode()).digest()
 
 
 def issue_token(now: float | None = None) -> str:
-    exp = str(int((now or time.time()) + TOKEN_TTL))
+    exp = str(int((time.time() if now is None else now) + TOKEN_TTL))
     sig = hmac.new(_key(), exp.encode(), hashlib.sha256).hexdigest()
     return f"{exp}.{sig}"
 
@@ -52,9 +48,10 @@ def token_valid(token: str | None, now: float | None = None) -> bool:
         return False
     try:
         exp, sig = token.split(".", 1)
-        good = hmac.new(_key(), exp.encode(), hashlib.sha256).hexdigest()
-        return hmac.compare_digest(sig, good) and int(exp) > (now or time.time())
-    except ValueError:
+        expected = hmac.new(_key(), exp.encode(), hashlib.sha256).hexdigest()
+        current = time.time() if now is None else now
+        return hmac.compare_digest(sig, expected) and int(exp) > current
+    except (TypeError, ValueError):
         return False
 
 
@@ -63,7 +60,6 @@ def editor_password_valid_safe(password: str) -> bool:
     return editor_password_valid(password)
 
 
-# ---------- Bucket ----------
 def bucket_name() -> str:
     return os.getenv("MEDIA_STORAGE_BUCKET", "").strip()
 
@@ -72,9 +68,13 @@ def storage_client():
     import boto3
     from botocore.config import Config
 
-    names = ("MEDIA_STORAGE_ENDPOINT", "MEDIA_STORAGE_BUCKET", "MEDIA_STORAGE_ACCESS_KEY_ID",
-             "MEDIA_STORAGE_SECRET_ACCESS_KEY")
-    missing = [n for n in names if not os.getenv(n, "").strip()]
+    names = (
+        "MEDIA_STORAGE_ENDPOINT",
+        "MEDIA_STORAGE_BUCKET",
+        "MEDIA_STORAGE_ACCESS_KEY_ID",
+        "MEDIA_STORAGE_SECRET_ACCESS_KEY",
+    )
+    missing = [name for name in names if not os.getenv(name, "").strip()]
     if missing:
         raise RuntimeError("사진 저장소 설정 누락: " + ", ".join(missing))
     return boto3.client(
@@ -87,29 +87,58 @@ def storage_client():
     )
 
 
-# ---------- 메타데이터 ----------
-COLUMNS = ("id", "object_key", "original_filename", "content_type", "size_bytes", "sha256",
-           "caption", "credit", "tags", "taken_at", "uploaded_by", "created_at")
-
-
-def _row(r) -> dict:
-    item = {k: r.get(k) for k in COLUMNS}
-    for k in ("taken_at", "created_at"):
-        if hasattr(item[k], "isoformat"):
-            item[k] = item[k].isoformat()
-    item.pop("object_key")  # 저장 경로는 클라이언트에 노출하지 않는다.
-    return item
-
-
-def _clean(value, limit):
+def _clean(value, limit: int, field: str, required: bool = False):
     value = (value or "").strip()
     if len(value) > limit:
-        raise ValueError(f"입력이 너무 깁니다(최대 {limit}자).")
+        raise ValueError(f"{field}은(는) {limit}자 이하여야 합니다.")
+    if required and not value:
+        raise ValueError(f"{field}을(를) 입력해 주세요.")
     return value or None
 
 
-def upload_photo(engine, client, data: bytes, filename: str, caption=None, credit=None,
-                 tags=None, taken_at=None, uploaded_by=None) -> dict:
+def _public_row(row) -> dict:
+    data = dict(row)
+    item = {
+        "asset_id": data.get("asset_id"),
+        "id": data.get("asset_id"),  # 화면에서 쓰는 식별자 별칭
+        "title": data.get("title"),
+        "keywords": data.get("keywords"),
+        "source_name": data.get("source_name"),
+        "source_url": data.get("source_url"),
+        "rights_status": data.get("rights_status"),
+        "caption": data.get("caption"),
+        "related_article": data.get("related_article"),
+        "photographer": data.get("photographer"),
+        "content_type": data.get("content_type"),
+        "size_bytes": data.get("size_bytes"),
+        "sha256": data.get("sha256"),
+        "taken_at": data.get("taken_at"),
+        "uploaded_by": data.get("uploaded_by"),
+        "created_at": data.get("created_at"),
+    }
+    for name in ("taken_at", "created_at"):
+        value = item[name]
+        if hasattr(value, "isoformat"):
+            item[name] = value.isoformat()
+    return item
+
+
+def upload_photo(
+    engine,
+    client,
+    data: bytes,
+    filename: str,
+    title: str,
+    keywords=None,
+    source_name=None,
+    source_url=None,
+    rights_status="이용 허가 여부 미확인",
+    caption=None,
+    related_article=None,
+    photographer=None,
+    taken_at=None,
+    uploaded_by=None,
+) -> dict:
     if not data:
         raise ValueError("파일이 비어 있습니다.")
     if len(data) > MAX_BYTES:
@@ -117,98 +146,209 @@ def upload_photo(engine, client, data: bytes, filename: str, caption=None, credi
     kind = sniff_image(data)
     if not kind:
         raise ValueError("JPEG, PNG, GIF, WebP 사진만 올릴 수 있습니다.")
-    mime, ext = kind
-    caption, credit = _clean(caption, 1000), _clean(credit, 200)
-    tags = _clean(tags, 500)
-    uploaded_by = _clean(uploaded_by, 100)
-    name = (os.path.basename(filename or "") or f"photo.{ext}")[:255]
+
+    mime, extension = kind
+    title = _clean(title, 255, "제목", required=True)
+    keywords = _clean(keywords, 2000, "키워드")
+    source_name = _clean(source_name, 255, "출처")
+    source_url = _clean(source_url, 2000, "출처 URL")
+    rights_status = _clean(
+        rights_status or "이용 허가 여부 미확인", 100, "저작권 상태", required=True
+    )
+    caption = _clean(caption, 2000, "캡션")
+    related_article = _clean(related_article, 500, "관련 기사")
+    photographer = _clean(photographer, 255, "촬영자")
+    uploaded_by = _clean(uploaded_by, 100, "등록자")
+    safe_filename = (filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+    safe_filename = (safe_filename or f"photo.{extension}")[:255]
+
     taken = None
     if taken_at:
         try:
             taken = datetime.fromisoformat(taken_at)
         except ValueError:
             raise ValueError("촬영 일시 형식이 올바르지 않습니다.") from None
-    key = f"photos/{datetime.now(timezone.utc):%Y/%m}/{uuid.uuid4().hex}.{ext}"
+
+    object_key = (
+        f"photos/{datetime.now(timezone.utc):%Y/%m}/{uuid.uuid4().hex}.{extension}"
+    )
     digest = hashlib.sha256(data).hexdigest()
-    client.put_object(Bucket=bucket_name(), Key=key, Body=data, ContentType=mime)
+    client.put_object(
+        Bucket=bucket_name(),
+        Key=object_key,
+        Body=data,
+        ContentType=mime,
+    )
     try:
-        with engine.begin() as conn:
-            new_id = conn.execute(text("""
-                INSERT INTO media_assets (object_key, original_filename, content_type, size_bytes,
-                    sha256, caption, credit, tags, taken_at, uploaded_by, created_at)
-                VALUES (:k,:n,:m,:s,:h,:c,:cr,:t,:ta,:u,UTC_TIMESTAMP(6))"""),
-                {"k": key, "n": name, "m": mime, "s": len(data), "h": digest, "c": caption,
-                 "cr": credit, "t": tags, "ta": taken, "u": uploaded_by}).lastrowid
+        with engine.begin() as connection:
+            result = connection.execute(
+                text("""
+                    INSERT INTO media_assets (
+                        title, keywords, source_name, source_url, rights_status,
+                        caption, related_article, photographer, image_path,
+                        content_type, size_bytes, sha256, taken_at, uploaded_by
+                    )
+                    VALUES (
+                        :title, :keywords, :source_name, :source_url, :rights_status,
+                        :caption, :related_article, :photographer, :image_path,
+                        :content_type, :size_bytes, :sha256, :taken_at, :uploaded_by
+                    )
+                """),
+                {
+                    "title": title,
+                    "keywords": keywords,
+                    "source_name": source_name,
+                    "source_url": source_url,
+                    "rights_status": rights_status,
+                    "caption": caption,
+                    "related_article": related_article,
+                    "photographer": photographer,
+                    "image_path": object_key,
+                    "content_type": mime,
+                    "size_bytes": len(data),
+                    "sha256": digest,
+                    "taken_at": taken,
+                    "uploaded_by": uploaded_by,
+                },
+            )
+            asset_id = int(result.lastrowid)
     except Exception:
-        client.delete_object(Bucket=bucket_name(), Key=key)  # 고아 객체를 남기지 않는다.
+        client.delete_object(Bucket=bucket_name(), Key=object_key)
         raise
-    return get_asset(engine, int(new_id))
 
-
-def get_asset(engine, asset_id: int, with_key=False):
-    with engine.connect() as conn:
-        r = conn.execute(text("SELECT * FROM media_assets WHERE id=:i"), {"i": asset_id}).mappings().first()
-    if not r:
-        return None
-    return dict(r) if with_key else _row(r)
-
-
-def _like(s: str) -> str:
-    return "%" + s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-
-
-def search_assets(engine, q="", limit=40, offset=0) -> list[dict]:
-    q = (q or "").strip()[:100]
-    where, params = "1=1", {"lim": min(100, max(1, limit)), "off": max(0, offset)}
-    if q:
-        where = """(original_filename LIKE :q OR caption LIKE :q OR credit LIKE :q
-                    OR tags LIKE :q OR uploaded_by LIKE :q)"""
-        params["q"] = _like(q)
-    with engine.connect() as conn:
-        rows = conn.execute(text(f"SELECT * FROM media_assets WHERE {where} "
-                                 "ORDER BY id DESC LIMIT :lim OFFSET :off"), params).mappings().all()
-    return [_row(r) for r in rows]
-
-
-def update_asset(engine, asset_id: int, fields: dict) -> dict | None:
-    sets, params = [], {"i": asset_id}
-    for col, limit in (("caption", 1000), ("credit", 200), ("tags", 500)):
-        if col in fields:
-            sets.append(f"{col}=:{col}")
-            params[col] = _clean(fields[col], limit)
-    if sets:
-        with engine.begin() as conn:
-            conn.execute(text(f"UPDATE media_assets SET {', '.join(sets)} WHERE id=:i"), params)
     return get_asset(engine, asset_id)
 
 
-# ---------- 기사 첨부 ----------
+def get_asset(engine, asset_id: int, with_key: bool = False):
+    with engine.connect() as connection:
+        row = connection.execute(
+            text("SELECT * FROM media_assets WHERE asset_id=:asset_id"),
+            {"asset_id": asset_id},
+        ).mappings().first()
+    if not row:
+        return None
+    if with_key:
+        return dict(row)
+    return _public_row(row)
+
+
+def _like(value: str) -> str:
+    escaped = value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+def search_assets(engine, query="", limit=40, offset=0) -> list[dict]:
+    query = (query or "").strip()[:100]
+    limit = min(100, max(1, limit))
+    offset = max(0, offset)
+    where = "1=1"
+    params = {"limit": limit, "offset": offset}
+    if query:
+        where = """(
+            title LIKE :query OR keywords LIKE :query OR source_name LIKE :query
+            OR source_url LIKE :query OR rights_status LIKE :query OR caption LIKE :query
+            OR related_article LIKE :query OR photographer LIKE :query
+        )"""
+        params["query"] = _like(query)
+
+    with engine.connect() as connection:
+        rows = connection.execute(
+            text(
+                f"SELECT * FROM media_assets WHERE {where} "
+                "ORDER BY asset_id DESC LIMIT :limit OFFSET :offset"
+            ),
+            params,
+        ).mappings().all()
+    return [_public_row(row) for row in rows]
+
+
+def update_asset(engine, asset_id: int, fields: dict) -> dict | None:
+    editable = {
+        "title": (255, True),
+        "keywords": (2000, False),
+        "source_name": (255, False),
+        "source_url": (2000, False),
+        "rights_status": (100, True),
+        "caption": (2000, False),
+        "related_article": (500, False),
+        "photographer": (255, False),
+    }
+    assignments = []
+    params = {"asset_id": asset_id}
+    for column, (limit, required) in editable.items():
+        if column in fields:
+            value = _clean(fields[column], limit, column, required)
+            assignments.append(f"{column}=:{column}")
+            params[column] = value or (
+                "이용 허가 여부 미확인" if column == "rights_status" else None
+            )
+    if assignments:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    f"UPDATE media_assets SET {', '.join(assignments)} "
+                    "WHERE asset_id=:asset_id"
+                ),
+                params,
+            )
+    return get_asset(engine, asset_id)
+
+
 def attach(engine, article_id: int, asset_id: int, note=None) -> None:
-    note = _clean(note, 500)
-    with engine.begin() as conn:
-        if not conn.execute(text("SELECT 1 FROM articles WHERE id=:i"), {"i": article_id}).first():
+    note = _clean(note, 500, "첨부 메모")
+    with engine.begin() as connection:
+        article = connection.execute(
+            text("SELECT 1 FROM articles WHERE id=:article_id"),
+            {"article_id": article_id},
+        ).first()
+        if not article:
             raise LookupError("기사를 찾을 수 없습니다.")
-        if not conn.execute(text("SELECT 1 FROM media_assets WHERE id=:i"), {"i": asset_id}).first():
+        asset = connection.execute(
+            text("SELECT 1 FROM media_assets WHERE asset_id=:asset_id"),
+            {"asset_id": asset_id},
+        ).first()
+        if not asset:
             raise LookupError("사진을 찾을 수 없습니다.")
-        conn.execute(text("""INSERT INTO article_media (article_id, media_asset_id, note, created_at)
-            VALUES (:a,:m,:n,UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE note=VALUES(note)"""),
-            {"a": article_id, "m": asset_id, "n": note})
+        connection.execute(
+            text("""
+                INSERT INTO article_media (
+                    article_id, media_asset_id, note, created_at
+                )
+                VALUES (:article_id, :asset_id, :note, UTC_TIMESTAMP(6))
+                ON DUPLICATE KEY UPDATE note=VALUES(note)
+            """),
+            {"article_id": article_id, "asset_id": asset_id, "note": note},
+        )
 
 
 def detach(engine, article_id: int, asset_id: int) -> bool:
-    with engine.begin() as conn:
-        return conn.execute(text("DELETE FROM article_media WHERE article_id=:a AND media_asset_id=:m"),
-                            {"a": article_id, "m": asset_id}).rowcount > 0
+    with engine.begin() as connection:
+        result = connection.execute(
+            text("""
+                DELETE FROM article_media
+                WHERE article_id=:article_id AND media_asset_id=:asset_id
+            """),
+            {"article_id": article_id, "asset_id": asset_id},
+        )
+    return result.rowcount > 0
 
 
 def article_assets(engine, article_id: int) -> list[dict]:
-    with engine.connect() as conn:
-        rows = conn.execute(text("""SELECT m.*, am.note AS attach_note FROM article_media am
-            JOIN media_assets m ON m.id=am.media_asset_id WHERE am.article_id=:a
-            ORDER BY am.created_at, m.id"""), {"a": article_id}).mappings().all()
-    out = []
-    for r in rows:
-        item = _row(r)
-        item["attach_note"] = r["attach_note"]
-        out.append(item)
-    return out
+    with engine.connect() as connection:
+        rows = connection.execute(
+            text("""
+                SELECT m.*, am.note AS attach_note
+                FROM article_media AS am
+                JOIN media_assets AS m ON m.asset_id=am.media_asset_id
+                WHERE am.article_id=:article_id
+                ORDER BY am.created_at, m.asset_id
+            """),
+            {"article_id": article_id},
+        ).mappings().all()
+
+    items = []
+    for row in rows:
+        item = _public_row(row)
+        item["attach_note"] = row["attach_note"]
+        items.append(item)
+    return items
