@@ -8,7 +8,7 @@ import json
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
-from newsroom.photo_markers import strip_markers
+from newsroom.photo_markers import marker_ids, strip_markers
 
 
 PUBLIC_FILTER = """a.status = '승인'
@@ -55,8 +55,11 @@ def approved_article(engine: Engine, article_id: int) -> dict | None:
         if row is None:
             return None
         article = dict(row)
-        # 사진은 비공개 라이브러리에만 있으므로 공개 본문에서는 배치 표시를 뺀다.
+        # content: 사진 표시를 뺀 글(기존 사용처 호환). body: 사진 자리를 남긴 원고.
+        # 게시 기사 본문에 배치된 사진은 게시판에 공개한다(편집 판단으로 배치한 사진).
+        article["body"] = article["content"]
         article["content"] = strip_markers(article["content"])
+        article["photos"] = _placed_photos(conn, article_id, article["body"])
         evidence = conn.execute(text("""
             SELECT e.evidence_role, e.location_label, e.explanation,
                    s.id AS analysis_id, s.data_as_of, s.source_info_json, s.facts_json,
@@ -88,3 +91,38 @@ def unpublish_article(engine: Engine, article_id: int) -> bool:
             WHERE id = :id AND status = '승인'
         """), {"id": int(article_id)})
     return result.rowcount == 1
+
+
+def _placed_photos(conn, article_id: int, body: str) -> list[dict]:
+    """본문 [[사진:번호]] 순서대로, 파일이 있는 사진의 공개용 정보(저장 경로는 내보내지 않음)."""
+    ids = marker_ids(body)
+    if not ids:
+        return []
+    params = {f"p{i}": asset_id for i, asset_id in enumerate(ids)}
+    rows = conn.execute(text(
+        "SELECT asset_id, title, caption, source_name, photographer FROM media_assets "
+        "WHERE image_path IS NOT NULL AND asset_id IN (" + ", ".join(f":{k}" for k in params) + ")"
+    ), params).mappings().all()
+    found = {row["asset_id"]: dict(row) for row in rows}
+    photos = []
+    for asset_id in ids:
+        if asset_id in found:
+            item = found[asset_id]
+            item["url"] = f"/api/newsroom/articles/{int(article_id)}/photos/{asset_id}"
+            photos.append(item)
+    return photos
+
+
+def published_photo(engine: Engine, article_id: int, asset_id: int) -> dict | None:
+    """게시 중인 기사 본문에 배치된 사진일 때만 저장 경로를 돌려준다(그 외는 없음과 같게)."""
+    with engine.connect() as conn:
+        row = conn.execute(text(f"""
+            SELECT a.content FROM articles a WHERE a.id = :id AND {PUBLIC_FILTER}
+        """), {"id": int(article_id)}).mappings().first()
+        if row is None or int(asset_id) not in marker_ids(row["content"]):
+            return None
+        photo = conn.execute(text("""
+            SELECT image_path, content_type FROM media_assets
+            WHERE asset_id = :asset_id AND image_path IS NOT NULL
+        """), {"asset_id": int(asset_id)}).mappings().first()
+    return dict(photo) if photo else None

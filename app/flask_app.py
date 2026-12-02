@@ -22,7 +22,7 @@ app.register_blueprint(media_bp)
 
 # 워크스페이스 입장 로그인: 한 번 로그인하면(쿠키) 기사 제작·사진·승인 API를 모두 쓸 수 있다.
 # 승인 기사 공개 API(GET /api/newsroom/articles)는 게시판용이라 로그인 없이 연다.
-_PUBLIC_NEWSROOM = re.compile(r"^/api/newsroom/articles(?:/\d+)?$")
+_PUBLIC_NEWSROOM = re.compile(r"^/api/newsroom/articles(?:/\d+(?:/photos/\d+)?)?$")
 # 게시판 기사 삭제는 로그인 세션 대신 요청마다 비밀번호를 직접 확인한다.
 _BOARD_DELETE = re.compile(r"^/api/newsroom/articles/\d+/delete$")
 
@@ -477,6 +477,31 @@ from newsroom.review import decide, CHECKS
 @app.get("/api/newsroom/editor/checklist")
 def newsroom_editor_checklist():
     return jsonify(checks=CHECKS)
+
+
+@app.get("/api/newsroom/articles/<int:article_id>/photos/<int:asset_id>")
+def newsroom_published_photo(article_id, asset_id):
+    """게시판용 사진: 게시 중인 기사 본문에 배치된 사진만 내보낸다."""
+    from flask import Response
+
+    from newsroom import media
+    from newsroom.publication import published_photo
+
+    try:
+        engine = engine_from_env()
+        photo = published_photo(engine, article_id, asset_id)
+        engine.dispose()
+        if not photo:
+            return jsonify(error="사진을 찾을 수 없습니다."), 404
+        obj = media.storage_client().get_object(Bucket=media.bucket_name(), Key=photo["image_path"])
+        data = obj["Body"].read()
+    except Exception:
+        app.logger.exception("게시 사진 조회 실패")
+        return jsonify(error="사진을 불러오지 못했습니다."), 500
+    response = Response(data, mimetype=photo.get("content_type") or "application/octet-stream")
+    response.headers["Cache-Control"] = "public, max-age=600"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @app.post("/api/newsroom/articles/<int:article_id>/delete")

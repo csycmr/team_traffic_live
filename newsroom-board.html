@@ -64,7 +64,11 @@
     .byline b { font-weight: 700; color: var(--ink); }
     .body { margin-top: 22px; font: 400 17.5px/1.95 var(--serif); color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
     .body p { margin: 0 0 1.1em; text-align: left; }
-    .body p:first-child::first-letter { float: left; font: 900 3.6em/.92 var(--serif); margin: .06em .1em 0 0; color: var(--ink); }
+    .body > p:first-of-type::first-letter { float: left; font: 900 3.6em/.92 var(--serif); margin: .06em .1em 0 0; color: var(--ink); }
+    .body .photo { margin: 6px 0 1.5em; }
+    .body .photo img { display: block; width: 100%; height: auto; background: var(--paper-2); }
+    .body .photo figcaption { margin-top: 7px; padding-bottom: 9px; border-bottom: 1px solid var(--hair); font: 400 13.5px/1.6 var(--serif); color: var(--ink-2); }
+    .body .photo figcaption small { display: block; margin-top: 3px; font: 500 11.5px var(--sans); color: var(--muted); }
     .ai-note { margin-top: 26px; padding: 12px 14px; border: 1px solid var(--hair); background: var(--paper-2); font: 400 12.5px/1.7 var(--sans); color: var(--ink-2); }
     .sources { border-top: 3px solid var(--rule); padding-top: 10px; position: sticky; top: 18px; }
     .sources h4 { margin: 0 0 8px; font: 700 12px var(--label); letter-spacing: .18em; }
@@ -204,6 +208,19 @@
     return box;
   }
 
+  function figure(photo) {
+    const box = el('figure', 'photo');
+    const img = el('img');
+    img.src = photo.url; img.loading = 'lazy';
+    img.alt = photo.caption || photo.title || '';
+    box.append(img);
+    const cap = el('figcaption', '', photo.caption || photo.title || '');
+    const credit = [photo.source_name, photo.photographer].filter(Boolean).join(' · ');
+    if (credit) cap.append(el('small', '', `사진: ${credit}`));
+    box.append(cap);
+    return box;
+  }
+
   async function open(id, fromClick) {
     currentId = id;
     document.querySelectorAll('.item').forEach(b => b.setAttribute('aria-current', String(Number(b.dataset.id) === id)));
@@ -224,9 +241,22 @@
       if (article.reviewed_by) byline.append(el('span', '', `편집 승인 ${article.reviewed_by}`));
       main.append(byline);
       const body = el('div', 'body');
-      for (const part of String(article.content || '').split(/\n\s*\n/)) {
+      const photos = new Map((article.photos || []).map(p => [String(p.asset_id), p]));
+      for (const part of String(article.body ?? article.content ?? '').split(/\n\s*\n/)) {
         const text = part.trim();
-        if (text) body.append(el('p', '', text));
+        if (!text) continue;
+        const only = text.match(/^\[\[사진:(\d{1,18})\]\]$/);
+        if (only) {                       // 사진 자리: 실린 사진만 그리고, 없는 번호는 건너뛴다
+          const photo = photos.get(only[1]);
+          if (photo) body.append(figure(photo));
+          continue;
+        }
+        // 한 문단 안에 섞인 사진 표시는 문단을 나눠 사진을 그 자리에 넣는다
+        const pieces = text.split(/\s*\[\[사진:(\d{1,18})\]\]\s*/);
+        pieces.forEach((piece, i) => {
+          if (i % 2) { const photo = photos.get(piece); if (photo) body.append(figure(photo)); }
+          else if (piece.trim()) body.append(el('p', '', piece.trim()));
+        });
       }
       main.append(body);
       main.append(el('p', 'ai-note',
