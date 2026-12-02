@@ -1322,6 +1322,9 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       const result = await request('/api/newsroom/ideas');
       const list = $('draftIdeas');
       list.replaceChildren();
+      // 승인·게재 완료된 기사거리는 02 기사 작성 목록에서 뺀다(게시판에서 본다)
+      result.ideas = result.ideas.filter(idea => !idea.published);
+      result.count = result.ideas.length;
       for (const idea of result.ideas) {
         const button = document.createElement('button');
         button.type = 'button'; button.className = 'draft-idea';
@@ -1352,6 +1355,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     } catch (err) {status(err.message, true);}
   }
   $('draftReload').addEventListener('click', loadIdeas);
+  document.addEventListener('newsroom:decided', () => loadIdeas());  // 승인되면 목록에서 바로 빠진다
   $('draftLoad').addEventListener('click', reloadDraft);
   $('draftGenerate').addEventListener('click', async () => {
     if (!ideaId || busy || currentDraft) return;

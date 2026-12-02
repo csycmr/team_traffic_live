@@ -145,13 +145,16 @@ def recent_saved_ideas(engine: Engine, limit: int = 10) -> list[dict]:
     with engine.connect() as conn:
         rows = conn.execute(text("""
             SELECT si.id, si.title, si.angle, si.readiness, si.created_at,
-                   a.filters_json, si.source_ids_json
+                   a.filters_json, si.source_ids_json,
+                   EXISTS (SELECT 1 FROM articles ar
+                           WHERE ar.story_idea_id = si.id AND ar.status = '승인') AS published
             FROM story_ideas si JOIN analysis_snapshots a ON a.id = si.analysis_id
             ORDER BY si.id DESC LIMIT :limit
         """), {"limit": min(50, max(1, limit))}).mappings().all()
     result = []
     for row in rows:
         item = dict(row)
+        item["published"] = bool(item.get("published"))
         for field in ("filters_json", "source_ids_json"):
             if isinstance(item[field], str):
                 item[field] = json.loads(item[field])
