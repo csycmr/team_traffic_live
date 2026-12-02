@@ -2116,6 +2116,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       const chart = line.match(CHART_LINE);
       if (m) { flush(); preview.append(figure(m[1])); }
       else if (chart) { flush(); preview.append(chartFigure(chart[1])); }
+      else if (/^## /.test(line.trim())) { flush(); preview.append(el('h5', '', line.trim().slice(3).trim())); }
       else if (!line.trim()) flush();
       else buffer.push(line);
     }
