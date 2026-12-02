@@ -127,6 +127,25 @@ def newsroom_existing_idea_draft(idea_id):
             engine.dispose()
 
 
+@app.delete("/api/newsroom/ideas/<int:idea_id>")
+def newsroom_delete_idea(idea_id):
+    from newsroom.persistence import delete_idea
+
+    engine = None
+    try:
+        engine = engine_from_env()
+        delete_idea(engine, idea_id)
+        return jsonify(ok=True)
+    except ValueError as error:
+        return jsonify(error=str(error)), 409
+    except Exception:
+        app.logger.exception("기사거리·초안 삭제 실패")
+        return jsonify(error="삭제 중 오류가 발생했습니다."), 500
+    finally:
+        if engine is not None:
+            engine.dispose()
+
+
 @app.post("/api/newsroom/drafts")
 def newsroom_create_draft():
     from flask import request

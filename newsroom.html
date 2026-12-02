@@ -597,6 +597,14 @@
     .wb-btn.wb-btn-outline:hover:not(:disabled) { background:var(--mint-soft)!important; filter:none; }
     #stage1 #draftContent + .photo-toolbar, #stage1 .draft-field + .photo-toolbar { margin-top:8px; }
 
+    /* 초안 삭제: 밑줄만 있는 글자 버튼. 배경·테두리 없이 경고 색만 준다 */
+    .draft-delete-row { margin:4px 0 0; }
+    .wb-link-btn { background:none!important; border:none!important; padding:0!important; margin:0;
+      font:600 12px/1.4 var(--head-font); color:#a32d37; text-decoration:underline;
+      text-underline-offset:2px; cursor:pointer; }
+    .wb-link-btn:hover:not(:disabled) { color:#7c1f27; }
+    .wb-link-btn:disabled { color:#b9b4b2; cursor:not-allowed; text-decoration:none; }
+
     /* 03: 번호·제목 한 줄, '검수 결과'만 */
     #stage2 .wb-stage-head, #stage3 .wb-stage-head { align-items:center; }
     .validation-heading, .ed-heading { margin:0 0 8px; }
@@ -703,6 +711,7 @@
       <header class="wb-stage-head"><span class="wb-no">02</span><div><h2 id="stage1Title">기사 초안 작성</h2></div>
         <select id="draftSelect" class="draft-select" aria-label="기사거리 고르기(고르면 바로 열림)"><option value="">저장된 기사거리 불러오는 중…</option></select>
         <button id="draftGenerate" type="button" class="wb-btn draft-open-btn" disabled>초안 작성</button></header>
+      <div class="draft-delete-row"><button id="draftDelete" type="button" class="wb-link-btn" disabled>초안 삭제</button></div>
       <div id="draftApp" hidden>
         <div class="draft-grid">
           <section class="draft-pane">
@@ -1169,6 +1178,7 @@
     $('draftSave').disabled = !on;
     $('draftLoad').disabled = !currentDraft || busy;
     $('draftGenerate').disabled = !ideaId || !!currentDraft || busy;
+    $('draftDelete').disabled = !ideaId || busy;
     $('draftGuidanceWrap').hidden = !!currentDraft;
     $('draftGuidanceNote').hidden = !!currentDraft;
     $('draftGuidance').disabled = !!currentDraft || busy;
@@ -1354,6 +1364,25 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       status(`기사 ID ${currentDraft.id} · 수정 내용 MySQL 저장 성공 · 검수 결과는 초기화됨` + (result.photo_warning ? `\n${result.photo_warning}` : ''));
     } catch (err) {status(err.message, true);}
     finally { busy = false; editing(['검토대기', '보류'].includes(currentDraft?.status)); }
+  });
+  $('draftDelete').addEventListener('click', async () => {
+    if (!ideaId || busy) return;
+    const label = currentDraft ? `기사거리 #${ideaId}와 초안(기사 ID ${currentDraft.id})을` : `기사거리 #${ideaId}를`;
+    if (!confirm(`${label} 삭제할까요? 되돌릴 수 없습니다.`)) return;
+    busy = true; editing(false); status('삭제하는 중…');
+    const target = ideaId;
+    try {
+      await request(`/api/newsroom/ideas/${target}`, 'DELETE');
+      ideaId = null; currentDraft = null;
+      $('draftIdeaInfo').textContent = '';
+      $('draftTitle').value = ''; $('draftContent').value = '';
+      renderDraftEvidence(null);
+      document.dispatchEvent(new CustomEvent('newsroom:draft-selected', { detail: { articleId: null, editable: false } }));
+      status('삭제했습니다.');
+      await loadIdeas();
+    } catch (err) {
+      status(err.message, true);
+    } finally { busy = false; editing(['검토대기', '보류'].includes(currentDraft?.status)); }
   });
   document.querySelectorAll('.workspace-nav button').forEach(button => button.addEventListener('click', () => {
     const show = button.dataset.step === '1';
@@ -2196,6 +2225,9 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     if (/^\/api\/newsroom\/ideas\/?$/.test(path) && method === 'POST') {
       $('draftReload')?.click();                       // 새 기사거리 → 초안 목록 갱신
       $('validationReload')?.click(); $('edReload')?.click();  // 03·04 목록에도 새 기사거리 반영
+    } else if (/^\/api\/newsroom\/ideas\/\d+$/.test(path) && method === 'DELETE') {
+      $('validationReload')?.click(); $('edReload')?.click();  // 지운 기사거리를 03·04 목록에서도 뺀다
+      refreshStatus();
     } else if (/^\/api\/newsroom\/drafts(\/\d+)?$/.test(path)) {
       scheduleSync(true);                              // 초안 생성·저장 → 검수·승인 갱신
       if (method === 'PUT') {

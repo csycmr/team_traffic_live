@@ -9,7 +9,7 @@ import json
 import os
 from datetime import date, datetime, timezone
 from newsroom.paths import ROOT_DIR
-from sqlalchemy import create_engine, text
+from sqlalchemy import bindparam, create_engine, text
 from sqlalchemy.engine import Engine
 
 TYPE_MAP = {"정책": "POLICY", "보도자료": "PRESS", "언론": "NEWS"}
@@ -157,3 +157,48 @@ def recent_saved_ideas(engine: Engine, limit: int = 10) -> list[dict]:
                 item[field] = json.loads(item[field])
         result.append(item)
     return result
+
+
+def delete_idea(engine: Engine, idea_id: int) -> None:
+    """저장된 기사거리와 그 초안(들)을 MySQL에서 지운다.
+
+    이미 게시판에 승인·공개된 기사는 여기서 지우지 않는다(게시판 삭제 기능을 쓰게 한다).
+    article_evidence는 FK에 CASCADE가 없어 먼저 지우고, article_media는 article 삭제 시
+    자동으로 같이 지워진다(사진 자체는 라이브러리에 그대로 남는다).
+    """
+    with engine.begin() as conn:
+        idea = conn.execute(
+            text("SELECT id FROM story_ideas WHERE id=:id"), {"id": idea_id}
+        ).first()
+        if idea is None:
+            raise ValueError("저장된 기사거리를 찾을 수 없습니다.")
+
+        article_ids = [
+            int(row[0]) for row in conn.execute(
+                text("SELECT id FROM articles WHERE story_idea_id=:idea_id"),
+                {"idea_id": idea_id},
+            ).all()
+        ]
+        published = conn.execute(
+            text(
+                "SELECT COUNT(*) FROM articles WHERE story_idea_id=:idea_id AND status='승인'"
+            ),
+            {"idea_id": idea_id},
+        ).scalar_one()
+        if published:
+            raise ValueError("게시판에 공개된 기사는 게시판의 삭제 기능으로 지워주세요.")
+
+        if article_ids:
+            conn.execute(
+                text("DELETE FROM article_evidence WHERE article_id IN :ids").bindparams(
+                    bindparam("ids", expanding=True)
+                ),
+                {"ids": article_ids},
+            )
+            conn.execute(
+                text("DELETE FROM articles WHERE id IN :ids").bindparams(
+                    bindparam("ids", expanding=True)
+                ),
+                {"ids": article_ids},
+            )
+        conn.execute(text("DELETE FROM story_ideas WHERE id=:id"), {"id": idea_id})
