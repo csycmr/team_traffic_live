@@ -150,3 +150,14 @@ Remove-Variable itsKey, itsCredential
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 ```
+
+## 비공개 사진 라이브러리
+
+`/newsroom/media`에서 사진 업로드·검색·미리보기·기사 첨부를 합니다. 원본은 비공개 Railway Bucket(`MEDIA_STORAGE_*` 변수), 메타데이터는 MySQL `media_assets`에 저장하며 공개 URL은 만들지 않습니다. 접근은 `EDITOR_PASSWORD_HASH` 비밀번호로 로그인한 사용자에게만 허용됩니다.
+
+배포 전 한 번 스키마를 점검·적용합니다(기존 행은 삭제·수정하지 않고, 없는 컬럼만 NULL 허용으로 추가):
+
+```
+python scripts/migrate_media_assets.py          # 점검만
+python scripts/migrate_media_assets.py --apply  # 적용
+```

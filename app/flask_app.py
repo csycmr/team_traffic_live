@@ -14,6 +14,11 @@ from app.services import accident_service, cctv_service, citydata_service
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 app = Flask(__name__, static_folder=None)
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 사진 업로드 상한(15MB + 폼 여유)
+
+from app.media_routes import bp as media_bp  # noqa: E402
+
+app.register_blueprint(media_bp)
 
 
 @app.errorhandler(ServiceError)
