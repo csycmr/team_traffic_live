@@ -224,11 +224,13 @@
     .chart-dialog { width:min(980px, calc(100vw - 32px)); max-height:calc(100vh - 48px); border:0; border-radius:14px; padding:20px; color:#172b39; box-shadow:0 18px 60px rgba(10,30,40,.35); }
     .chart-dialog::backdrop { background:rgba(12,28,36,.55); }
     .chart-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; max-height:72vh; overflow:auto; margin-top:14px; }
-    .chart-card { border:1px solid #dce5e4; border-radius:10px; background:#fff; padding:14px; cursor:pointer; color:#172b39; text-align:left; font:inherit; }
-    .chart-card:hover, .chart-card:focus-visible { border-color:#176b5c; box-shadow:0 0 0 2px #cfe6df; outline:none; }
+    /* 카드(고르는 틀)는 민트 톤 배경·굵은 테두리로, 안의 차트 이미지는 흰 종이처럼 거의 테두리 없이 —
+       둘 다 흰 바탕에 얇은 회색 테두리면 액자 안에 액자처럼 겹쳐 보여서 구분을 준다. */
+    .chart-card { border:2px solid var(--mint-line); border-radius:10px; background:var(--mint-soft); padding:14px; cursor:pointer; color:#172b39; text-align:left; font:inherit; }
+    .chart-card:hover, .chart-card:focus-visible { border-color:var(--mint); box-shadow:0 0 0 2px #cfe6df; outline:none; }
     .chart-card strong { display:block; font-size:14px; line-height:1.5; }
     .chart-card p { margin:5px 0 8px; font-size:12px; line-height:1.55; color:#607582; }
-    .chart-card .data-chart { pointer-events:none; }
+    .chart-card .data-chart { pointer-events:none; margin:12px 0 0; padding:12px; border:none; border-radius:8px; background:#fff; box-shadow:0 1px 3px rgba(23,43,57,.08); }
     .data-chart { margin:20px 0; padding:15px; border:1px solid #d4ddd9; background:#fff; color:#172b39; }
     .data-chart-heading strong, .data-chart-heading span { display:block; }
     .data-chart-heading strong { font:700 16px/1.5 "Noto Sans KR", sans-serif; }
