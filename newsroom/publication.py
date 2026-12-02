@@ -8,6 +8,8 @@ import json
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
+from newsroom.photo_markers import strip_markers
+
 
 PUBLIC_FILTER = """a.status = '승인'
     AND a.validation_passed = TRUE
@@ -38,6 +40,8 @@ def approved_article(engine: Engine, article_id: int) -> dict | None:
         if row is None:
             return None
         article = dict(row)
+        # 사진은 비공개 라이브러리에만 있으므로 공개 본문에서는 배치 표시를 뺀다.
+        article["content"] = strip_markers(article["content"])
         evidence = conn.execute(text("""
             SELECT e.evidence_role, e.location_label, e.explanation,
                    s.id AS analysis_id, s.data_as_of, s.source_info_json, s.facts_json,

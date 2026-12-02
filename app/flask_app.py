@@ -386,10 +386,21 @@ def newsroom_update_draft(article_id):
             existing=existing,
         )
 
+        # 본문의 [[사진:번호]] 표시를 기사-사진 연결과 맞춘다.
+        # 원고는 이미 저장됐으므로, 연결에 실패해도 저장 자체는 성공으로 알린다.
+        photo_warning = None
+        try:
+            from newsroom.media import sync_body_photos
+            sync_body_photos(engine, saved_id, payload["content"])
+        except Exception:
+            app.logger.exception("본문 사진 연결 실패")
+            photo_warning = "원고는 저장했지만 본문 사진 연결을 갱신하지 못했습니다."
+
         return jsonify(
             id=saved_id,
             saved=True,
             draft=load_draft(engine, saved_id),
+            photo_warning=photo_warning,
         )
 
     except (KeyError, ValueError, TypeError) as error:

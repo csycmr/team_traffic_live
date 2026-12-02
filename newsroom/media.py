@@ -352,3 +352,53 @@ def article_assets(engine, article_id: int) -> list[dict]:
         item["attach_note"] = row["attach_note"]
         items.append(item)
     return items
+
+
+BODY_NOTE = "본문 배치"
+
+
+def sync_body_photos(engine, article_id: int, content: str) -> list[int]:
+    """본문의 [[사진:번호]] 표시를 article_media 연결과 맞춘다.
+
+    - 본문에 있고 실제로 존재하는 사진은 연결한다(이미 있으면 메모를 건드리지 않음).
+    - 이 함수가 만든 연결(메모 '본문 배치') 중 본문에서 빠진 사진만 연결을 푼다.
+      사진 라이브러리 화면에서 직접 첨부한 연결은 그대로 둔다.
+    연결한 사진 번호 목록을 돌려준다.
+    """
+    from newsroom.photo_markers import marker_ids
+
+    wanted = marker_ids(content)
+    with engine.begin() as connection:
+        existing = []
+        if wanted:
+            params = {f"id{i}": asset_id for i, asset_id in enumerate(wanted)}
+            placeholders = ", ".join(f":{name}" for name in params)
+            found = {
+                row[0] for row in connection.execute(
+                    text(f"SELECT asset_id FROM media_assets WHERE asset_id IN ({placeholders})"),
+                    params,
+                )
+            }
+            existing = [asset_id for asset_id in wanted if asset_id in found]
+        for asset_id in existing:
+            connection.execute(
+                text("""
+                    INSERT INTO article_media (article_id, media_asset_id, note, created_at)
+                    VALUES (:article_id, :asset_id, :note, UTC_TIMESTAMP(6))
+                    ON DUPLICATE KEY UPDATE note=note
+                """),
+                {"article_id": article_id, "asset_id": asset_id, "note": BODY_NOTE},
+            )
+        params = {"article_id": article_id, "note": BODY_NOTE}
+        keep = ""
+        if existing:
+            keep_params = {f"k{i}": asset_id for i, asset_id in enumerate(existing)}
+            params.update(keep_params)
+            keep = " AND media_asset_id NOT IN (" + ", ".join(f":{k}" for k in keep_params) + ")"
+        connection.execute(
+            text(
+                "DELETE FROM article_media WHERE article_id=:article_id AND note=:note" + keep
+            ),
+            params,
+        )
+    return existing
