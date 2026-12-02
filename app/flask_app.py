@@ -211,11 +211,14 @@ def newsroom_save_idea():
             return jsonify(error="분석 데이터가 누락됐습니다."), 503
 
         data = load_data(state["directory"], state["versions"])
+        selection = submitted_facts.get("first_party_analysis", {}).get("selection_context", {})
         facts = fact_sheet(
             data["panel"],
             data["links"],
             int(submitted_facts["accident_year"]),
             str(submitted_facts["region"]),
+            str(selection.get("keyword", "")),
+            str(selection.get("memo", "")),
         )
 
         if facts["calculation_status"] != "CHECKED":
@@ -289,7 +292,9 @@ def newsroom_recommend():
         if district != "서울 전체" and district not in valid_districts:
             return jsonify(error="지원하지 않는 자치구입니다."), 400
 
-        facts = fact_sheet(data["panel"], data["links"], year, district)
+        facts = fact_sheet(
+            data["panel"], data["links"], year, district, keyword, memo
+        )
         if facts["calculation_status"] != "CHECKED":
             return jsonify(error="Fact Sheet를 확인할 수 없습니다."), 422
 

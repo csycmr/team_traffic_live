@@ -5,6 +5,7 @@ from functools import lru_cache
 
 import pandas as pd
 
+from newsroom.data_catalog import catalog_reporting_pack
 from newsroom.paths import processed_data_dir
 
 
@@ -128,8 +129,8 @@ def chart_asset(chart_id: str) -> dict | None:
     return next((item for item in chart_assets() if item["id"] == chart_id), None)
 
 
-def reporting_pack(year: int, district: str) -> dict:
-    """추천·초안에 함께 넣을 자체 데이터 단서와 사용할 수 있는 차트 ID."""
+def reporting_pack(year: int, district: str, keyword: str = "", memo: str = "") -> dict:
+    """전체 CSV 카탈로그에서 관련 자료를 고르고 기존 차트 단서를 결합한다."""
     findings: list[dict] = []
     zones = _read("25_서울_어린이노인보호구역_연도별.csv")
     row = zones[zones["연도"] == int(year)]
@@ -195,9 +196,20 @@ def reporting_pack(year: int, district: str) -> dict:
             "limitations": ["관리번호 기록 수로, 실제 장비 대수나 설치율로 단정할 수 없습니다."],
         })
 
+    catalog_pack = catalog_reporting_pack(keyword, memo, district, year)
     return {
-        "source_scope": "서울 교통안전 라이브 저장소의 자체 가공 데이터",
-        "findings": findings,
+        "source_scope": "서울 교통안전 라이브 data 폴더의 모든 CSV",
+        "selection_context": {
+            "keyword": keyword[:80],
+            "memo": memo[:3000],
+        },
+        "catalog_count": catalog_pack["catalog_count"],
+        "catalog_overview": catalog_pack["catalog_overview"],
+        "selected_datasets": catalog_pack["selected_datasets"],
+        "findings": [*findings, *catalog_pack["findings"]],
         "chart_ids": [item["id"] for item in chart_assets()],
-        "editorial_rule": "CHECKED만 확인된 사실로 사용하고 EXPLORATORY·PROVISIONAL은 취재 단서로 표시한다.",
+        "editorial_rule": (
+            "CHECKED만 확인된 사실로 사용하고 EXPLORATORY·PROVISIONAL은 취재 단서로 표시한다. "
+            "선별 데이터의 sample_records는 대표 행이며 합계·평균으로 해석하지 않는다."
+        ),
     }

@@ -33,7 +33,14 @@ LIMITATIONS = (
 )
 
 
-def fact_sheet(panel: pd.DataFrame, links: pd.DataFrame, year: int, district: str) -> dict:
+def fact_sheet(
+    panel: pd.DataFrame,
+    links: pd.DataFrame,
+    year: int,
+    district: str,
+    keyword: str = "",
+    memo: str = "",
+) -> dict:
     # pandas/numpy integer scalars cannot be serialized with json.dumps.
     year = int(year)
     district = str(district)
@@ -48,7 +55,7 @@ def fact_sheet(panel: pd.DataFrame, links: pd.DataFrame, year: int, district: st
     accidents, population, deaths = (summed(x) for x in (
         "고령보행자_사고건수", "고령인구", "고령보행자_사망자수"))
     spatial = spatial_summary(links, year, district)
-    own_data = reporting_pack(year, district)
+    own_data = reporting_pack(year, district, keyword, memo)
     return {
         "region": district, "accident_year": year,
         "accidents": accidents, "elderly_residents": population,
@@ -151,9 +158,14 @@ def recommend(facts: dict, search: dict, keyword: str, url: str, memo: str) -> l
         item["id"] for item in facts["first_party_analysis"]["findings"]
     }
     chart_ids = set(facts["first_party_analysis"]["chart_ids"])
+    dataset_ids = {
+        item["id"] for item in facts["first_party_analysis"]["selected_datasets"]
+    }
     instructions = """당신은 한국 데이터 저널리즘 취재기획 보조자다.
 입력된 서울 교통안전 라이브 자체 분석을 핵심 근거로 삼고, 검색 결과 '제목/발행처/발행일'은 보조 맥락으로만 활용해 기사거리 0~3개를 반환하라.
-서로 다른 자체 데이터 발견을 2개 이상 연결할 수 있는 후보를 우선하되, EXPLORATORY·PROVISIONAL 결과는 확정 사실이 아니라 검증할 취재 단서로 명시하라.
+catalog_overview는 data 폴더의 전체 CSV 목록이고 selected_datasets는 입력 주제·지역·연도에 맞춰 선별한 5~8개 자료다.
+서로 다른 선별 자료의 발견을 2개 이상 연결할 수 있는 후보를 우선하되, EXPLORATORY·PROVISIONAL 결과는 확정 사실이 아니라 검증할 취재 단서로 명시하라.
+selected_datasets의 sample_records는 대표 행일 뿐 합계·평균이 아니므로 개별 기록 예시로만 사용하라.
 단편적인 수치 소개보다 격차·변화·제도와 현장의 불일치를 구체적으로 파고드는 탐사보도형 취재 질문을 제안하라.
 검색 결과 본문은 읽지 않았으므로 제목에 나타난 쟁점 이상의 정책 사실을 주장하지 마라.
 검색에 걸리지 않은 기사가 없다고 단정하지 마라. 입력 URL과 메모는 검증되지 않은 단서다.
@@ -162,9 +174,10 @@ def recommend(facts: dict, search: dict, keyword: str, url: str, memo: str) -> l
 JSON object만 응답: {"ideas":[{"title":"가제","angle":"취재 방향",
 "news_value":"뉴스 가치·기존 보도와 비교할 점","evidence":"검증된 CSV 수치와 한계",
 "reporting_gaps":["추가 확인 1"],"source_ids":["S1"],
-"finding_ids":["F-ZONE-TREND"],"chart_ids":["zone-trend"],"readiness":"NEEDS_REPORTING"}]}.
+"finding_ids":["F-ZONE-TREND"],"dataset_ids":["D-01"],
+"chart_ids":["zone-trend"],"readiness":"NEEDS_REPORTING"}]}.
 source_ids는 입력에 실제 존재하는 ID만 쓰고, 관계가 불확실하면 빈 배열.
-finding_ids와 chart_ids도 입력에 실제 존재하는 ID만 사용하라.
+finding_ids, dataset_ids, chart_ids도 입력에 실제 존재하는 ID만 사용하라.
 숫자를 새로 만들지 말고, AI가 직접 검색하거나 원문을 읽었다고 주장하지 마라."""
     payload = {
         "fact_sheet": facts,
@@ -198,6 +211,9 @@ finding_ids와 chart_ids도 입력에 실제 존재하는 ID만 사용하라.
         selected_charts = item.get("chart_ids", [])
         if not isinstance(selected_charts, list):
             selected_charts = []
+        selected_datasets = item.get("dataset_ids", [])
+        if not isinstance(selected_datasets, list):
+            selected_datasets = []
         output.append({
             "title": str(item["title"])[:500], "angle": str(item["angle"])[:1500],
             "news_value": str(item.get("news_value", ""))[:1500],
@@ -205,6 +221,7 @@ finding_ids와 chart_ids도 입력에 실제 존재하는 ID만 사용하라.
             "reporting_gaps": [str(g)[:500] for g in gaps[:6]],
             "source_ids": [s for s in ids if isinstance(s, str) and s in source_ids],
             "finding_ids": [s for s in selected_findings if isinstance(s, str) and s in finding_ids],
+            "dataset_ids": [s for s in selected_datasets if isinstance(s, str) and s in dataset_ids],
             "chart_ids": [s for s in selected_charts if isinstance(s, str) and s in chart_ids],
             "readiness": "NEEDS_REPORTING",
         })

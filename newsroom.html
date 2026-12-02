@@ -993,7 +993,9 @@
     return data;
   }
   function showFacts(facts) {
-    $("recFactsIntro").textContent = `${facts.accident_year}년 · ${facts.region} · Fact Sheet 계산 상태: ${facts.calculation_status}`;
+    const own = facts.first_party_analysis || {};
+    const selectedCount = own.selected_datasets?.length || 0;
+    $("recFactsIntro").textContent = `${facts.accident_year}년 · ${facts.region} · 전체 CSV ${own.catalog_count || 0}종 중 관련 자료 ${selectedCount}종 자동 선별 · 계산 상태: ${facts.calculation_status}`;
     const metrics = $("recMetrics");
     metrics.replaceChildren();
     [
@@ -1028,6 +1030,12 @@
     const findings = (own.findings || []).filter(item => (idea.finding_ids || []).includes(item.id));
     section(detail, "연결된 자체 데이터 발견", findings.map(item =>
       `[${item.status}] ${item.finding} (자료: ${item.source})`
+    ));
+    const datasets = (own.selected_datasets || []).filter(item =>
+      (idea.dataset_ids || []).includes(item.id)
+    );
+    section(detail, "자동 선별 데이터셋", datasets.map(item =>
+      `[${item.status}] ${item.filename} · 분석 범위 ${item.record_scope} · ${Number(item.matched_rows).toLocaleString("ko-KR")}행 / 전체 ${Number(item.total_rows).toLocaleString("ko-KR")}행`
     ));
     const charts = (idea.chart_ids || []).map(id => {
       const names = {
@@ -1103,8 +1111,9 @@
         days:Number($("recDays").value), categories,
         keyword:$("recKeyword").value.trim(), url:$("recUrl").value.trim(), memo:$("recMemo").value.trim()
       });
-      const ownCount = data.facts?.first_party_analysis?.findings?.length || 0;
-      status.textContent = `자체 데이터 발견 ${ownCount}건 · 외부 보도 단서 ${data.search.sources.length}건 · 추천 ${data.count}건 (외부 검색 제목은 검증된 사실이 아닙니다)`;
+      const own = data.facts?.first_party_analysis || {};
+      const selectedCount = own.selected_datasets?.length || 0;
+      status.textContent = `전체 CSV ${own.catalog_count || 0}종 중 ${selectedCount}종 자동 선별 · 자체 데이터 발견 ${(own.findings || []).length}건 · 외부 보도 단서 ${data.search.sources.length}건 · 추천 ${data.count}건 (외부 검색 제목은 검증된 사실이 아닙니다)`;
       showResults(data);
     } catch (err) {
       status.classList.add("error");
