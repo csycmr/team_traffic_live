@@ -23,6 +23,8 @@ app.register_blueprint(media_bp)
 # 워크스페이스 입장 로그인: 한 번 로그인하면(쿠키) 기사 제작·사진·승인 API를 모두 쓸 수 있다.
 # 승인 기사 공개 API(GET /api/newsroom/articles)는 게시판용이라 로그인 없이 연다.
 _PUBLIC_NEWSROOM = re.compile(r"^/api/newsroom/articles(?:/\d+)?$")
+# 게시판 기사 삭제는 로그인 세션 대신 요청마다 비밀번호를 직접 확인한다.
+_BOARD_DELETE = re.compile(r"^/api/newsroom/articles/\d+/delete$")
 
 
 @app.before_request
@@ -33,6 +35,8 @@ def require_workspace_login():
     if not path.startswith("/api/newsroom/"):
         return None
     if request.method == "GET" and _PUBLIC_NEWSROOM.match(path):
+        return None
+    if request.method == "POST" and _BOARD_DELETE.match(path):
         return None
     if _media.token_valid(request.cookies.get(_media.COOKIE)):
         return None
@@ -473,6 +477,32 @@ from newsroom.review import decide, CHECKS
 @app.get("/api/newsroom/editor/checklist")
 def newsroom_editor_checklist():
     return jsonify(checks=CHECKS)
+
+
+@app.post("/api/newsroom/articles/<int:article_id>/delete")
+def newsroom_delete_published(article_id):
+    """기사 게시판에서 기사 삭제(비밀번호 필수). DB 행은 남기고 게시만 내린다."""
+    import time
+
+    from newsroom.publication import unpublish_article
+    from newsroom.review import editor_password_valid
+
+    payload = request.get_json(silent=True) or {}
+    password = payload.get("password") if isinstance(payload, dict) else None
+    if not isinstance(password, str) or not editor_password_valid(password):
+        time.sleep(1)  # 비밀번호 대입을 늦춘다
+        return jsonify(error="비밀번호가 맞지 않습니다."), 403
+    try:
+        engine = engine_from_env()
+        removed = unpublish_article(engine, article_id)
+        engine.dispose()
+    except Exception:
+        app.logger.exception("게시 기사 삭제 실패")
+        return jsonify(error="기사를 삭제하지 못했습니다."), 500
+    if not removed:
+        return jsonify(error="게시 중인 기사를 찾을 수 없습니다."), 404
+    app.logger.info("게시판 기사 삭제: article_id=%s", article_id)
+    return jsonify(id=article_id, deleted=True)
 
 
 @app.get("/api/newsroom/rejected")

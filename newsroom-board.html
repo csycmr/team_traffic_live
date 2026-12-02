@@ -71,6 +71,19 @@
     .source { padding: 10px 0; border-top: 1px solid var(--hair); font: 400 13px/1.6 var(--sans); color: var(--ink-2); }
     .source strong { display: block; color: var(--ink); font: 700 13.5px/1.5 var(--serif); }
     .source a { color: var(--accent); font-weight: 700; font-size: 12.5px; }
+    .story-tools { margin-top:14px; text-align:right; }
+    .delete-link { background:none; border:0; padding:0; font:500 12px var(--sans); color:var(--muted); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+    .delete-link:hover { color:var(--mark); }
+    .delete-dialog { width:min(380px, calc(100vw - 32px)); padding:22px 22px 18px; border:1px solid var(--rule); border-radius:0; background:var(--paper); color:var(--ink); }
+    .delete-dialog::backdrop { background:rgba(21,21,21,.45); }
+    .delete-dialog h3 { margin:0 0 6px; font:900 19px/1.35 var(--serif); }
+    .delete-dialog p { margin:0 0 12px; font:400 13px/1.6 var(--sans); color:var(--ink-2); }
+    .delete-dialog input { width:100%; padding:10px; border:1px solid var(--ink-2); background:#fff; font:500 15px var(--sans); letter-spacing:.2em; }
+    .delete-error { min-height:18px; margin:6px 0 0!important; color:var(--mark)!important; font-size:12px!important; }
+    .delete-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:8px; }
+    .delete-actions button { padding:8px 16px; font:700 13px var(--sans); cursor:pointer; border:1px solid var(--rule); background:#fff; color:var(--ink); }
+    .delete-actions button.danger { background:var(--mark); border-color:var(--mark); color:#fff; }
+    .delete-actions button:disabled { opacity:.6; cursor:wait; }
     .empty, .loading { padding: 60px 0; font: 400 16px/1.8 var(--serif); color: var(--muted); }
 
     @media (max-width: 1180px) { .story-grid { grid-template-columns: 1fr; } .sources { position: static; } }
@@ -98,6 +111,16 @@
     <div class="double-rule" aria-hidden="true"></div>
     <div class="edition"><span id="count">기사 목록을 불러오는 중…</span><span>데이터 검증 · 편집장 승인 기사만 싣습니다</span></div>
   </header>
+
+  <dialog id="deleteDialog" class="delete-dialog" aria-labelledby="deleteTitle">
+    <form id="deleteForm">
+      <h3 id="deleteTitle">이 기사를 삭제할까요?</h3>
+      <p id="deleteTarget"></p>
+      <input id="deletePassword" type="password" autocomplete="off" inputmode="numeric" placeholder="비밀번호" required aria-label="비밀번호">
+      <p id="deleteError" class="delete-error" role="alert"></p>
+      <div class="delete-actions"><button type="button" id="deleteCancel">취소</button><button type="submit" id="deleteSubmit" class="danger">삭제</button></div>
+    </form>
+  </dialog>
 
   <main class="paper">
     <nav class="index" aria-labelledby="indexTitle">
@@ -208,6 +231,12 @@
       main.append(body);
       main.append(el('p', 'ai-note',
         '이 기사는 AI의 도움을 받아 초안을 작성했고, 공개 통계와 대조하는 자동 사실 검수와 편집장 승인을 거쳐 게재했습니다. 수치는 아래 근거 자료의 집계 기준을 따릅니다.'));
+      const tools = el('div', 'story-tools');
+      const del = el('button', 'delete-link', '기사 삭제');
+      del.type = 'button';
+      del.addEventListener('click', () => askDelete(article));
+      tools.append(del);
+      main.append(tools);
       grid.append(main);
       const aside = el('aside', 'sources');
       aside.append(el('h4', '', '취재 근거'));
@@ -221,6 +250,37 @@
       story.replaceChildren(el('p', 'empty', `기사를 불러오지 못했습니다. ${error.message}`));
     }
   }
+
+  /* 기사 삭제: 매번 비밀번호를 받아 서버가 확인한다 */
+  let deleting = null;
+  function askDelete(article) {
+    deleting = article;
+    $('deleteTarget').textContent = `「${article.title}」을(를) 게시판에서 내립니다. 비밀번호를 입력하세요.`;
+    $('deletePassword').value = ''; $('deleteError').textContent = '';
+    $('deleteDialog').showModal(); $('deletePassword').focus();
+  }
+  $('deleteCancel').addEventListener('click', () => $('deleteDialog').close());
+  $('deleteForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!deleting) return;
+    $('deleteSubmit').disabled = true; $('deleteError').textContent = '';
+    try {
+      const response = await fetch(`/api/newsroom/articles/${deleting.id}/delete`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({password: $('deletePassword').value})
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) { $('deleteError').textContent = data.error || '삭제하지 못했습니다.'; $('deletePassword').select(); return; }
+      $('deleteDialog').close();
+      const removedId = deleting.id; deleting = null;
+      articles = articles.filter(a => a.id !== removedId);
+      $('count').textContent = articles.length ? `게재 기사 ${articles.length}건` : '게재 기사 없음';
+      renderList();
+      if (articles.length) open(articles[0].id, false);
+      else { history.replaceState(null, '', location.pathname); $('story').replaceChildren(el('p', 'empty', '아직 게재된 기사가 없습니다. 편집장 승인을 거친 기사가 이곳에 실립니다.')); }
+    } catch (_) { $('deleteError').textContent = '서버에 연결하지 못했습니다.'; }
+    finally { $('deleteSubmit').disabled = false; }
+  });
 
   async function start() {
     $('today').textContent = new Date().toLocaleDateString('ko-KR', {year: 'numeric', month: 'long', day: 'numeric', weekday: 'long'});

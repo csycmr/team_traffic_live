@@ -78,3 +78,13 @@ def approved_article(engine: Engine, article_id: int) -> dict | None:
         sources.append(item)
     article["evidence"] = sources
     return article
+
+
+def unpublish_article(engine: Engine, article_id: int) -> bool:
+    """게시판에서 기사를 내린다. 행은 지우지 않고 상태만 '삭제'로 바꿔 되살릴 수 있게 둔다."""
+    with engine.begin() as conn:
+        result = conn.execute(text("""
+            UPDATE articles SET status = '삭제', published_at = NULL, updated_at = UTC_TIMESTAMP()
+            WHERE id = :id AND status = '승인'
+        """), {"id": int(article_id)})
+    return result.rowcount == 1
