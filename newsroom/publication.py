@@ -18,10 +18,11 @@ PUBLIC_FILTER = """a.status = '승인'
 
 
 def approved_articles(engine: Engine, limit: int = 50) -> list[dict]:
+    # 첫머리 별칭은 lead_text: LEAD는 MySQL 8 예약어라 별칭으로 쓰면 문법 오류가 난다.
     with engine.connect() as conn:
         rows = conn.execute(text(f"""
             SELECT a.id, a.title, a.published_at, a.reviewed_by,
-                   LEFT(a.content, 600) AS lead
+                   LEFT(a.content, 600) AS lead_text
             FROM articles a
             WHERE {PUBLIC_FILTER}
             ORDER BY a.published_at DESC, a.id DESC
@@ -30,7 +31,7 @@ def approved_articles(engine: Engine, limit: int = 50) -> list[dict]:
     articles = []
     for row in rows:
         item = dict(row)
-        item["excerpt"] = excerpt(item.pop("lead"))
+        item["excerpt"] = excerpt(item.pop("lead_text"))
         articles.append(item)
     return articles
 
