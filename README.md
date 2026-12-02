@@ -161,3 +161,20 @@ Remove-Variable itsKey, itsCredential
 python scripts/migrate_media_assets.py          # 점검만
 python scripts/migrate_media_assets.py --apply  # 적용
 ```
+
+Railway MySQL은 외부 접속이 막혀 있으므로, 로컬에서는 스키마 SQL을 출력해 Railway 대시보드의 MySQL → Database → Query에 붙여 넣어도 됩니다(한 번만 실행):
+
+```
+python scripts/migrate_media_assets.py --print-sql
+```
+
+### 사진 일괄 등록
+
+사진들과 설명 txt(사진마다 캡션·`[출처]`·`[원본링크]`·`[작성자]` 블록)를 담은 zip이나 폴더를 한 번에 등록합니다. 사진 원본은 Bucket에 올리고, 메타데이터는 웹 Query에 붙여 넣을 `media_import.sql`로 만듭니다. 다시 실행해도 같은 사진은 중복 등록되지 않습니다.
+
+```
+python scripts/import_media_photos.py 사진.zip                                      # 점검만
+railway run --service flask python scripts/import_media_photos.py 사진.zip --upload  # 업로드 + SQL 생성
+```
+
+모든 사진은 `이용 허가 여부 미확인`으로 등록되며, 이용 조건을 확인하기 전에는 게시용으로 쓰지 않습니다. 사진 원본과 zip은 저장소에 커밋하지 않습니다.

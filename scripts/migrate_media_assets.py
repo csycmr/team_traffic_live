@@ -118,5 +118,23 @@ def main(apply: bool) -> None:
         engine.dispose()
 
 
+def schema_sql() -> str:
+    """DB에 접속하지 않고, 웹 Query에 붙여 넣을 SQL을 만든다.
+
+    기존 media_assets(필수 컬럼 확인 완료)와 articles가 있고
+    article_media가 없는 상태를 전제로 한다. 한 번만 실행한다.
+    """
+    add = ",\n  ".join(f"ADD COLUMN {name} {ddl}" for name, ddl in ADD.items())
+    return (
+        "-- 1) media_assets에 업로드용 컬럼 추가(기존 행은 그대로, 모두 NULL 허용)\n"
+        f"ALTER TABLE media_assets\n  {add};\n\n"
+        "-- 2) 기사-사진 연결 테이블\n"
+        f"{CREATE_LINKS};\n"
+    )
+
+
 if __name__ == "__main__":
-    main("--apply" in sys.argv)
+    if "--print-sql" in sys.argv:
+        print(schema_sql())
+    else:
+        main("--apply" in sys.argv)
