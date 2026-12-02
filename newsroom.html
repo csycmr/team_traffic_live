@@ -1489,7 +1489,9 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       }
       $('edListStatus').textContent=`${eligible.length}개 기사`;
       const preferred=Number(sessionStorage.getItem('newsroomEditorIdeaId'));
-      if (eligible.length) await choose(eligible.find(x=>x.id===preferred)||eligible[0]);
+      const target=eligible.find(x=>x.id===preferred)||(preferred?null:eligible[0]);
+      if (target) await choose(target);
+      else if (eligible.length) {$('editorDetail').hidden=true;$('edStatus').textContent='위에서 고른 기사거리에는 아직 초안이 없습니다.'}
       else {$('editorDetail').hidden=true;$('edStatus').textContent='초안이 없습니다. 기사 초안 메뉴에서 먼저 생성하세요.'}
     }catch(error){$('edListStatus').textContent=`목록 조회 실패: ${error.message}`}
   }
@@ -1968,13 +1970,12 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     ideaId = id;
     sessionStorage.setItem('newsroomValidationIdeaId', String(id));
     sessionStorage.setItem('newsroomEditorIdeaId', String(id));
-    pick(`.validation-choice[data-idea-id="${id}"]`)?.click();
+    // 03·04가 처음 불러 둔 목록에 없는 기사(방금 저장한 기사거리, 방금 만든 초안)면 목록을 새로 불러온다.
+    // 각 단계는 목록을 다시 그린 뒤 sessionStorage에 넣어 둔 같은 기사를 고른다.
+    const v = pick(`.validation-choice[data-idea-id="${id}"]`);
+    if (v) v.click(); else $('validationReload')?.click();
     const ed = pick(`.ed-choice[data-id="${id}"]`);
-    if (ed) ed.click();
-    else {  // 승인 목록은 초안이 있는 기사만 담는다
-      $('editorDetail').hidden = true;
-      $('edStatus').textContent = '위에서 고른 기사거리에는 아직 초안이 없습니다.';
-    }
+    if (ed) ed.click(); else $('edReload')?.click();
     refreshStatus();
   }
   let pendingForce = false;
@@ -2012,6 +2013,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     const path = new URL(url, location.href).pathname;
     if (/^\/api\/newsroom\/ideas\/?$/.test(path) && method === 'POST') {
       $('draftReload')?.click();                       // 새 기사거리 → 초안 목록 갱신
+      $('validationReload')?.click(); $('edReload')?.click();  // 03·04 목록에도 새 기사거리 반영
     } else if (/^\/api\/newsroom\/drafts(\/\d+)?$/.test(path)) {
       scheduleSync(true);                              // 초안 생성·저장 → 검수·승인 갱신
       if (method === 'PUT') {
