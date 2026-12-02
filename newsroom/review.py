@@ -50,10 +50,15 @@ def grounding(a):
             errors.append({"category":"SOURCE","reason":"원문 미확인 맥락 근거"})
     return errors
 
+def _sentences(text):
+    """마침표/줄바꿈 기준으로 문장 단위 분리."""
+    return re.split(r'(?<=[.。！？\n])', text)
+
 def numeric(a):
     stats=[e for e in a["evidence"] if e["evidence_role"]=="STATISTIC" and e["payload"]]
     if len(stats)!=1:return []
     f=stats[0]["payload"]["facts_json"]; content=a["title"]+"\n"+strip_markers(a["content"]); out=[]  # 사진 표시의 번호는 수치가 아님
+    region=f.get("region","")  # 예: "동대문구"
     LABELS={"accidents":"고령 보행자 사고 건수","accidents_per_10000_residents":"고령인구 1만 명당 사고 건수"}
     for pattern,key,allow in [
         (r"고령\s*보행자\s*사고(?:\s*건수)?\s*(?:는|가|은|:|총)?\s*(\d[\d,]*)\s*건","accidents",Decimal(0)),
@@ -62,12 +67,23 @@ def numeric(a):
         for m in re.finditer(pattern,content):
             found=Decimal(m.group(1).replace(",",""))
             correct=Decimal(str(f[key]))
-            if abs(found-correct)>allow:
-                label=LABELS.get(key,key)
-                correct_str=f"{int(correct):,}" if key=="accidents" else str(correct)
-                out.append({"category":"NUMBER","excerpt":m.group(0),
-                    "reason":f"{label}: 기사 '{found}' ≠ Fact Sheet '{f[key]}'",
-                    "suggestion":f"'{m.group(1)}' → '{correct_str}'로 수정 (Fact Sheet 근거값 {f[key]}건)"})
+            if abs(found-correct)<=allow:continue
+            # 자치구별 세부 수치 오탐 방지: 문장 안에 다른 자치구명이 있으면 건너뜀
+            # (Fact Sheet region이 있고, 해당 문장에 다른 구 이름이 명시된 경우)
+            if region and key=="accidents":
+                # 매치가 속한 문장 추출
+                start=content.rfind('\n',0,m.start())+1
+                end=content.find('\n',m.end()); end=end if end!=-1 else len(content)
+                sentence=content[start:end]
+                # 문장에 Fact Sheet 대상 지역이 아닌 다른 자치구명이 있으면 세부 수치로 판단 → 스킵
+                other_gu=re.search(r'[가-힣]{2,4}[구군]', sentence)
+                if other_gu and other_gu.group()!=region:
+                    continue
+            label=LABELS.get(key,key)
+            correct_str=f"{int(correct):,}" if key=="accidents" else str(correct)
+            out.append({"category":"NUMBER","excerpt":m.group(0),
+                "reason":f"{label}: 기사 '{found}' ≠ Fact Sheet '{f[key]}'",
+                "suggestion":f"'{m.group(1)}' → '{correct_str}'로 수정 (Fact Sheet 근거값 {f[key]}건)"})
     return out
 
 class Finding(BaseModel):
