@@ -256,31 +256,34 @@
       const body = el('div', 'body');
       const photos = new Map((article.photos || []).map(p => [String(p.asset_id), p]));
       const charts = new Map((article.charts || []).map(chart => [chart.id, chart]));
+      const embedMarker = /\[\[(?:사진:(\d{1,18})|차트:([a-z0-9-]{3,80}))\]\]/g;
+      const appendText = text => {
+        text = text.trim();
+        if (!text) return;
+        if (/^##\s+/.test(text) && !text.includes('\n')) {
+          body.append(el('h3', '', text.replace(/^##\s+/, '')));
+        } else body.append(el('p', '', text));
+      };
+      const appendPart = text => {
+        let last = 0;
+        for (const marker of text.matchAll(embedMarker)) {
+          appendText(text.slice(last, marker.index));
+          if (marker[1]) {
+            const photo = photos.get(marker[1]);
+            if (photo) body.append(figure(photo));
+          } else {
+            const chart = charts.get(marker[2]);
+            if (chart) body.append(window.newsroomChartFigure(chart));
+          }
+          last = marker.index + marker[0].length;
+        }
+        appendText(text.slice(last));
+      };
       for (const part of String(article.body ?? article.content ?? '').split(/\n\s*\n/)) {
         const text = part.trim();
         if (!text) continue;
-        const only = text.match(/^\[\[사진:(\d{1,18})\]\]$/);
-        if (only) {                       // 사진 자리: 실린 사진만 그리고, 없는 번호는 건너뛴다
-          const photo = photos.get(only[1]);
-          if (photo) body.append(figure(photo));
-          continue;
-        }
-        const onlyChart = text.match(/^\[\[차트:([a-z0-9-]{3,80})\]\]$/);
-        if (onlyChart) {
-          const chart = charts.get(onlyChart[1]);
-          if (chart) body.append(window.newsroomChartFigure(chart));
-          continue;
-        }
-        // 한 문단 안에 섞인 사진 표시는 문단을 나눠 사진을 그 자리에 넣는다
-        if (/^##\s+/.test(text) && !text.includes('\n')) {
-          body.append(el('h3', '', text.replace(/^##\s+/, '')));
-          continue;
-        }
-        const pieces = text.split(/\s*\[\[사진:(\d{1,18})\]\]\s*/);
-        pieces.forEach((piece, i) => {
-          if (i % 2) { const photo = photos.get(piece); if (photo) body.append(figure(photo)); }
-          else if (piece.trim()) body.append(el('p', '', piece.trim()));
-        });
+        // 사진·차트 표시가 한 줄에 붙거나 문장 사이에 있어도 순서대로 그린다.
+        appendPart(text);
       }
       main.append(body);
       main.append(el('p', 'ai-note',

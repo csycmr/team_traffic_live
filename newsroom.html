@@ -1813,6 +1813,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
   const MARKER_LINE = /^\s*\[\[사진:(\d{1,18})\]\]\s*$/;
   const MARKER_ANY = /\[\[사진:(\d{1,18})\]\]/g;
   const CHART_LINE = /^\s*\[\[차트:([a-z0-9-]{3,80})\]\]\s*$/;
+  const EMBED_ANY = /\[\[(?:사진:(\d{1,18})|차트:([a-z0-9-]{3,80}))\]\]/g;
   const UNCONFIRMED = '이용 허가 여부 미확인';
   const meta = new Map();          // asset_id → 사진 정보 Promise
   let loggedIn = null;             // null: 모름, true/false
@@ -2020,9 +2021,22 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     const body = content.value.trim();
     if (!body) { preview.append(el('p', '', '본문이 비어 있습니다.')); return; }
     let buffer = [];
+    const appendBlock = text => {
+      let last = 0;
+      for (const marker of text.matchAll(EMBED_ANY)) {
+        const before = text.slice(last, marker.index).trim();
+        if (before) preview.append(before.startsWith('## ') && !before.includes('\n')
+          ? el('h5', '', before.slice(3).trim()) : paragraph(before));
+        preview.append(marker[1] ? figure(marker[1]) : chartFigure(marker[2]));
+        last = marker.index + marker[0].length;
+      }
+      const after = text.slice(last).trim();
+      if (after) preview.append(after.startsWith('## ') && !after.includes('\n')
+        ? el('h5', '', after.slice(3).trim()) : paragraph(after));
+    };
     const flush = () => {
       const t = buffer.join('\n').trim();
-      if (t) preview.append(t.startsWith('## ') && !t.includes('\n') ? el('h5', '', t.slice(3).trim()) : paragraph(t));
+      if (t) appendBlock(t);
       buffer = [];
     };
     for (const line of body.split('\n')) {
