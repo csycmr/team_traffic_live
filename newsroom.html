@@ -551,7 +551,6 @@
     /* 02 머리: [번호][기사 초안] … [초안 작성] / 제목 글자 선부터 [드롭다운][불러오기] */
     #stage1 .wb-stage-head { display:grid; grid-template-columns:auto minmax(0,1fr) auto; column-gap:10px; row-gap:8px; align-items:center; }
     #stage1 .wb-stage-head > div { grid-column:2; }
-    #stage1 #draftGenerate { grid-column:3; grid-row:1; }
     #stage1 .draft-select { grid-column:2; grid-row:2; width:100%; height:34px; padding:0 10px; border:1px solid var(--line-2); border-radius:7px; background:#fff; color:var(--text); font:500 13px var(--head-font); }
     #stage1 .draft-open-btn { grid-column:3; grid-row:2; }
     /* 사진 버튼 옆 안내문: 버튼 높이 안에서 두 줄 */
@@ -662,9 +661,8 @@
     <div class="wb-col wb-col-b">
     <section class="wb-stage" id="stage1" data-stage="1" aria-labelledby="stage1Title">
       <header class="wb-stage-head"><span class="wb-no">02</span><div><h2 id="stage1Title">기사 초안</h2></div>
-        <button id="draftGenerate" type="button" class="wb-btn" disabled>초안 작성</button>
-        <select id="draftSelect" class="draft-select" aria-label="저장된 기사 목록"><option value="">저장된 기사 불러오는 중…</option></select>
-        <button id="draftOpen" type="button" class="wb-btn draft-open-btn" disabled>불러오기</button></header>
+        <select id="draftSelect" class="draft-select" aria-label="기사거리 고르기(고르면 바로 열림)"><option value="">저장된 기사거리 불러오는 중…</option></select>
+        <button id="draftGenerate" type="button" class="wb-btn draft-open-btn" disabled>초안 작성</button></header>
       <div id="draftApp" hidden>
         <div class="draft-grid">
           <section class="draft-pane">
@@ -2060,11 +2058,15 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       }
       select.value = buttons.some(b => b.dataset.id === keep) ? keep : (pressed?.dataset.id || buttons[0].dataset.id);
     }
-    $('draftOpen').disabled = !buttons.length;
+    select.disabled = !buttons.length;
   }
-  $('draftOpen').addEventListener('click', () => {
+  select.addEventListener('change', () => {
     const target = pick(`.draft-idea[data-id="${select.value}"]`);
-    if (target) target.click();  // 같은 기사여도 DB에서 다시 불러온다(저장 안 한 수정이 있으면 확인)
+    if (target) target.click();  // 고르는 즉시 그 기사거리를 연다(저장 안 한 수정이 있으면 먼저 확인)
+    setTimeout(() => {           // 확인 창에서 취소했으면 드롭다운을 지금 열린 기사로 되돌린다
+      const pressed = pick('.draft-idea[aria-pressed="true"]');
+      if (pressed && pressed.dataset.id !== select.value) select.value = pressed.dataset.id;
+    }, 0);
   });
   new MutationObserver(() => setTimeout(syncSelect, 0)).observe($('draftIdeas'), {childList: true});
   document.addEventListener('newsroom:draft-selected', () => setTimeout(() => {
