@@ -110,6 +110,10 @@ Fact Sheet의 연도·지역·사고건수·고령인구·산식과 기사 문�
 근거 없는 인과·효과·정책 시행·현장 취재·인터뷰·출처 주장을 확인.
 METADATA_ONLY는 근거가 아님. VERIFIED의 대조된 원문 발췌만 외부 사실 근거.
 칭찬·문체 취향·추정 오류 제외. 동일 오류 중복 지적하지 말 것.
+[보고 기준]
+Fact Sheet·근거와 일치하거나 수정이 필요 없는 문장은 findings에 절대 넣지 말라.
+'일치한다', '수정 불필요', '문제 없음'이라고 쓸 항목이면 보고 대상이 아니다.
+실제로 고쳐야 할 오류가 없으면 findings를 빈 배열로 반환하라.
 오류 구절을 기사에서 정확히 발췌하고, 해당 Fact Sheet와 충돌하는 이유를 특정하라.
 suggestion: 오류 구절을 어떻게 고쳐야 하는지 구체적인 수정 문장(또는 삭제 권고)을 한국어로 작성하라. 예: "'51건'을 '2060건'으로 수정", "해당 문장 삭제 권고 — 출처 미확인"."""
 
@@ -123,7 +127,11 @@ def ai_findings(a):
         input=json.dumps(request,ensure_ascii=False,default=str),text_format=Review)
     if response.output_parsed is None:raise RuntimeError("AI 검수 응답 오류")
     body=a["title"]+"\n"+strip_markers(a["content"])
-    return [f.model_dump() for f in response.output_parsed.findings if f.excerpt.strip() in body and f.excerpt.strip()]
+    # AI가 "일치하므로 수정 불필요"라고 적은 항목은 오류가 아니므로 제외(오검출 방지)
+    no_fix=re.compile(r"수정\s*(?:은|이)?\s*불필요|수정(?:이|은)?\s*필요\s*(?:하지\s*)?(?:없|않)|수정할\s*필요\s*(?:가\s*)?없|수정하지\s*않아도|문제\s*없")
+    return [f.model_dump() for f in response.output_parsed.findings
+            if f.excerpt.strip() and f.excerpt.strip() in body
+            and not no_fix.search(f.suggestion or "")]
 
 def validate(engine,id):
     with engine.connect() as conn:a=context(conn,id)
