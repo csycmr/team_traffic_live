@@ -579,11 +579,13 @@
     .wb-btn { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; width:96px; height:34px; padding:0 10px!important; border:1px solid var(--mint)!important; border-radius:7px!important; background:var(--mint)!important; color:#fff!important; font:700 13px/1 var(--head-font)!important; text-decoration:none; cursor:pointer; white-space:nowrap; flex:0 0 auto; }
     .wb-btn:hover:not(:disabled) { filter:brightness(1.1); }
     .wb-btn:disabled { opacity:.45; cursor:not-allowed; }
-    /* 02 머리: [번호][기사 초안] … [초안 작성] / 제목 글자 선부터 [드롭다운][불러오기] */
-    #stage1 .wb-stage-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-    #stage1 .wb-stage-head > div { flex:0 0 auto; }
-    #stage1 .draft-select { flex:1 1 0; min-width:0; height:34px; padding:0 10px; border:1px solid var(--line-2); border-radius:7px; background:#fff; color:var(--text); font:500 13px var(--head-font); }
-    #stage1 .draft-generate-col { flex:0 0 auto; }
+    /* 02 머리: 행1=[02][기사 작성], 행2=[드롭다운][초안 생성], 행3=[         ][초안 삭제] */
+    #stage1 .wb-stage-head { display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:auto auto auto; column-gap:10px; row-gap:6px; align-items:center; }
+    #stage1 .wb-stage-head > .wb-no { grid-column:1; grid-row:1; }
+    #stage1 .wb-stage-head > div { grid-column:2 / span 2; grid-row:1; }
+    #stage1 .draft-select { grid-column:2; grid-row:2; width:100%; min-width:0; height:34px; padding:0 10px; border:1px solid var(--line-2); border-radius:7px; background:#fff; color:var(--text); font:500 13px var(--head-font); }
+    #stage1 #draftGenerate { grid-column:3; grid-row:2; }
+    #stage1 .draft-delete-btn { grid-column:3; grid-row:3; justify-self:end; }
     #stage1 .photo-toolbar { flex-wrap:nowrap; align-items:center; }
     /* 저장 상태 문구는 오류일 때만 */
     #stage1 #draftStatus:not(.error) { display:none; }
@@ -602,8 +604,7 @@
     .wb-btn.wb-btn-outline:hover:not(:disabled) { background:var(--mint-soft)!important; filter:none; }
     #stage1 #draftContent + .photo-toolbar, #stage1 .draft-field + .photo-toolbar { margin-top:8px; }
 
-    /* 초안 생성 + 초안 삭제: 세로 정렬 */
-    .draft-generate-col { display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0; }
+    /* draft-generate-col 제거됨 — 초안 생성·삭제 버튼 직접 grid 배치 */
     /* 초안 삭제: 밑줄만 있는 글자 버튼. 배경·테두리 없이 경고 색만 준다 */
     .wb-link-btn { background:none!important; border:none!important; padding:0!important; margin:0;
       font:600 12px/1.4 var(--head-font); color:#a32d37; text-decoration:underline;
@@ -713,10 +714,9 @@
     <section class="wb-stage" id="stage1" data-stage="1" aria-labelledby="stage1Title">
       <header class="wb-stage-head"><span class="wb-no">02</span><div><h2 id="stage1Title">기사 작성</h2></div>
         <select id="draftSelect" class="draft-select" aria-label="기사거리 고르기(고르면 바로 열림)"><option value="">저장된 기사거리 불러오는 중…</option></select>
-        <div class="draft-generate-col">
-          <button id="draftGenerate" type="button" class="wb-btn draft-open-btn" disabled>초안 생성</button>
-          <button id="draftDelete" type="button" class="wb-link-btn" disabled>초안 삭제</button>
-        </div></header>
+        <button id="draftGenerate" type="button" class="wb-btn draft-open-btn" disabled>초안 생성</button>
+        <button id="draftDelete" type="button" class="wb-link-btn draft-delete-btn" disabled>초안 삭제</button>
+      </header>
       <div id="draftApp" hidden>
         <div class="draft-grid">
           <section class="draft-pane">
