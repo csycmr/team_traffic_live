@@ -159,10 +159,11 @@ def recent_saved_ideas(engine: Engine, limit: int = 10) -> list[dict]:
     return result
 
 
-def delete_idea(engine: Engine, idea_id: int) -> None:
+def delete_idea(engine: Engine, idea_id: int, force: bool = False) -> None:
     """저장된 기사거리와 그 초안(들)을 MySQL에서 지운다.
 
-    이미 게시판에 승인·공개된 기사는 여기서 지우지 않는다(게시판 삭제 기능을 쓰게 한다).
+    force=False(기본): 승인·공개된 기사가 있으면 ValueError.
+    force=True: 승인 기사 포함 통째로 삭제(뉴스룸 워크스페이스 전용).
     article_evidence는 FK에 CASCADE가 없어 먼저 지우고, article_media는 article 삭제 시
     자동으로 같이 지워진다(사진 자체는 라이브러리에 그대로 남는다).
     """
@@ -185,7 +186,7 @@ def delete_idea(engine: Engine, idea_id: int) -> None:
             ),
             {"idea_id": idea_id},
         ).scalar_one()
-        if published:
+        if published and not force:
             raise ValueError("게시판에 공개된 기사는 게시판의 삭제 기능으로 지워주세요.")
 
         if article_ids:

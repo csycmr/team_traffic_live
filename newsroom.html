@@ -1378,12 +1378,22 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
   });
   $('draftDelete').addEventListener('click', async () => {
     if (!ideaId || busy) return;
-    const label = currentDraft ? `기사거리 #${ideaId}와 초안(기사 ID ${currentDraft.id})을` : `기사거리 #${ideaId}를`;
-    if (!confirm(`${label} 삭제할까요? 되돌릴 수 없습니다.`)) return;
+    const isPublished = currentDraft?.status === '승인';
+    let label, confirmMsg, url;
+    if (isPublished) {
+      label = `기사거리 #${ideaId}와 승인·공개된 기사(기사 ID ${currentDraft.id})`;
+      confirmMsg = `⚠️ ${label}를 완전히 삭제합니다.\n게시판에서도 즉시 사라집니다. 되돌릴 수 없습니다.\n\n정말 삭제하시겠습니까?`;
+      url = `/api/newsroom/ideas/${ideaId}?force=1`;
+    } else {
+      label = currentDraft ? `기사거리 #${ideaId}와 초안(기사 ID ${currentDraft.id})을` : `기사거리 #${ideaId}를`;
+      confirmMsg = `${label} 삭제할까요? 되돌릴 수 없습니다.`;
+      url = `/api/newsroom/ideas/${ideaId}`;
+    }
+    if (!confirm(confirmMsg)) return;
     busy = true; editing(false); status('삭제하는 중…');
     const target = ideaId;
     try {
-      await request(`/api/newsroom/ideas/${target}`, 'DELETE');
+      await request(url, 'DELETE');
       ideaId = null; currentDraft = null;
       $('draftIdeaInfo').textContent = '';
       $('draftTitle').value = ''; $('draftContent').value = '';

@@ -131,10 +131,11 @@ def newsroom_existing_idea_draft(idea_id):
 def newsroom_delete_idea(idea_id):
     from newsroom.persistence import delete_idea
 
+    force = request.args.get("force") == "1"
     engine = None
     try:
         engine = engine_from_env()
-        delete_idea(engine, idea_id)
+        delete_idea(engine, idea_id, force=force)
         return jsonify(ok=True)
     except ValueError as error:
         return jsonify(error=str(error)), 409
