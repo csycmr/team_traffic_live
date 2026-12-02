@@ -1,0 +1,30 @@
+{
+  "complete_facilities": 190,
+  "target_facilities": 190,
+  "totals": [
+    {
+      "year": 2022,
+      "inside": 16,
+      "buffer100": 93,
+      "outside": 77
+    },
+    {
+      "year": 2023,
+      "inside": 18,
+      "buffer100": 139,
+      "outside": 121
+    },
+    {
+      "year": 2024,
+      "inside": 15,
+      "buffer100": 95,
+      "outside": 80
+    },
+    {
+      "year": 2025,
+      "inside": 19,
+      "buffer100": 140,
+      "outside": 121
+    }
+  ]
+}
