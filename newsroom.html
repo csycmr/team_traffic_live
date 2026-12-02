@@ -2405,8 +2405,8 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       let result = draft.validation_result;
       if (typeof result === 'string') { try { result = JSON.parse(result); } catch (_) { result = null; } }
       setState(2, result ? (result.passed ? '검수 PASS' : '보완 필요') : '미검수', result ? (result.passed ? 'ok' : 'warn') : '');
-      setState(3, draft.status === '승인' ? '승인 및 게재' : draft.status === '보류' ? '보류' : draft.status === '반려' ? '반려' : '결정 대기',
-               draft.status === '승인' ? 'ok' : ['보류', '반려'].includes(draft.status) ? 'warn' : '');
+      setState(3, draft.status === '승인' ? '승인 및 게재' : draft.status === '보류' ? '보류' : draft.status === '반려' ? '반려' : draft.status === '삭제' ? '삭제됨' : '결정 대기',
+               draft.status === '승인' ? 'ok' : ['보류', '반려', '삭제'].includes(draft.status) ? 'warn' : '');
       setState(4, draft.status === '승인' ? '공개됨' : '', draft.status === '승인' ? 'ok' : '');
     } catch (_) { /* 상태 표시는 보조 정보라 실패해도 넘어간다 */ }
   }
