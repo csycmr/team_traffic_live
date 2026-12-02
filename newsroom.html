@@ -569,6 +569,12 @@
       #stage1 .photo-toolbar { flex-wrap:wrap; } .photo-hint { flex-basis:100%; max-height:none; margin:4px 0 0!important; }
       .photo-hint br { display:none; }
     }
+
+    /* 기사 저장: 가운데, 흰 바탕·초록 글자 */
+    #stage1 .draft-save-row { justify-content:center; margin-top:14px; }
+    .wb-btn.wb-btn-outline { background:#fff!important; color:var(--mint)!important; border-color:var(--mint)!important; }
+    .wb-btn.wb-btn-outline:hover:not(:disabled) { background:var(--mint-soft)!important; filter:none; }
+    #stage1 #draftContent + .photo-toolbar, #stage1 .draft-field + .photo-toolbar { margin-top:8px; }
   </style>
 </head>
 
@@ -677,14 +683,14 @@
             <p id="draftGuidanceNote" class="is-gone"></p>
             <button id="draftLoad" type="button" class="is-gone" disabled></button>
             <label class="draft-field">기사 제목<input type="text" id="draftTitle" maxlength="500" placeholder="초안을 생성하거나 불러오세요" disabled></label>
+            <label class="draft-field">기사 본문<textarea id="draftContent" placeholder="기사 초안 본문" disabled></textarea></label>
             <div class="photo-toolbar" aria-label="본문 사진">
               <button id="photoInsert" type="button" class="wb-btn" disabled title="본문의 커서 위치에 사진 자리를 넣습니다">사진 넣기</button>
               <button id="photoPreviewToggle" type="button" class="secondary" aria-pressed="true" hidden>미리보기</button>
               <a id="photoRegister" href="/newsroom/media" target="_blank" rel="noopener" class="wb-btn">사진 등록</a>
               <p class="photo-hint">사진은 본문에 <code>[[사진:번호]]</code> 한 줄로 들어갑니다. 줄을 옮기면 위치가 바뀌고,<br>지우면 빠집니다. 배치 결과는 오른쪽 기사 미리보기에서 바로 확인할 수 있습니다.</p>
             </div>
-            <label class="draft-field">기사 본문<textarea id="draftContent" placeholder="기사 초안 본문" disabled></textarea></label>
-            <div class="draft-actions"><button id="draftSave" type="button" class="wb-btn" disabled>기사 저장</button></div>
+            <div class="draft-actions draft-save-row"><button id="draftSave" type="button" class="wb-btn wb-btn-outline" disabled>기사 저장</button></div>
             <p id="draftStatus" class="draft-status" role="status" aria-live="polite"></p>
             <section id="draftEvidenceSection" class="is-gone" hidden
                     aria-label="기사에 연결된 근거"
