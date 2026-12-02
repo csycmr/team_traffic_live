@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>사진 라이브러리 | 서울 교통안전 라이브</title>
+<style>
+:root{font-family:"Pretendard","Noto Sans KR",sans-serif;color:#17212b;--line:#d8e0ea;--accent:#0d7a5f}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fa}
+header{background:#0e1723;color:#fff;padding:18px 5%;display:flex;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:20px}
+header p{margin:4px 0 0;color:#a5b5c8;font-size:13px}
+main{padding:20px 5%;display:grid;gap:18px;grid-template-columns:340px 1fr}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
+h2{margin:0 0 12px;font-size:16px}
+label{display:block;font-size:13px;margin:10px 0}
+input,textarea,select,button{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px}
+button{background:var(--accent);color:#fff;border:0;cursor:pointer;margin-top:8px}
+button.sec{background:#e8eef4;color:#17212b}
+button:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px;margin-top:12px}
+.card{border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;background:#fff}
+.card.sel{outline:2px solid var(--accent)}
+.card img{width:100%;height:120px;object-fit:cover;display:block;background:#e8eef4}
+.card div{padding:6px 8px;font-size:12px;overflow-wrap:anywhere}
+.preview img{max-width:100%;max-height:420px;display:block;margin:8px 0;border-radius:6px}
+.msg{font-size:13px;color:#a33;min-height:18px}
+.ok{color:var(--accent)}
+.meta{font-size:13px;color:#4a5a6a;overflow-wrap:anywhere;line-height:1.6}
+.rights{display:inline-block;padding:2px 7px;border-radius:10px;background:#fff4d2;color:#725400;font-size:11px}
+#app{display:none}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.form-grid .wide{grid-column:1/-1}
+</style>
+</head>
+<body>
+<header>
+<div><h1>비공개 사진 라이브러리</h1><p>편집 인력 전용 · 권리 상태와 출처를 확인한 뒤 기사에 사용해.</p></div>
+<button class="sec" id="logout" style="display:none;width:auto;margin:0">로그아웃</button>
+</header>
+
+<div id="login" style="max-width:360px;margin:40px auto">
+<section><h2>편집장 비밀번호</h2>
+<form id="loginForm"><input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호" required><button>로그인</button></form>
+<p class="msg" id="loginMsg"></p></section>
+</div>
+
+<main id="app">
+<div>
+<section>
+<h2>사진 업로드</h2>
+<form id="upForm">
+<label>사진 파일 (JPEG·PNG·GIF·WebP, 15MB 이하)
+<input type="file" name="file" accept="image/jpeg,image/png,image/gif,image/webp" required></label>
+<div class="form-grid">
+<label>사진 제목<input name="title" maxlength="255" required></label>
+<label>키워드<input name="keywords" maxlength="2000" placeholder="쉼표로 구분"></label>
+<label class="wide">캡션<textarea name="caption" maxlength="2000" rows="2"></textarea></label>
+<label>출처<input name="source_name" maxlength="255"></label>
+<label>촬영자<input name="photographer" maxlength="255"></label>
+<label class="wide">출처 URL<input name="source_url" type="url" maxlength="2000"></label>
+<label>저작권 상태
+<select name="rights_status">
+<option>이용 허가 여부 미확인</option>
+<option>이용 허가 확인</option>
+<option>이용 불가</option>
+<option>직접 촬영</option>
+</select></label>
+<label>관련 기사<input name="related_article" maxlength="500"></label>
+<label>촬영 일시<input name="taken_at" type="datetime-local"></label>
+<label>등록자<input name="uploaded_by" maxlength="100"></label>
+</div>
+<button id="upBtn">비공개 저장소에 업로드</button>
+<p class="msg" id="upMsg"></p>
+</form>
+</section>
+
+<section style="margin-top:18px">
+<h2>기사 첨부</h2>
+<label>기사<select id="article"></select></label>
+<div id="attached" class="meta"></div>
+</section>
+</div>
+
+<div>
+<section>
+<h2>사진 검색</h2>
+<form id="qForm" style="display:flex;gap:8px">
+<input id="q" placeholder="제목·키워드·출처·캡션 검색">
+<button style="width:90px;margin:0">검색</button>
+</form>
+<div class="grid" id="grid"></div>
+<p class="msg" id="listMsg"></p>
+</section>
+<section class="preview" style="margin-top:18px">
+<h2>선택 사진 정보</h2>
+<div id="pv" class="meta">사진을 선택하면 미리보기와 권리 정보를 표시해.</div>
+</section>
+</div>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+let current=null;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(url,options={}){
+  const response=await fetch(url,{credentials:"same-origin",...options});
+  const body=await response.json().catch(()=>({}));
+  if(response.status===401&&url!=="/api/media/login"){show(false);}
+  if(!response.ok)throw new Error(body.error||("오류 "+response.status));
+  return body;
+}
+function show(authenticated){
+  $("#login").style.display=authenticated?"none":"block";
+  $("#app").style.display=authenticated?"grid":"none";
+  $("#logout").style.display=authenticated?"block":"none";
+}
+$("#loginForm").onsubmit=async event=>{
+  event.preventDefault();
+  try{
+    await api("/api/media/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("#pw").value})});
+    $("#pw").value="";show(true);init();
+  }catch(error){$("#loginMsg").textContent=error.message;}
+};
+$("#logout").onclick=async()=>{
+  await api("/api/media/logout",{method:"POST"});current=null;show(false);
+};
+function rightsBadge(status){
+  return '<span class="rights">'+esc(status||"이용 허가 여부 미확인")+"</span>";
+}
+async function search(){
+  try{
+    const data=await api("/api/media?q="+encodeURIComponent($("#q").value));
+    $("#listMsg").textContent=data.count?"":"검색 결과가 없어.";
+    $("#grid").innerHTML=data.items.map(asset=>
+      '<div class="card '+(current&&current.id===asset.id?"sel":"")+'" data-id="'+asset.id+'">'+
+      (asset.content_type?'<img loading="lazy" src="/api/media/'+asset.id+'/content" alt="">':'<div style="height:120px;background:#e8eef4"></div>')+
+      '<div><b>'+esc(asset.title||"제목 없음")+'</b><br>'+rightsBadge(asset.rights_status)+'</div></div>'
+    ).join("");
+    document.querySelectorAll(".card").forEach(card=>{
+      card.onclick=()=>pick(data.items.find(asset=>String(asset.id)===card.dataset.id));
+    });
+  }catch(error){$("#listMsg").textContent=error.message;}
+}
+function pick(asset){
+  current=asset;
+  document.querySelectorAll(".card").forEach(card=>card.classList.toggle("sel",card.dataset.id===String(asset.id)));
+  const image=asset.content_type?'<img src="/api/media/'+asset.id+'/content" alt="'+esc(asset.title)+'">':
+    '<p>아직 이미지 파일이 연결되지 않았어.</p>';
+  $("#pv").innerHTML=image+
+    '<div><b>'+esc(asset.title)+'</b> '+rightsBadge(asset.rights_status)+'</div>'+
+    '<div>캡션: '+esc(asset.caption)+'</div>'+
+    '<div>키워드: '+esc(asset.keywords)+'</div>'+
+    '<div>출처: '+esc(asset.source_name)+' '+(asset.source_url?'<a target="_blank" rel="noopener" href="'+esc(asset.source_url)+'">원문</a>':'')+'</div>'+
+    '<div>촬영자: '+esc(asset.photographer)+'</div>'+
+    '<div>관련 기사: '+esc(asset.related_article)+'</div>'+
+    '<div>등록자: '+esc(asset.uploaded_by)+' · 등록일: '+esc(asset.created_at)+'</div>'+
+    '<button id="attachBtn">선택한 기사에 첨부</button><p class="msg" id="pvMsg"></p>';
+  $("#attachBtn").onclick=attach;
+}
+async function attach(){
+  const articleId=$("#article").value;
+  if(!articleId){$("#pvMsg").textContent="기사를 먼저 선택해줘.";return;}
+  try{
+    await api("/api/media/articles/"+articleId+"/"+current.asset_id,{method:"PUT",headers:{"Content-Type":"application/json"},body:"{}"});
+    $("#pvMsg").textContent="기사에 첨부했어.";
+    $("#pvMsg").className="msg ok";await loadAttached();
+  }catch(error){$("#pvMsg").textContent=error.message;}
+}
+async function loadAttached(){
+  const articleId=$("#article").value;
+  if(!articleId){$("#attached").textContent="";return;}
+  try{
+    const data=await api("/api/media/articles/"+articleId);
+    $("#attached").innerHTML=data.items.length?data.items.map(asset=>
+      '<div>'+esc(asset.title)+' '+rightsBadge(asset.rights_status)+' <a href="#" data-detach="'+asset.asset_id+'">제거</a></div>'
+    ).join(""):"첨부된 사진이 없어.";
+    document.querySelectorAll("[data-detach]").forEach(link=>{
+      link.onclick=async event=>{
+        event.preventDefault();
+        await api("/api/media/articles/"+articleId+"/"+link.dataset.detach,{method:"DELETE"});
+        loadAttached();
+      };
+    });
+  }catch(error){$("#attached").textContent=error.message;}
+}
+$("#article").onchange=loadAttached;
+$("#qForm").onsubmit=event=>{event.preventDefault();search();};
+$("#upForm").onsubmit=async event=>{
+  event.preventDefault();$("#upBtn").disabled=true;$("#upMsg").className="msg";$("#upMsg").textContent="업로드 중...";
+  try{
+    const asset=await api("/api/media",{method:"POST",body:new FormData(event.target)});
+    $("#upMsg").textContent="비공개 저장소에 등록했어.";$("#upMsg").className="msg ok";
+    event.target.reset();await search();pick(asset);
+  }catch(error){$("#upMsg").textContent=error.message;}
+  finally{$("#upBtn").disabled=false;}
+};
+async function init(){
+  await search();
+  try{
+    const data=await api("/api/media/articles");
+    $("#article").innerHTML='<option value="">기사 선택</option>'+data.items.map(article=>
+      '<option value="'+article.id+'">#'+article.id+' '+esc(article.title)+' ('+esc(article.status)+')</option>'
+    ).join("");
+  }catch(error){$("#listMsg").textContent=error.message;}
+}
+api("/api/media/session").then(data=>{if(data.authenticated){show(true);init();}});
+</script>
+</body>
+</html>

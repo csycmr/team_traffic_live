@@ -6,6 +6,7 @@ from sqlalchemy import text
 from openai import OpenAI
 from pydantic import BaseModel, Field
 from newsroom.persistence import checked_facts
+from newsroom.photo_markers import strip_markers
 
 CHECKS=["수치·산식·분모를 원자료와 대조","연도·지역·단위 확인","원인·효과·폴리곤 비율 과장 없음","출처 및 원문 대조 범위 확인"]
 def decode(v): return json.loads(v) if isinstance(v,str) else v
@@ -52,7 +53,7 @@ def grounding(a):
 def numeric(a):
     stats=[e for e in a["evidence"] if e["evidence_role"]=="STATISTIC" and e["payload"]]
     if len(stats)!=1:return []
-    f=stats[0]["payload"]["facts_json"]; content=a["title"]+"\n"+a["content"]; out=[]
+    f=stats[0]["payload"]["facts_json"]; content=a["title"]+"\n"+strip_markers(a["content"]); out=[]  # 사진 표시의 번호는 수치가 아님
     for pattern,key,allow in [
         (r"고령\s*보행자\s*사고(?:\s*건수)?\s*(?:는|가|은|:|총)?\s*(\d[\d,]*)\s*건","accidents",Decimal(0)),
         (r"(?:고령인구|65세\s*이상\s*(?:거주)?인구)\s*1만\s*명당\s*(?:고령\s*보행자\s*)?사고(?:율|\s*건수)?\s*(?:는|가|은|:)?\s*(\d+(?:\.\d+)?)\s*건","accidents_per_10000_residents",Decimal("0.051"))]:
@@ -93,12 +94,12 @@ def ai_findings(a):
     if not os.getenv("OPENAI_API_KEY"):raise RuntimeError("OPENAI_API_KEY 없음")
     evidence=[e["payload"] for e in a["evidence"] if e["payload"]]
     request={"today_kst":datetime.now(timezone(timedelta(hours=9))).date().isoformat(),
-             "title":a["title"],"content":a["content"],"evidence":evidence}
+             "title":a["title"],"content":strip_markers(a["content"]),"evidence":evidence}
     response=OpenAI(api_key=os.environ["OPENAI_API_KEY"],timeout=40,max_retries=0).responses.parse(
         model=os.getenv("OPENAI_MODEL","gpt-4.1-mini"),instructions=PROMPT,
         input=json.dumps(request,ensure_ascii=False,default=str),text_format=Review)
     if response.output_parsed is None:raise RuntimeError("AI 검수 응답 오류")
-    body=a["title"]+"\n"+a["content"]
+    body=a["title"]+"\n"+strip_markers(a["content"])
     return [f.model_dump() for f in response.output_parsed.findings if f.excerpt.strip() in body and f.excerpt.strip()]
 
 def validate(engine,id):
@@ -126,10 +127,11 @@ def editor_password_valid(password):
         return hmac.compare_digest(found,bytes.fromhex(expected))
     except (TypeError,ValueError,OverflowError):return False
 
-def decide(engine,id,reviewer,password,checks,approve,note=""):
+def decide(engine,id,reviewer,password,checks,approve,note="",authorized=False):
     reviewer=reviewer.strip()
     if not reviewer or len(reviewer)>100 or len(checks)!=4:raise ValueError("편집장 이름·체크리스트 확인")
-    if not editor_password_valid(password):raise ValueError("편집장 비밀번호 불일치 또는 미설정")
+    # authorized: 워크스페이스 로그인 세션으로 이미 확인된 요청(라우트에서 보장)
+    if not authorized and not editor_password_valid(password):raise ValueError("편집장 비밀번호 불일치 또는 미설정")
     with engine.begin() as conn:
         a=context(conn,id,True)
         if a["status"]!="검토대기":raise ValueError("검토대기 기사만 결정 가능")

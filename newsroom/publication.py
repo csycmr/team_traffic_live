@@ -8,6 +8,8 @@ import json
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
+from newsroom.photo_markers import strip_markers
+
 
 PUBLIC_FILTER = """a.status = '승인'
     AND a.validation_passed = TRUE
@@ -18,13 +20,27 @@ PUBLIC_FILTER = """a.status = '승인'
 def approved_articles(engine: Engine, limit: int = 50) -> list[dict]:
     with engine.connect() as conn:
         rows = conn.execute(text(f"""
-            SELECT a.id, a.title, a.published_at, a.reviewed_by
+            SELECT a.id, a.title, a.published_at, a.reviewed_by,
+                   LEFT(a.content, 600) AS lead
             FROM articles a
             WHERE {PUBLIC_FILTER}
             ORDER BY a.published_at DESC, a.id DESC
             LIMIT :limit
         """), {"limit": max(1, min(int(limit), 100))}).mappings().all()
-    return [dict(row) for row in rows]
+    articles = []
+    for row in rows:
+        item = dict(row)
+        item["excerpt"] = excerpt(item.pop("lead"))
+        articles.append(item)
+    return articles
+
+
+def excerpt(content: str | None, limit: int = 110) -> str:
+    """목록용 첫머리: 사진 표시를 빼고 첫 문단에서 limit자까지."""
+    text = strip_markers(content or "")
+    first = next((part.strip() for part in text.split("\n\n") if part.strip()), "")
+    first = " ".join(first.split())
+    return first if len(first) <= limit else first[:limit].rstrip() + "…"
 
 
 def approved_article(engine: Engine, article_id: int) -> dict | None:
@@ -38,6 +54,8 @@ def approved_article(engine: Engine, article_id: int) -> dict | None:
         if row is None:
             return None
         article = dict(row)
+        # 사진은 비공개 라이브러리에만 있으므로 공개 본문에서는 배치 표시를 뺀다.
+        article["content"] = strip_markers(article["content"])
         evidence = conn.execute(text("""
             SELECT e.evidence_role, e.location_label, e.explanation,
                    s.id AS analysis_id, s.data_as_of, s.source_info_json, s.facts_json,

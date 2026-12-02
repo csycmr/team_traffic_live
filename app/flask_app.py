@@ -14,6 +14,29 @@ from app.services import accident_service, cctv_service, citydata_service
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 app = Flask(__name__, static_folder=None)
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 사진 업로드 상한(15MB + 폼 여유)
+
+from app.media_routes import bp as media_bp  # noqa: E402
+
+app.register_blueprint(media_bp)
+
+# 워크스페이스 입장 로그인: 한 번 로그인하면(쿠키) 기사 제작·사진·승인 API를 모두 쓸 수 있다.
+# 승인 기사 공개 API(GET /api/newsroom/articles)는 게시판용이라 로그인 없이 연다.
+_PUBLIC_NEWSROOM = re.compile(r"^/api/newsroom/articles(?:/\d+)?$")
+
+
+@app.before_request
+def require_workspace_login():
+    from newsroom import media as _media
+
+    path = request.path
+    if not path.startswith("/api/newsroom/"):
+        return None
+    if request.method == "GET" and _PUBLIC_NEWSROOM.match(path):
+        return None
+    if _media.token_valid(request.cookies.get(_media.COOKIE)):
+        return None
+    return jsonify(error="워크스페이스 로그인이 필요합니다."), 401
 
 
 @app.errorhandler(ServiceError)
@@ -303,6 +326,14 @@ def dashboard_asset(filename):
 def newsroom_page():
     return send_from_directory(ROOT, "newsroom.html")
 
+
+@app.get("/newsroom/board")
+def newsroom_board_page():
+    """승인·공개된 기사만 모아 보는 게시판(연재기획·심층취재)."""
+    response = send_from_directory(ROOT, "newsroom-board.html")
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
 @app.get("/api/cctv")
 def cctv():
     return jsonify(cctv_service.seoul_cctv(load_settings().its_cctv_api_key))
@@ -381,10 +412,21 @@ def newsroom_update_draft(article_id):
             existing=existing,
         )
 
+        # 본문의 [[사진:번호]] 표시를 기사-사진 연결과 맞춘다.
+        # 원고는 이미 저장됐으므로, 연결에 실패해도 저장 자체는 성공으로 알린다.
+        photo_warning = None
+        try:
+            from newsroom.media import sync_body_photos
+            sync_body_photos(engine, saved_id, payload["content"])
+        except Exception:
+            app.logger.exception("본문 사진 연결 실패")
+            photo_warning = "원고는 저장했지만 본문 사진 연결을 갱신하지 못했습니다."
+
         return jsonify(
             id=saved_id,
             saved=True,
             draft=load_draft(engine, saved_id),
+            photo_warning=photo_warning,
         )
 
     except (KeyError, ValueError, TypeError) as error:
@@ -457,7 +499,9 @@ def newsroom_editor_decision(article_id):
             engine=engine,
             id=article_id,
             reviewer=payload["reviewer"],
-            password=payload["password"],
+            # 워크스페이스 로그인을 통과한 요청만 여기 도달하므로 별도 비밀번호는 받지 않는다.
+            password=payload.get("password", ""),
+            authorized=True,
             checks=checks,
             approve=(action == "approve"),
             note=payload.get("note", ""),

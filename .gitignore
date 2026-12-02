@@ -7,3 +7,7 @@ __pycache__/
 
 .pytest_cache/
 .bak
+
+# 사진 일괄 등록이 만드는 SQL과 원본 사진(저장소는 공개라 올리지 않음)
+media_import.sql
+*.zip

@@ -150,3 +150,40 @@ Remove-Variable itsKey, itsCredential
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 ```
+
+## 비공개 사진 라이브러리
+
+`/newsroom/media`에서 사진 업로드·검색·미리보기·기사 첨부를 합니다. 원본은 비공개 Railway Bucket(`MEDIA_STORAGE_*` 변수), 메타데이터는 MySQL `media_assets`에 저장하며 공개 URL은 만들지 않습니다. 접근은 `EDITOR_PASSWORD_HASH` 비밀번호로 로그인한 사용자에게만 허용됩니다.
+
+배포 전 한 번 스키마를 점검·적용합니다(기존 행은 삭제·수정하지 않고, 없는 컬럼만 NULL 허용으로 추가):
+
+```
+python scripts/migrate_media_assets.py          # 점검만
+python scripts/migrate_media_assets.py --apply  # 적용
+```
+
+Railway MySQL은 외부 접속이 막혀 있으므로, 로컬에서는 스키마 SQL을 출력해 Railway 대시보드의 MySQL → Database → Query에 붙여 넣어도 됩니다(한 번만 실행):
+
+```
+python scripts/migrate_media_assets.py --print-sql
+```
+
+### 사진 일괄 등록
+
+사진들과 설명 txt(사진마다 캡션·`[출처]`·`[원본링크]`·`[작성자]` 블록)를 담은 zip이나 폴더를 한 번에 등록합니다. 사진 원본은 Bucket에 올리고, 메타데이터는 웹 Query에 붙여 넣을 `media_import.sql`로 만듭니다. 다시 실행해도 같은 사진은 중복 등록되지 않습니다.
+
+```
+python scripts/import_media_photos.py 사진.zip                                      # 점검만
+railway run --service flask python scripts/import_media_photos.py 사진.zip --upload  # 업로드 + SQL 생성
+```
+
+모든 사진은 `이용 허가 여부 미확인`으로 등록되며, 이용 조건을 확인하기 전에는 게시용으로 쓰지 않습니다. 사진 원본과 zip은 저장소에 커밋하지 않습니다.
+
+### 기사 본문에 사진 배치
+
+AI 기사 제작 워크스페이스 → 기사 초안 탭의 `사진 넣기`로 라이브러리 사진을 고르면 본문 커서 위치에 `[[사진:번호]]` 한 줄이 들어갑니다. `미리보기`로 실제 사진·캡션·출처가 들어간 모습을 확인할 수 있고, 저장하면 본문의 사진이 `article_media`에 자동으로 연결됩니다(본문에서 지운 사진은 연결도 풀림).
+
+- 사진은 편집자 로그인 후 워크스페이스에서만 보이며, 승인 후 공개되는 기사(`/api/newsroom/articles`)에는 표시를 빼고 글만 나갑니다.
+- 자동 사실 검수는 사진 표시를 빼고 본문을 검사합니다.
+- 편집장 승인 탭은 본문에 이용 허가 미확인 사진이 있으면 경고를 표시합니다(승인은 가능).
+
