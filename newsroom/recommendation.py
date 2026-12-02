@@ -15,6 +15,7 @@ import pandas as pd
 import requests
 from openai import OpenAI
 
+from newsroom.chart_catalog import reporting_pack
 from newsroom.data import spatial_summary
 
 KST = timezone(timedelta(hours=9))
@@ -47,6 +48,7 @@ def fact_sheet(panel: pd.DataFrame, links: pd.DataFrame, year: int, district: st
     accidents, population, deaths = (summed(x) for x in (
         "고령보행자_사고건수", "고령인구", "고령보행자_사망자수"))
     spatial = spatial_summary(links, year, district)
+    own_data = reporting_pack(year, district)
     return {
         "region": district, "accident_year": year,
         "accidents": accidents, "elderly_residents": population,
@@ -59,6 +61,7 @@ def fact_sheet(panel: pd.DataFrame, links: pd.DataFrame, year: int, district: st
         "nonoverlap_with_available_zone_boundaries": spatial["outside"],
         "unclassified_hotspot_polygons": spatial["unknown"],
         "source": "elder_accident/data/processed CSV, TAAS·서울 열린데이터광장·보호구역 API 가공",
+        "first_party_analysis": own_data,
         "limitations": list(LIMITATIONS),
         "calculation_status": "CHECKED" if accidents is not None and population and population > 0
         and spatial["total"] == spatial["overlap"] + spatial["outside"] + spatial["unknown"]
@@ -140,22 +143,28 @@ def recommend(facts: dict, search: dict, keyword: str, url: str, memo: str) -> l
     """LLM은 취재 방향만 제안한다. 검색 메타데이터를 검증된 원문으로 승격하지 않는다."""
     if facts["calculation_status"] != "CHECKED":
         raise ValueError("기초 분석 수치를 확인할 수 없어 추천을 생성하지 않습니다.")
-    if not search["sources"]:
-        raise ValueError("검색 결과를 확보하지 못했습니다. 관련 보도가 없다는 의미는 아닙니다.")
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
         raise ValueError(".env의 OPENAI_API_KEY가 필요합니다. 검색 결과만 먼저 검토할 수 있습니다.")
     source_ids = {item["id"] for item in search["sources"]}
+    finding_ids = {
+        item["id"] for item in facts["first_party_analysis"]["findings"]
+    }
+    chart_ids = set(facts["first_party_analysis"]["chart_ids"])
     instructions = """당신은 한국 데이터 저널리즘 취재기획 보조자다.
-입력된 CSV 사실표와 검색 결과 '제목/발행처/발행일'만 활용해 기사거리 0~3개를 반환하라.
+입력된 서울 교통안전 라이브 자체 분석을 핵심 근거로 삼고, 검색 결과 '제목/발행처/발행일'은 보조 맥락으로만 활용해 기사거리 0~3개를 반환하라.
+서로 다른 자체 데이터 발견을 2개 이상 연결할 수 있는 후보를 우선하되, EXPLORATORY·PROVISIONAL 결과는 확정 사실이 아니라 검증할 취재 단서로 명시하라.
+단편적인 수치 소개보다 격차·변화·제도와 현장의 불일치를 구체적으로 파고드는 탐사보도형 취재 질문을 제안하라.
 검색 결과 본문은 읽지 않았으므로 제목에 나타난 쟁점 이상의 정책 사실을 주장하지 마라.
 검색에 걸리지 않은 기사가 없다고 단정하지 마라. 입력 URL과 메모는 검증되지 않은 단서다.
 원인, 사고 예방 효과, 정책 실패를 단정하지 마라. 각 후보는 차별성, 추가 확인 항목을 명시.
 후보가 빈약하면 0건을 허용한다. 모든 후보는 NEEDS_REPORTING으로 표기한다.
 JSON object만 응답: {"ideas":[{"title":"가제","angle":"취재 방향",
 "news_value":"뉴스 가치·기존 보도와 비교할 점","evidence":"검증된 CSV 수치와 한계",
-"reporting_gaps":["추가 확인 1"],"source_ids":["S1"],"readiness":"NEEDS_REPORTING"}]}.
+"reporting_gaps":["추가 확인 1"],"source_ids":["S1"],
+"finding_ids":["F-ZONE-TREND"],"chart_ids":["zone-trend"],"readiness":"NEEDS_REPORTING"}]}.
 source_ids는 입력에 실제 존재하는 ID만 쓰고, 관계가 불확실하면 빈 배열.
+finding_ids와 chart_ids도 입력에 실제 존재하는 ID만 사용하라.
 숫자를 새로 만들지 말고, AI가 직접 검색하거나 원문을 읽었다고 주장하지 마라."""
     payload = {
         "fact_sheet": facts,
@@ -183,12 +192,20 @@ source_ids는 입력에 실제 존재하는 ID만 쓰고, 관계가 불확실하
         gaps = item.get("reporting_gaps", [])
         if not isinstance(gaps, list):
             gaps = []
+        selected_findings = item.get("finding_ids", [])
+        if not isinstance(selected_findings, list):
+            selected_findings = []
+        selected_charts = item.get("chart_ids", [])
+        if not isinstance(selected_charts, list):
+            selected_charts = []
         output.append({
             "title": str(item["title"])[:500], "angle": str(item["angle"])[:1500],
             "news_value": str(item.get("news_value", ""))[:1500],
             "evidence": str(item.get("evidence", ""))[:1500],
             "reporting_gaps": [str(g)[:500] for g in gaps[:6]],
             "source_ids": [s for s in ids if isinstance(s, str) and s in source_ids],
+            "finding_ids": [s for s in selected_findings if isinstance(s, str) and s in finding_ids],
+            "chart_ids": [s for s in selected_charts if isinstance(s, str) and s in chart_ids],
             "readiness": "NEEDS_REPORTING",
         })
     return output

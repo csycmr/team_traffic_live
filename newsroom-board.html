@@ -64,11 +64,23 @@
     .byline b { font-weight: 700; color: var(--ink); }
     .body { margin-top: 22px; font: 400 17.5px/1.95 var(--serif); color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
     .body p { margin: 0 0 1.1em; text-align: left; }
+    .body h3 { margin:1.7em 0 .65em; padding-top:.55em; border-top:1px solid var(--hair); font:700 22px/1.45 var(--serif); }
     .body > p:first-of-type::first-letter { float: left; font: 900 3.6em/.92 var(--serif); margin: .06em .1em 0 0; color: var(--ink); }
     .body .photo { margin: 6px 0 1.5em; }
     .body .photo img { display: block; width: 100%; height: auto; background: var(--paper-2); }
     .body .photo figcaption { margin-top: 7px; padding-bottom: 9px; border-bottom: 1px solid var(--hair); font: 400 13.5px/1.6 var(--serif); color: var(--ink-2); }
     .body .photo figcaption small { display: block; margin-top: 3px; font: 500 11.5px var(--sans); color: var(--muted); }
+    .body .data-chart { margin: 10px 0 1.6em; padding: 14px 12px; border-top: 2px solid var(--rule); border-bottom: 1px solid var(--hair); background:#fffdf7; color:var(--ink); }
+    .data-chart-heading strong, .data-chart-heading span { display:block; }
+    .data-chart-heading strong { font:700 17px/1.5 var(--serif); }
+    .data-chart-heading span { margin-top:2px; color:var(--muted); font:12px/1.5 var(--sans); }
+    .data-chart svg { display:block; width:100%; height:auto; margin-top:8px; }
+    .chart-axis-grid { stroke:#ddd5c5; stroke-width:1; }
+    .chart-svg-label, .chart-svg-tick, .chart-svg-value { fill:#5b574f; font:12px var(--sans); }
+    .chart-svg-tick { font-size:10px; } .chart-svg-value { font-size:9px; }
+    .data-chart figcaption { display:flex; flex-wrap:wrap; gap:5px 10px; padding-top:8px; border-top:1px solid var(--hair); color:var(--muted); font:11px/1.55 var(--sans); }
+    .data-chart figcaption em { padding:1px 6px; border-radius:99px; background:var(--paper-2); color:var(--mark); font-style:normal; font-weight:700; }
+    .data-chart figcaption small { flex-basis:100%; display:block; }
     .ai-note { margin-top: 26px; padding: 12px 14px; border: 1px solid var(--hair); background: var(--paper-2); font: 400 12.5px/1.7 var(--sans); color: var(--ink-2); }
     .sources { border-top: 3px solid var(--rule); padding-top: 10px; position: sticky; top: 18px; }
     .sources h4 { margin: 0 0 8px; font: 700 12px var(--label); letter-spacing: .18em; }
@@ -136,6 +148,7 @@
     </article>
   </main>
 
+<script src="/assets/newsroom-charts.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -242,6 +255,7 @@
       main.append(byline);
       const body = el('div', 'body');
       const photos = new Map((article.photos || []).map(p => [String(p.asset_id), p]));
+      const charts = new Map((article.charts || []).map(chart => [chart.id, chart]));
       for (const part of String(article.body ?? article.content ?? '').split(/\n\s*\n/)) {
         const text = part.trim();
         if (!text) continue;
@@ -251,7 +265,17 @@
           if (photo) body.append(figure(photo));
           continue;
         }
+        const onlyChart = text.match(/^\[\[차트:([a-z0-9-]{3,80})\]\]$/);
+        if (onlyChart) {
+          const chart = charts.get(onlyChart[1]);
+          if (chart) body.append(window.newsroomChartFigure(chart));
+          continue;
+        }
         // 한 문단 안에 섞인 사진 표시는 문단을 나눠 사진을 그 자리에 넣는다
+        if (/^##\s+/.test(text) && !text.includes('\n')) {
+          body.append(el('h3', '', text.replace(/^##\s+/, '')));
+          continue;
+        }
         const pieces = text.split(/\s*\[\[사진:(\d{1,18})\]\]\s*/);
         pieces.forEach((piece, i) => {
           if (i % 2) { const photo = photos.get(piece); if (photo) body.append(figure(photo)); }

@@ -8,7 +8,8 @@ import json
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
-from newsroom.photo_markers import marker_ids, strip_markers
+from newsroom.chart_catalog import chart_asset
+from newsroom.photo_markers import chart_ids, marker_ids, strip_markers
 
 
 PUBLIC_FILTER = """a.status = '승인'
@@ -60,6 +61,10 @@ def approved_article(engine: Engine, article_id: int) -> dict | None:
         article["body"] = article["content"]
         article["content"] = strip_markers(article["content"])
         article["photos"] = _placed_photos(conn, article_id, article["body"])
+        article["charts"] = [
+            chart for chart_id in chart_ids(article["body"])
+            if (chart := chart_asset(chart_id)) is not None
+        ]
         evidence = conn.execute(text("""
             SELECT e.evidence_role, e.location_label, e.explanation,
                    s.id AS analysis_id, s.data_as_of, s.source_info_json, s.facts_json,

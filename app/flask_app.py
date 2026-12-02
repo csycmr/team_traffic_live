@@ -77,6 +77,18 @@ def newsroom_facts():
     except (OSError, ValueError, KeyError) as error:
         return jsonify(error=str(error)), 400
 
+
+@app.get("/api/newsroom/charts")
+def newsroom_charts():
+    """기사 본문에 넣을 수 있는 자체 데이터 시각자료 라이브러리."""
+    from newsroom.chart_catalog import chart_assets
+
+    try:
+        charts = chart_assets()
+        return jsonify(charts=charts, count=len(charts))
+    except (OSError, ValueError, KeyError) as error:
+        return jsonify(error=str(error)), 500
+
 from newsroom.article_draft import (
     generate_draft,
     save_draft,

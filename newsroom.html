@@ -189,6 +189,7 @@
     .photo-preview { margin-top:14px; border:1px solid #dce5e4; border-radius:10px; background:#fbfdfc; padding:22px; color:#1e3541; line-height:1.85; font-size:15px; }
     .photo-preview[hidden] { display:none!important; }
     .photo-preview h4 { margin:0 0 14px; font-size:19px; line-height:1.45; color:#142737; }
+    .photo-preview h5 { margin:24px 0 10px; font-size:17px; line-height:1.5; color:#142737; }
     .photo-preview p { margin:0 0 14px; white-space:pre-wrap; overflow-wrap:anywhere; color:#1e3541; font-size:15px; }
     .photo-figure { margin:18px 0; }
     .photo-figure img { display:block; width:100%; max-height:520px; object-fit:contain; background:#eef3f2; border-radius:8px; }
@@ -218,6 +219,27 @@
     .photo-card strong { display:block; font-size:12px; overflow-wrap:anywhere; }
     .photo-card small { color:#607582; }
     @media(max-width:620px) { .photo-library-link { margin-left:0; } .photo-preview { padding:16px; } }
+
+    /* 교통안전 라이브 자체 데이터 시각자료 */
+    .chart-dialog { width:min(980px, calc(100vw - 32px)); max-height:calc(100vh - 48px); border:0; border-radius:14px; padding:20px; color:#172b39; box-shadow:0 18px 60px rgba(10,30,40,.35); }
+    .chart-dialog::backdrop { background:rgba(12,28,36,.55); }
+    .chart-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; max-height:72vh; overflow:auto; margin-top:14px; }
+    .chart-card { border:1px solid #dce5e4; border-radius:10px; background:#fff; padding:14px; cursor:pointer; color:#172b39; text-align:left; font:inherit; }
+    .chart-card:hover, .chart-card:focus-visible { border-color:#176b5c; box-shadow:0 0 0 2px #cfe6df; outline:none; }
+    .chart-card strong { display:block; font-size:14px; line-height:1.5; }
+    .chart-card p { margin:5px 0 8px; font-size:12px; line-height:1.55; color:#607582; }
+    .chart-card .data-chart { pointer-events:none; }
+    .data-chart { margin:20px 0; padding:15px; border:1px solid #d4ddd9; background:#fff; color:#172b39; }
+    .data-chart-heading strong, .data-chart-heading span { display:block; }
+    .data-chart-heading strong { font:700 16px/1.5 "Noto Sans KR", sans-serif; }
+    .data-chart-heading span { margin-top:2px; color:#607582; font:12px/1.5 "Noto Sans KR", sans-serif; }
+    .data-chart svg { display:block; width:100%; height:auto; margin-top:8px; overflow:visible; }
+    .chart-axis-grid { stroke:#dfe6e3; stroke-width:1; }
+    .chart-svg-label, .chart-svg-tick, .chart-svg-value { fill:#536774; font:12px "Noto Sans KR", sans-serif; }
+    .chart-svg-tick { font-size:10px; } .chart-svg-value { font-size:9px; }
+    .data-chart figcaption { display:flex; flex-wrap:wrap; gap:5px 10px; padding-top:8px; border-top:1px solid #dce5e4; color:#536774; font:11px/1.55 "Noto Sans KR", sans-serif; }
+    .data-chart figcaption em { padding:1px 6px; border-radius:99px; background:#edf7f3; color:#176b5c; font-style:normal; font-weight:700; }
+    .data-chart figcaption small { flex-basis:100%; display:block; color:#607582; }
 
     /* Fact-check workspace: same light panels and mint accent as recommendations/drafts. */
     .workspace-card:has(#validationApp:not([hidden])) {background:#f7faf9;border-color:#dce5e4;color:#172b39}
@@ -521,6 +543,7 @@
     .wb-preview #photoPreview h4 { margin:0 0 12px; font:900 clamp(24px,2vw,32px)/1.25 "Noto Serif KR", serif!important; letter-spacing:-.035em; color:#151515!important; }
     .wb-preview #photoPreview h4::after { content:"서울 교통안전 라이브 데이터팀"; display:block; margin-top:12px; padding:7px 0; border-top:1px solid #151515; border-bottom:1px solid #cfc7b5; font:500 12px "Noto Sans KR", sans-serif; letter-spacing:0; color:#3a3833; }
     .wb-preview #photoPreview p { margin:0 0 1.05em; font:inherit; color:#151515!important; text-align:left; white-space:pre-wrap; }
+    .wb-preview #photoPreview h5 { margin:1.6em 0 .65em; padding-top:.5em; border-top:1px solid #cfc7b5; font:700 20px/1.45 "Noto Serif KR", serif!important; color:#151515!important; }
     .wb-preview #photoPreview h4 + p::first-letter { float:left; font:900 3.4em/.92 "Noto Serif KR", serif; margin:.06em .1em 0 0; }
     .wb-preview .photo-figure { margin:20px 0 22px; }
     .wb-preview .photo-figure img { max-height:none; border-radius:0; background:#e9e3d6!important; }
@@ -701,9 +724,10 @@
             <label class="draft-field">기사 본문<textarea id="draftContent" placeholder="기사 초안 본문" disabled></textarea></label>
             <div class="photo-toolbar" aria-label="본문 사진">
               <button id="photoInsert" type="button" class="wb-btn" disabled title="본문의 커서 위치에 사진 자리를 넣습니다">사진 넣기</button>
+              <button id="chartInsert" type="button" class="wb-btn" disabled title="본문의 커서 위치에 자체 데이터 차트를 넣습니다">차트 넣기</button>
               <button id="photoPreviewToggle" type="button" class="secondary" aria-pressed="true" hidden>미리보기</button>
               <a id="photoRegister" href="/newsroom/media" target="_blank" rel="noopener" class="wb-btn">사진 등록</a>
-              <p class="photo-hint">사진은 본문에 <code>[[사진:번호]]</code> 한 줄로 들어갑니다. 줄을 옮기면 위치가 바뀌고,<br>지우면 빠집니다. 배치 결과는 오른쪽 기사 미리보기에서 바로 확인할 수 있습니다.</p>
+              <p class="photo-hint">사진·차트는 본문에 표시 한 줄로 들어갑니다. 줄을 옮기면 위치가 바뀌고,<br>지우면 빠집니다. 배치 결과는 오른쪽 기사 미리보기에서 바로 확인할 수 있습니다.</p>
             </div>
             <div class="draft-actions draft-save-row"><button id="draftSave" type="button" class="wb-btn wb-btn-outline" disabled>기사 저장</button></div>
             <p id="draftStatus" class="draft-status" role="status" aria-live="polite"></p>
@@ -861,6 +885,15 @@
     <p id="photoPickerStatus" class="draft-status" role="status" aria-live="polite"></p>
   </dialog>
 
+  <dialog id="chartPicker" class="chart-dialog" aria-labelledby="chartPickerTitle">
+    <div class="photo-dialog-head">
+      <div><h3 id="chartPickerTitle">교통안전 라이브 시각자료</h3><p class="draft-note">저장소의 자체 데이터로 다시 그린 차트입니다. 상태와 해석상 한계를 확인한 뒤 본문에 넣으세요.</p></div>
+      <button type="button" id="chartPickerClose" class="photo-close" aria-label="닫기">×</button>
+    </div>
+    <div id="chartGrid" class="chart-grid"></div>
+    <p id="chartPickerStatus" class="draft-status" role="status" aria-live="polite"></p>
+  </dialog>
+
   <a
     href="/"
     class="newsroom-fab"
@@ -991,6 +1024,20 @@
     section(detail, "취재 방향", idea.angle);
     section(detail, "뉴스 가치 (AI 제안·추가 확인 필요)", idea.news_value);
     section(detail, "관련 통계와 한계", idea.evidence);
+    const own = recommendation.facts?.first_party_analysis || {};
+    const findings = (own.findings || []).filter(item => (idea.finding_ids || []).includes(item.id));
+    section(detail, "연결된 자체 데이터 발견", findings.map(item =>
+      `[${item.status}] ${item.finding} (자료: ${item.source})`
+    ));
+    const charts = (idea.chart_ids || []).map(id => {
+      const names = {
+        "zone-trend":"보호구역 수 추이", "population-change":"어린이·고령인구 변화",
+        "walking-zone-gap":"고령층 도보이동 대비 보호구역", "camera-record-gap":"보호구역 단속 기록",
+        "facility-type":"노인보호구역 대상 시설 유형"
+      };
+      return `${names[id] || id} · 초안에서 [[차트:${id}]]로 삽입 가능`;
+    });
+    section(detail, "추천 시각자료", charts);
     section(detail, "추가 취재 질문", idea.reporting_gaps || []);
     const links = el("section");
     links.append(el("h4", "연결된 정책·보도 검색 결과"));
@@ -1056,7 +1103,8 @@
         days:Number($("recDays").value), categories,
         keyword:$("recKeyword").value.trim(), url:$("recUrl").value.trim(), memo:$("recMemo").value.trim()
       });
-      status.textContent = `검색 ${data.search.sources.length}건 · 추천 ${data.count}건 (검색 제목·메타데이터는 검증된 사실이 아닙니다)`;
+      const ownCount = data.facts?.first_party_analysis?.findings?.length || 0;
+      status.textContent = `자체 데이터 발견 ${ownCount}건 · 외부 보도 단서 ${data.search.sources.length}건 · 추천 ${data.count}건 (외부 검색 제목은 검증된 사실이 아닙니다)`;
       showResults(data);
     } catch (err) {
       status.classList.add("error");
@@ -1682,6 +1730,65 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
 })();
 </script>
 <script src="/assets/rag-chat.js" defer></script>
+<script src="/assets/newsroom-charts.js"></script>
+
+<script>
+/* 자체 데이터 시각자료 라이브러리와 [[차트:ID]] 삽입. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const dialog = $('chartPicker');
+  const content = $('draftContent');
+  const button = $('chartInsert');
+  let chartsPromise = null;
+  let cursor = null;
+
+  async function charts() {
+    if (!chartsPromise) chartsPromise = fetch('/api/newsroom/charts').then(async response => {
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || '시각자료를 불러오지 못했습니다.');
+      return data.charts || [];
+    }).catch(error => { chartsPromise = null; throw error; });
+    return chartsPromise;
+  }
+  window.newsroomChartAsset = async id => (await charts()).find(chart => chart.id === id) || null;
+
+  function insert(chart) {
+    if (content.disabled) return;
+    const value = content.value, at = cursor ?? value.length;
+    const before = value.slice(0, at), after = value.slice(at);
+    const lead = !before ? '' : before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
+    const tail = !after ? '\n' : after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n';
+    const marker = `[[차트:${chart.id}]]`;
+    content.value = before + lead + marker + tail + after;
+    const end = (before + lead + marker).length;
+    dialog.close(); content.focus(); content.setSelectionRange(end, end);
+    content.dispatchEvent(new Event('input', {bubbles:true}));
+  }
+  async function open() {
+    cursor = content.selectionStart ?? content.value.length;
+    $('chartGrid').replaceChildren(); $('chartPickerStatus').textContent = '시각자료 불러오는 중…';
+    if (!dialog.open) dialog.showModal();
+    try {
+      const items = await charts();
+      for (const chart of items) {
+        const card = document.createElement('button'); card.type = 'button'; card.className = 'chart-card';
+        const title = document.createElement('strong'); title.textContent = chart.title;
+        const note = document.createElement('p');
+        note.textContent = `${chart.verification === 'CHECKED' ? '확인된 집계' : chart.verification === 'EXPLORATORY' ? '탐색 분석' : '잠정 분류'} · ${chart.subtitle}`;
+        card.append(title, note, window.newsroomChartFigure(chart));
+        card.addEventListener('click', () => insert(chart));
+        $('chartGrid').append(card);
+      }
+      $('chartPickerStatus').textContent = `${items.length}개 · 차트를 누르면 본문 커서 위치에 들어갑니다.`;
+    } catch (error) { $('chartPickerStatus').textContent = error.message; }
+  }
+  button.addEventListener('click', open);
+  $('chartPickerClose').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  new MutationObserver(() => { button.disabled = content.disabled; }).observe(content, {attributes:true, attributeFilter:['disabled']});
+  button.disabled = content.disabled;
+})();
+</script>
 
 
 <script>
@@ -1696,6 +1803,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
   const dialog = $('photoPicker');
   const MARKER_LINE = /^\s*\[\[사진:(\d{1,18})\]\]\s*$/;
   const MARKER_ANY = /\[\[사진:(\d{1,18})\]\]/g;
+  const CHART_LINE = /^\s*\[\[차트:([a-z0-9-]{3,80})\]\]\s*$/;
   const UNCONFIRMED = '이용 허가 여부 미확인';
   const meta = new Map();          // asset_id → 사진 정보 Promise
   let loggedIn = null;             // null: 모름, true/false
@@ -1873,6 +1981,17 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     });
     return box;
   }
+  function chartFigure(id) {
+    const box = el('div', 'photo-missing', `차트 ${id} 불러오는 중…`);
+    if (typeof window.newsroomChartAsset !== 'function') {
+      box.textContent = `차트 ${id}을(를) 그릴 수 없습니다.`;
+      return box;
+    }
+    window.newsroomChartAsset(id).then(chart => {
+      box.replaceWith(chart ? window.newsroomChartFigure(chart) : el('div', 'photo-missing', `차트 ${id}을(를) 찾을 수 없습니다.`));
+    }).catch(() => { box.textContent = `차트 ${id}을(를) 불러오지 못했습니다.`; });
+    return box;
+  }
   function paragraph(text) {
     const p = el('p');
     let last = 0;
@@ -1892,10 +2011,16 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     const body = content.value.trim();
     if (!body) { preview.append(el('p', '', '본문이 비어 있습니다.')); return; }
     let buffer = [];
-    const flush = () => { const t = buffer.join('\n').trim(); if (t) preview.append(paragraph(t)); buffer = []; };
+    const flush = () => {
+      const t = buffer.join('\n').trim();
+      if (t) preview.append(t.startsWith('## ') && !t.includes('\n') ? el('h5', '', t.slice(3).trim()) : paragraph(t));
+      buffer = [];
+    };
     for (const line of body.split('\n')) {
       const m = line.match(MARKER_LINE);
+      const chart = line.match(CHART_LINE);
       if (m) { flush(); preview.append(figure(m[1])); }
+      else if (chart) { flush(); preview.append(chartFigure(chart[1])); }
       else if (!line.trim()) flush();
       else buffer.push(line);
     }

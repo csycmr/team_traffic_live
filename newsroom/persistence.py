@@ -131,6 +131,8 @@ def save_idea(engine: Engine, facts: dict, idea: dict, sources: list[dict],
             "gaps": json.dumps({
                 "gaps": idea.get("reporting_gaps", []),
                 "analysis_summary": idea.get("evidence", ""),
+                "first_party_finding_ids": idea.get("finding_ids", []),
+                "suggested_chart_ids": idea.get("chart_ids", []),
                 "source_review": "원문 대조 발췌만 VERIFIED; 원문 전체와 기사 주장의 사실성은 미검증",
             }, ensure_ascii=False),
             "created_at": now,

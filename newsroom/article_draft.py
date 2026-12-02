@@ -63,7 +63,7 @@ def load_idea_context(engine: Engine, idea_id: int) -> dict:
         return idea
 
 
-DRAFTING_RULES = """당신은 한국 데이터 저널리즘 뉴스룸의 기사 초안 작성 보조자다.
+DRAFTING_RULES = """당신은 한국 데이터 저널리즘 뉴스룸의 심층·탐사보도 초안 작성 보조자다.
 검증된 Fact Sheet의 통계 수치와 직접 대조한 외부 발췌문만 사실 근거로 사용한다.
 RSS 제목·링크·발행처만 있는 METADATA_ONLY 자료는 본문 속 사실 근거로 사용할 수 없다.
 취재 메모, AI가 제안한 가제·취재 방향·정보 공백은 검증된 사실이 아니다.
@@ -74,9 +74,12 @@ RSS 제목·링크·발행처만 있는 METADATA_ONLY 자료는 본문 속 사�
 사고다발지역의 중첩/비중첩은 선정된 폴리곤 수이지 개별 사고 발생 비율이 아니다.
 현재 확보한 API 보호구역 경계에는 누락이 있을 수 있다.
 정책 발표·계획과 실제 시행은 구분한다. 원문에 없는 인용·전문가 발언·현장 취재를 창작하지 마라.
-기사 가치가 미확인 사실에 의존하면 그 주장을 제외하고 확인된 통계 중심으로 축소 작성한다.
-관련성이 부족하면 통계의 의미와 한계에 충실한 짧은 기초 기사로 작성한다.
-한국어 스트레이트 기사 형식: 제목, 리드, 본문 2~5문단. 과장 없는 간결한 문체.
+기사 가치가 미확인 사실에 의존하면 단정문으로 쓰지 말고 '[추가 취재 필요: 확인할 내용]'으로 표시한다.
+자체 데이터의 서로 다른 발견을 연결해 변화·격차·제도와 현장의 불일치를 설명하되 상관관계를 인과관계로 바꾸지 마라.
+한국어 심층 기사 형식으로 제목, 핵심을 압축한 리드, 3~5개의 소제목, 근거를 설명하는 본문을 작성한다.
+각 소제목은 '## '로 시작하고, 마지막 소제목은 반드시 '## 남은 질문과 추가 취재'로 한다.
+본문 중 시각자료가 도움이 되는 위치에는 제공된 suggested_chart_ids 중 하나를 골라 [[차트:ID]]를 단독 줄로 최대 2개까지 넣을 수 있다.
+사용 가능한 사진이 주어지지 않았으므로 사진 표시를 새로 만들지 마라. 과장 없는 구체적인 문체로 쓴다.
 결과는 ArticleDraft(title, content)의 구조화된 출력으로 반환한다.
 초안은 검수·승인되지 않았으며 사실 검증 완료라고 쓰지 않는다.
 """
@@ -92,14 +95,19 @@ def generate_draft(context: dict, reporter_guidance: str = "") -> ArticleDraft:
          "url": ref["source_url"], "excerpt": ref["content_excerpt"]}
         for ref in context["verified_sources"]
     ]
+    reporting_gaps = context["reporting_gaps_json"]
+    if not isinstance(reporting_gaps, dict):
+        reporting_gaps = {"gaps": reporting_gaps if isinstance(reporting_gaps, list) else []}
     payload = {
         "analysis_id": context["analysis_id"],
         "facts": context["facts_json"],
+        "first_party_analysis": context["facts_json"].get("first_party_analysis", {}),
         "source_information": context["source_info_json"],
         "data_as_of": context["data_as_of"].isoformat() if context["data_as_of"] else None,
         "reporting_angle_unverified": context["angle"],
         "suggested_title_unverified": context["title"],
-        "reporting_gaps_not_facts": context["reporting_gaps_json"],
+        "reporting_gaps_not_facts": reporting_gaps,
+        "suggested_chart_ids": reporting_gaps.get("suggested_chart_ids", []),
         "reporter_requested_emphasis_unverified": reporter_guidance,
         "verified_reference_excerpts": verified,
     }
