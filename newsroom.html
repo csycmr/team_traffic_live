@@ -352,12 +352,16 @@
     /* 헤더: 브리핑의 traffic-header 구성 + 단계 진행 표시 */
     .wb-header { --text:#f0f5fb; --text-2:#c9d6e3; --muted:#a5b5c8; --line:#2a394b; --line-2:#3b4b5e;
       --mint:#70edc8; --mint-line:#478a7e; --warn:#ffe0a0; --warn-line:#624f30; color:var(--text); }
-    .wb-header { display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-areas:"brand flow" "context context"; align-items:center; gap:10px 24px; padding:14px 24px 12px; border-bottom:1px solid #0b121d; background:#0b121d; }
-    .wb-brand { grid-area:brand; display:flex; align-items:center; gap:12px; color:inherit; text-decoration:none; }
+    .wb-header { display:flex; align-items:center; gap:16px; padding:14px 24px 12px; border-bottom:1px solid #0b121d; background:#0b121d; }
+    .wb-onair { display:flex; align-items:center; gap:8px; padding:0 20px; flex-shrink:0; }
+    .wb-onair-dot { width:9px; height:9px; border-radius:50%; background:#e53535; animation:onair-blink 1.1s ease-in-out infinite; flex-shrink:0; }
+    @keyframes onair-blink { 0%,100%{opacity:1} 50%{opacity:.15} }
+    .wb-onair-label { font:700 13px/1 var(--head-font); color:#f0f5fb; letter-spacing:.05em; white-space:nowrap; }
+    .wb-brand { flex-shrink:0; display:flex; align-items:center; gap:12px; color:inherit; text-decoration:none; }
     .wb-icon { display:grid; place-items:center; width:42px; height:42px; border:1px solid var(--mint-line); border-radius:10px; color:var(--mint); font-size:21px; }
     .wb-brand .eyebrow { margin:0 0 2px; color:var(--muted); font:700 12px/1.3 var(--head-font); letter-spacing:.12em; }
     .wb-brand h1 { margin:0; font:700 clamp(18px,2vw,24px)/1.25 var(--head-font); letter-spacing:-.05em; }
-    .wb-flow { grid-area:flow; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:0; counter-reset:none; }
+    .wb-flow { flex:1 1 0; min-width:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:0; counter-reset:none; }
     .wb-flow button { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto; gap:1px 8px; align-items:center; text-align:left; padding:8px 11px; min-width:0; background:#131f2d; border:1px solid var(--line); border-radius:8px; color:var(--text-2); cursor:pointer; font-size:13px; }
     .wb-flow button:hover { border-color:var(--mint-line); }
     .wb-flow button.active { background:#131f2d; color:var(--text); border-color:var(--mint); font-weight:400; }
@@ -372,7 +376,7 @@
     .wb-stage-head .wb-state[data-tone="ok"] { background:var(--mint-soft); }
     .wb-stage-head .wb-state[data-tone="warn"] { background:var(--warn-bg); }
     .wb-flow button[data-tone="warn"] { border-color:var(--warn-line); }
-    .wb-meta { grid-area:context; display:flex; align-items:center; gap:14px; min-width:0; }
+    .wb-meta { display:flex; align-items:center; gap:14px; flex-shrink:0; }
     .wb-link { flex:0 0 auto; font-size:12px; font-weight:700; color:var(--mint); text-decoration:none; }
     .wb-link:hover { text-decoration:underline; }
     .wb-context { flex:1 1 auto; min-width:0; margin:0; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -485,8 +489,10 @@
       .wb-col-c { position:sticky; top:0; height:100dvh; overflow:auto; }
     }
     @media (max-width: 1099px) {
-      .wb-header { grid-template-columns:1fr; grid-template-areas:"brand" "flow" "context"; }
-      .wb-meta { flex-wrap:wrap; gap:6px 14px; } .wb-context { flex-basis:100%; white-space:normal; }
+      .wb-header { flex-wrap:wrap; }
+      .wb-flow { flex:1 1 100%; order:3; }
+      .wb-meta { order:2; }
+      .wb-onair { order:1; padding:0 10px; }
       .wb { grid-template-columns:1fr; grid-template-areas:"a" "b" "c"; grid-template-rows:none; }
       .wb-col-c { position:static; height:auto; overflow:visible; }
     }
@@ -515,7 +521,7 @@
     .wb-login-actions button { padding:11px 20px; border:1px solid var(--mint); border-radius:8px; background:var(--mint); color:var(--mint-ink); font-weight:700; cursor:pointer; }
     .wb-login-actions button:disabled { opacity:.6; cursor:wait; }
     .wb-login-actions a { font-size:13px; color:var(--muted); }
-    body.wb-locked .wb, body.wb-locked .wb-header nav, body.wb-locked .wb-meta { visibility:hidden; }
+    body.wb-locked .wb, body.wb-locked .wb-header nav, body.wb-locked .wb-meta, body.wb-locked .wb-onair { visibility:hidden; }
 
     /* 기사거리 고르기: 편집 박스 상단 한 줄 + 접이식 목록 */
     .idea-picker { margin:-4px 0 14px; border:1px solid var(--line); border-radius:9px; background:var(--card-2); }
@@ -596,8 +602,9 @@
     .wb-btn.wb-btn-outline:hover:not(:disabled) { background:var(--mint-soft)!important; filter:none; }
     #stage1 #draftContent + .photo-toolbar, #stage1 .draft-field + .photo-toolbar { margin-top:8px; }
 
+    /* 초안 생성 + 초안 삭제: 세로 정렬 */
+    .draft-generate-col { display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0; }
     /* 초안 삭제: 밑줄만 있는 글자 버튼. 배경·테두리 없이 경고 색만 준다 */
-    .draft-delete-row { margin:4px 0 0; }
     .wb-link-btn { background:none!important; border:none!important; padding:0!important; margin:0;
       font:600 12px/1.4 var(--head-font); color:#a32d37; text-decoration:underline;
       text-underline-offset:2px; cursor:pointer; }
@@ -630,9 +637,12 @@
       <span class="wb-icon" aria-hidden="true">✎</span>
       <div><div class="eyebrow">서울 교통안전 라이브 · 뉴스룸</div><h1>AI 기사 제작 워크스페이스</h1></div>
     </a>
+    <div class="wb-onair" id="wbOnair" aria-live="polite" aria-label="기사 작성 상태">
+      <span class="wb-onair-dot" aria-hidden="true"></span>
+      <span class="wb-onair-label" id="wbOnairLabel">#00 기사 작성 중</span>
+    </div>
     <nav class="workspace-nav wb-flow" aria-label="기사 제작 단계"><button type="button" data-step="0" class="active"><span class="wb-no">01</span><span class="wb-label">기사거리 추천</span><span class="wb-state" data-state="0"></span></button><button type="button" data-step="1"><span class="wb-no">02</span><span class="wb-label">기사 초안</span><span class="wb-state" data-state="1"></span></button><button type="button" data-step="2"><span class="wb-no">03</span><span class="wb-label">팩트체크</span><span class="wb-state" data-state="2"></span></button><button type="button" data-step="3"><span class="wb-no">04</span><span class="wb-label">편집장 승인</span><span class="wb-state" data-state="3"></span></button><button type="button" data-step="4"><span class="wb-no">05</span><span class="wb-label">승인 기사</span><span class="wb-state" data-state="4"></span></button></nav>
     <div class="wb-meta">
-      <p class="wb-context" id="wbContext" role="status" aria-live="polite">기사거리를 고르면 다섯 단계가 같은 기사로 맞춰집니다.</p>
       <a class="wb-link" href="/newsroom/media" target="_blank" rel="noopener">사진 라이브러리 ↗</a>
       <a class="wb-link" href="/newsroom/board" target="_blank" rel="noopener">기사 게시판 ↗</a>
     </div>
@@ -642,7 +652,7 @@
     <h2 id="stepTitle" hidden>기사거리 추천</h2><p id="stepDescription" hidden></p>
     <div class="wb-col wb-col-a">
     <section class="wb-stage" id="stage0" data-stage="0" aria-labelledby="stage0Title">
-      <header class="wb-stage-head"><span class="wb-no">01</span><div><h2 id="stage0Title">기사거리 추천</h2><p>사고 데이터와 최근 정책·보도에서 취재 가치가 있는 기사거리를 찾아 저장합니다.</p></div><span class="wb-state" data-state="0"></span></header>
+      <header class="wb-stage-head"><span class="wb-no">01</span><div><h2 id="stage0Title">기사거리 추천</h2></div><span class="wb-state" data-state="0"></span></header>
       <div id="recApp">
         <div class="rec-layout">
           <section class="rec-pane" aria-label="취재 조건 입력">
@@ -652,12 +662,12 @@
               <div class="rec-fields">
                 <label class="rec-field">분석 지역
                   <select id="recDistrict" required>
-                    <option>동대문구</option><option>서울 전체</option>
-                    <option>강남구</option><option>강동구</option><option>강북구</option><option>강서구</option><option>관악구</option><option>광진구</option><option>구로구</option><option>금천구</option><option>노원구</option><option>도봉구</option><option>동작구</option><option>마포구</option><option>서대문구</option><option>서초구</option><option>성동구</option><option>성북구</option><option>송파구</option><option>양천구</option><option>영등포구</option><option>용산구</option><option>은평구</option><option>종로구</option><option>중구</option><option>중랑구</option>
+                    <option value="서울 전체" selected>서울 전체</option>
+                    <option>강남구</option><option>강동구</option><option>강북구</option><option>강서구</option><option>관악구</option><option>광진구</option><option>구로구</option><option>금천구</option><option>노원구</option><option>도봉구</option><option>동대문구</option><option>동작구</option><option>마포구</option><option>서대문구</option><option>서초구</option><option>성동구</option><option>성북구</option><option>송파구</option><option>양천구</option><option>영등포구</option><option>용산구</option><option>은평구</option><option>종로구</option><option>중구</option><option>중랑구</option>
                   </select>
                 </label>
                 <label class="rec-field">분석 연도
-                  <select id="recYear"><option value="2025">2025년</option><option value="2024">2024년</option><option value="2023">2023년</option><option value="2022">2022년</option></select>
+                  <select id="recYear"><option value="2026">2026년</option><option value="2025">2025년</option><option value="2024">2024년</option><option value="2023">2023년</option><option value="2022">2022년</option></select>
                 </label>
                 <label class="rec-field">보도 검색 기간
                   <select id="recDays"><option value="30">최근 30일</option><option value="90">최근 90일</option><option value="365">최근 1년</option></select>
@@ -672,12 +682,6 @@
                     <label><input type="checkbox" name="recCategory" value="언론" checked> 언론</label>
                   </div>
                 </div>
-                <label class="rec-field rec-wide">참고할 원문 URL (선택)
-                  <input id="recUrl" type="url" maxlength="2000" placeholder="https://...">
-                </label>
-                <label class="rec-field rec-wide">기자 취재 메모 (선택)
-                  <textarea id="recMemo" maxlength="3000" placeholder="확인하고 싶은 쟁점이나 현장에서 확보한 단서를 적어주세요."></textarea>
-                </label>
               </div>
               <div class="rec-actions"><button type="submit" class="rec-btn" id="recRun">AI 기사거리 추천</button><span class="rec-muted">API 사용료가 발생할 수 있습니다.</span></div>
             </form>
@@ -707,10 +711,12 @@
     </div>
     <div class="wb-col wb-col-b">
     <section class="wb-stage" id="stage1" data-stage="1" aria-labelledby="stage1Title">
-      <header class="wb-stage-head"><span class="wb-no">02</span><div><h2 id="stage1Title">기사 초안 작성</h2></div>
+      <header class="wb-stage-head"><span class="wb-no">02</span><div><h2 id="stage1Title">기사 작성</h2></div>
         <select id="draftSelect" class="draft-select" aria-label="기사거리 고르기(고르면 바로 열림)"><option value="">저장된 기사거리 불러오는 중…</option></select>
-        <button id="draftGenerate" type="button" class="wb-btn draft-open-btn" disabled>초안 작성</button></header>
-      <div class="draft-delete-row"><button id="draftDelete" type="button" class="wb-link-btn" disabled>초안 삭제</button></div>
+        <div class="draft-generate-col">
+          <button id="draftGenerate" type="button" class="wb-btn draft-open-btn" disabled>초안 생성</button>
+          <button id="draftDelete" type="button" class="wb-link-btn" disabled>초안 삭제</button>
+        </div></header>
       <div id="draftApp" hidden>
         <div class="draft-grid">
           <section class="draft-pane">
@@ -777,7 +783,7 @@
       </div>
     </section>
     <section class="wb-stage" id="stage3" data-stage="3" aria-labelledby="stage3Title">
-      <header class="wb-stage-head"><span class="wb-no">04</span><div><h2 id="stage3Title">편집장 승인</h2><p>검수 결과와 체크리스트를 확인해 승인하거나 보류합니다.</p></div><span class="wb-state" data-state="3"></span></header>
+      <header class="wb-stage-head"><span class="wb-no">04</span><div><h2 id="stage3Title">편집장 승인</h2></div><span class="wb-state" data-state="3"></span></header>
       <div id="editorApp" hidden>
         <div class="ed-grid">
           <section class="ed-pane" aria-label="편집 대상 기사 목록">
@@ -789,7 +795,7 @@
             <p id="edStatus" class="ed-status" role="status">위에서 기사를 고르세요.</p>
             <div id="editorDetail" hidden>
               <div class="is-gone"><p id="edInfo"></p><h3 id="edTitle"></h3><div id="edBody"></div><p id="edValidation"></p><div id="edIssues"></div></div>
-              <h3 class="ed-heading">편집장 체크리스트</h3>
+              <h3 class="ed-heading">체크리스트</h3>
               <div id="edChecks" class="ed-checks"></div>
               <label class="ed-field">편집장 이름<input id="edReviewer" maxlength="100" placeholder="검토자 이름"></label>
               <input id="edPassword" type="hidden" value="">
@@ -1116,7 +1122,7 @@
       const data = await api("/api/newsroom/recommend", {
         year:Number($("recYear").value), district:$("recDistrict").value,
         days:Number($("recDays").value), categories,
-        keyword:$("recKeyword").value.trim(), url:$("recUrl").value.trim(), memo:$("recMemo").value.trim()
+        keyword:$("recKeyword").value.trim()
       });
       const own = data.facts?.first_party_analysis || {};
       const selectedCount = own.selected_datasets?.length || 0;
@@ -2368,9 +2374,10 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
   }
   async function refreshStatus() {
     const pressed = pick('.draft-idea[aria-pressed="true"]');
-    const context = $('wbContext');
+    const onairLabel = $('wbOnairLabel');
     if (!pressed) {
       [0,1,2,3,4].forEach(step => setState(step, ''));
+      if (onairLabel) onairLabel.textContent = '#00 기사 작성 중';
       return;
     }
     const id = Number(pressed.dataset.id);
@@ -2382,9 +2389,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       if (Number(pick('.draft-idea[aria-pressed="true"]')?.dataset.id) !== id) return;
       const draft = data.draft;
       lastDraft = draft || null;
-      context.replaceChildren();
-      const strong = document.createElement('strong'); strong.textContent = `기사거리 #${id} ${title}`;
-      context.append(strong, document.createTextNode(draft ? ` → 기사 #${draft.id} · ${draft.status}` : ' → 아직 초안 없음'));
+      if (onairLabel) onairLabel.textContent = draft ? `#${draft.id} 기사 작성 중` : `기사거리 #${id} 작업 중`;
       if (!draft) { setState(1, '초안 없음', 'warn'); [2,3,4].forEach(s => setState(s, '')); return; }
       setState(1, `기사 #${draft.id}`, 'ok');
       let result = draft.validation_result;
