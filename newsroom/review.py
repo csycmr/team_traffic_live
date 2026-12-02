@@ -127,7 +127,8 @@ def editor_password_valid(password):
         return hmac.compare_digest(found,bytes.fromhex(expected))
     except (TypeError,ValueError,OverflowError):return False
 
-def decide(engine,id,reviewer,password,checks,approve,note="",authorized=False):
+def decide(engine,id,reviewer,password,checks,approve,note="",authorized=False,reject=False):
+    """approve=True → 승인(게시판 게시), reject=True → 반려(목록 보관), 그 외 → 보류(초안으로 되돌려 수정 가능)."""
     reviewer=reviewer.strip()
     if not reviewer or len(reviewer)>100 or len(checks)!=4:raise ValueError("편집장 이름·체크리스트 확인")
     # authorized: 워크스페이스 로그인 세션으로 이미 확인된 요청(라우트에서 보장)
@@ -141,13 +142,22 @@ def decide(engine,id,reviewer,password,checks,approve,note="",authorized=False):
                 raise ValueError("체크리스트 4개·자동 검수 PASS·근거 확인 필요")
             if h!=a["validated_hash"] or h!=r.get("content_hash"):
                 raise ValueError("검수 이후 기사·근거 변경: 재검수 필요")
-        status="승인" if approve else "보류"
+        status="승인" if approve else ("반려" if reject else "보류")
         conn.execute(text("""UPDATE articles SET status=:status,reviewed_by=:name,
             reviewed_at=UTC_TIMESTAMP(),review_note=:note,
             published_at=CASE WHEN :approve THEN UTC_TIMESTAMP() ELSE NULL END
             WHERE id=:id"""),
             {"status":status,"name":reviewer,"note":note[:3000],"approve":approve,"id":id})
     return status
+
+
+def rejected_articles(engine, limit=100):
+    """반려된 기사 목록(최근 반려 순)."""
+    with engine.connect() as conn:
+        rows=conn.execute(text("""SELECT id,story_idea_id,title,reviewed_by,reviewed_at,review_note
+            FROM articles WHERE status='반려' ORDER BY reviewed_at DESC, id DESC LIMIT :limit"""),
+            {"limit":max(1,min(int(limit),200))}).mappings().all()
+    return [dict(r) for r in rows]
 
 def list_articles(engine,only_approved=False):
     with engine.connect() as conn:

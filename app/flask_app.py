@@ -391,8 +391,9 @@ def newsroom_update_draft(article_id):
         engine = engine_from_env()
         existing = load_draft(engine, article_id)
 
-        if existing["status"] != "검토대기":
-            return jsonify(error="검토대기 기사만 수정할 수 있습니다."), 409
+        # 보류된 기사는 초안으로 남아 다시 고칠 수 있다(저장하면 검토대기로 돌아가 재검수).
+        if existing["status"] not in ("검토대기", "보류"):
+            return jsonify(error="검토대기·보류 기사만 수정할 수 있습니다."), 409
 
         context = load_idea_context(engine, existing["story_idea_id"])
 
@@ -474,6 +475,24 @@ def newsroom_editor_checklist():
     return jsonify(checks=CHECKS)
 
 
+@app.get("/api/newsroom/rejected")
+def newsroom_rejected_articles():
+    """편집장이 반려한 기사 목록(워크스페이스 로그인 필요)."""
+    from newsroom.review import rejected_articles
+
+    try:
+        engine = engine_from_env()
+        items = rejected_articles(engine)
+        engine.dispose()
+    except Exception:
+        app.logger.exception("반려 기사 목록 조회 실패")
+        return jsonify(error="반려 기사 목록을 불러오지 못했습니다."), 500
+    for item in items:
+        if item.get("reviewed_at") is not None:
+            item["reviewed_at"] = item["reviewed_at"].isoformat()
+    return jsonify(articles=items, count=len(items))
+
+
 @app.post("/api/newsroom/drafts/<int:article_id>/decision")
 def newsroom_editor_decision(article_id):
     from flask import request
@@ -485,8 +504,8 @@ def newsroom_editor_decision(article_id):
     engine = None
     try:
         action = payload["action"]
-        if action not in ("approve", "hold"):
-            return jsonify(error="approve 또는 hold를 선택하세요."), 400
+        if action not in ("approve", "hold", "reject"):
+            return jsonify(error="approve, hold 또는 reject를 선택하세요."), 400
 
         checks = payload["checks"]
         if not isinstance(checks, list) or len(checks) != 4 or not all(
@@ -504,6 +523,7 @@ def newsroom_editor_decision(article_id):
             authorized=True,
             checks=checks,
             approve=(action == "approve"),
+            reject=(action == "reject"),
             note=payload.get("note", ""),
         )
 

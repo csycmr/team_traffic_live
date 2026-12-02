@@ -155,7 +155,7 @@ def save_draft(engine: Engine, context: dict, title: str, content: str,
                     validation_passed=FALSE, validation_result=NULL, validated_hash=NULL,
                     status='검토대기', reviewed_by=NULL, reviewed_at=NULL,
                     review_note=NULL, published_at=NULL, updated_at=:now
-                WHERE id=:id AND story_idea_id=:idea_id AND status='검토대기'
+                WHERE id=:id AND story_idea_id=:idea_id AND status IN ('검토대기','보류')
                   AND title=:old_title AND content=:old_content
             """), {"id": existing["id"], "idea_id": context["id"],
                     "title": title, "content": content, "now": now,
@@ -198,7 +198,7 @@ def load_draft(engine: Engine, article_id: int) -> dict:
         row = conn.execute(text("""
             SELECT id, story_idea_id, title, content, status,
                    validation_passed, updated_at, reporter_guidance,
-                   validation_result
+                   validation_result, reviewed_by, reviewed_at, review_note
             FROM articles
             WHERE id = :id
         """), {"id": article_id}).mappings().first()

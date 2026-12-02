@@ -363,7 +363,6 @@
     .wb-stage-head p { margin:3px 0 0; font-size:12px; line-height:1.55; color:var(--muted); }
     .wb-stage-head .wb-state { margin-left:auto; flex:0 0 auto; font-size:11px; padding:3px 7px; border-radius:5px; background:var(--card-2); color:var(--muted); }
     .wb-stage-head .wb-state:empty { display:none; }
-    .wb-stage.is-focus .wb-stage-head h2 { color:var(--mint); }
 
     /* 모든 단계를 동시에 표시(기존 스크립트의 탭 숨김을 무시) */
     #recApp[hidden], #draftApp[hidden], #validationApp[hidden], #editorApp[hidden], #publishedApp[hidden] { display:block!important; }
@@ -551,7 +550,7 @@
     /* 02 머리: [번호][기사 초안] … [초안 작성] / 제목 글자 선부터 [드롭다운][불러오기] */
     #stage1 .wb-stage-head { display:grid; grid-template-columns:auto minmax(0,1fr) auto; column-gap:10px; row-gap:8px; align-items:center; }
     #stage1 .wb-stage-head > div { grid-column:2; }
-    #stage1 .draft-select { grid-column:2; grid-row:2; width:100%; height:34px; padding:0 10px; border:1px solid var(--line-2); border-radius:7px; background:#fff; color:var(--text); font:500 13px var(--head-font); }
+    #stage1 .draft-select { grid-column:1 / span 2; grid-row:2; width:100%; height:34px; padding:0 10px; border:1px solid var(--line-2); border-radius:7px; background:#fff; color:var(--text); font:500 13px var(--head-font); }
     #stage1 .draft-open-btn { grid-column:3; grid-row:2; }
     /* 사진 버튼 옆 안내문: 버튼 높이 안에서 두 줄 */
     #stage1 .photo-toolbar { flex-wrap:nowrap; align-items:center; }
@@ -574,6 +573,24 @@
     .wb-btn.wb-btn-outline { background:#fff!important; color:var(--mint)!important; border-color:var(--mint)!important; }
     .wb-btn.wb-btn-outline:hover:not(:disabled) { background:var(--mint-soft)!important; filter:none; }
     #stage1 #draftContent + .photo-toolbar, #stage1 .draft-field + .photo-toolbar { margin-top:8px; }
+
+    /* 03: 번호·제목 한 줄, '검수 결과'만 */
+    #stage2 .wb-stage-head, #stage3 .wb-stage-head { align-items:center; }
+    .validation-heading, .ed-heading { margin:0 0 8px; }
+    #stage2 .validation-pane:not(:has(#validationResult:not([hidden]))) .validation-heading { display:none; }
+    #validationStatus:not(.is-error) { display:none; }
+    /* 04: 체크리스트부터, 버튼 3개 */
+    #stage3 .ed-pane:has(#editorDetail:not([hidden])) #edStatus { display:none; }
+    .ed-decide { justify-content:flex-start; gap:8px!important; }
+    /* 반려 기사 목록: 기본 모양 */
+    .rejected-box { margin-top:18px; padding-top:12px; border-top:1px solid var(--line); font-size:12px; color:var(--muted); }
+    .rejected-box label { display:block; margin-bottom:5px; font-size:12px; color:var(--muted); }
+    .rejected-box select { width:100%; padding:5px 6px; font:inherit; font-size:12.5px; }
+    .rejected-dialog { width:min(720px, calc(100vw - 32px)); max-height:80vh; padding:20px; border:1px solid #999; border-radius:4px; font-family:"Noto Sans KR", sans-serif; }
+    .rejected-dialog h3 { margin:0 0 6px; font-size:18px; }
+    .rejected-meta { margin:0 0 12px; font-size:12px; color:#666; }
+    .rejected-body { white-space:pre-wrap; font-size:14px; line-height:1.8; max-height:55vh; overflow:auto; border-top:1px solid #ddd; padding-top:10px; }
+    .rejected-dialog form { margin-top:12px; text-align:right; }
   </style>
 </head>
 
@@ -660,7 +677,7 @@
     </div>
     <div class="wb-col wb-col-b">
     <section class="wb-stage" id="stage1" data-stage="1" aria-labelledby="stage1Title">
-      <header class="wb-stage-head"><span class="wb-no">02</span><div><h2 id="stage1Title">기사 초안</h2></div>
+      <header class="wb-stage-head"><span class="wb-no">02</span><div><h2 id="stage1Title">기사 초안 작성</h2></div>
         <select id="draftSelect" class="draft-select" aria-label="기사거리 고르기(고르면 바로 열림)"><option value="">저장된 기사거리 불러오는 중…</option></select>
         <button id="draftGenerate" type="button" class="wb-btn draft-open-btn" disabled>초안 작성</button></header>
       <div id="draftApp" hidden>
@@ -704,7 +721,7 @@
       </div>
     </section>
     <section class="wb-stage" id="stage2" data-stage="2" aria-labelledby="stage2Title">
-      <header class="wb-stage-head"><span class="wb-no">03</span><div><h2 id="stage2Title">자동 사실 검수</h2><p>위에서 고른 기사의 통계·연도·출처·인과 표현을 검사합니다.</p></div><button id="validationRun" type="button" class="wb-btn" disabled>검수 실행</button></header>
+      <header class="wb-stage-head"><span class="wb-no">03</span><div><h2 id="stage2Title">자동 사실 검수</h2></div><button id="validationRun" type="button" class="wb-btn" disabled>검수 실행</button></header>
       <div id="validationApp" hidden>
         <div class="validation-grid">
           <section class="validation-pane" aria-label="검수할 기사 목록">
@@ -715,15 +732,15 @@
             <div id="validationList" class="validation-list"></div>
           </section>
           <section class="validation-pane" aria-label="자동 사실 검수 결과">
-            <h3>기사 원문 및 검수 결과</h3>
-            <p id="validationInfo">왼쪽에서 기사를 선택하세요.</p>
-            <h4 id="validationTitle" style="font-size:18px;margin:18px 0 12px"></h4>
-            <div id="validationBody" class="validation-body" hidden></div>
-            <div class="validation-actions">
-              <button id="validationEdit" type="button" class="validation-button secondary" disabled>기사 초안에서 수정</button>
-            </div>
+            <h3 class="validation-heading">검수 결과</h3>
+            <p id="validationInfo" class="is-gone"></p>
+            <h4 id="validationTitle" class="is-gone"></h4>
+            <div id="validationBody" class="validation-body is-gone" hidden></div>
             <p id="validationStatus" class="validation-status" role="status" aria-live="polite"></p>
             <div id="validationResult" class="validation-result" hidden></div>
+            <div class="validation-actions">
+              <button id="validationEdit" type="button" class="validation-button secondary" disabled>기사 초안 수정</button>
+            </div>
           </section>
         </div>
       </div>
@@ -738,19 +755,21 @@
             <p id="edListStatus" class="ed-status" role="status"></p><div id="edList" class="ed-list"></div>
           </section>
           <section class="ed-pane" aria-label="편집장 검토 및 결정">
-            <h3>편집장 검토</h3><p id="edStatus" class="ed-status" role="status">왼쪽에서 기사를 선택하세요.</p>
+            <p id="edStatus" class="ed-status" role="status">위에서 기사를 고르세요.</p>
             <div id="editorDetail" hidden>
-              <p id="edInfo" class="ed-status"></p><h3 id="edTitle"></h3><div id="edBody" class="ed-body"></div>
-              <div class="ed-result"><strong>자동 사실 검수 결과</strong><p id="edValidation" class="ed-status"></p><div id="edIssues"></div></div>
-              <h3 style="margin-top:22px">편집장 체크리스트</h3>
-              <p>승인 시 4개 항목을 모두 확인하세요. 보류는 자동 검수 PASS 이전에도 가능합니다.</p>
+              <div class="is-gone"><p id="edInfo"></p><h3 id="edTitle"></h3><div id="edBody"></div><p id="edValidation"></p><div id="edIssues"></div></div>
+              <h3 class="ed-heading">편집장 체크리스트</h3>
               <div id="edChecks" class="ed-checks"></div>
               <label class="ed-field">편집장 이름<input id="edReviewer" maxlength="100" placeholder="검토자 이름"></label>
               <input id="edPassword" type="hidden" value="">
               <label class="ed-field">검토 메모 (선택)<textarea id="edNote" maxlength="3000" placeholder="판단 사유·추가 취재 요청"></textarea></label>
               <div id="edPhotoWarning" class="photo-warning" hidden role="status"></div>
-              <div class="ed-actions"><button id="edApprove" type="button" disabled>최종 승인</button><button id="edHold" type="button" class="secondary" disabled>보류</button><button id="edToValidation" type="button" class="secondary">자동 검수로</button></div>
+              <div class="ed-actions ed-decide"><button id="edApprove" type="button" class="wb-btn" disabled>최종 승인</button><button id="edHold" type="button" class="wb-btn wb-btn-outline" disabled>보류</button><button id="edReject" type="button" class="wb-btn wb-btn-outline" disabled>반려</button><button id="edToValidation" type="button" class="is-gone">자동 검수로</button></div>
               <p id="edDecision" class="ed-status" role="status"></p>
+            </div>
+            <div class="rejected-box">
+              <label for="rejectedSelect">※ 반려 기사 목록</label>
+              <select id="rejectedSelect"><option value="">반려된 기사가 없습니다</option></select>
             </div>
           </section>
         </div>
@@ -812,6 +831,13 @@
         <a href="/">브리핑으로 돌아가기</a>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="rejectedDialog" class="rejected-dialog" aria-labelledby="rejectedTitle">
+    <h3 id="rejectedTitle"></h3>
+    <p id="rejectedMeta" class="rejected-meta"></p>
+    <div id="rejectedBody" class="rejected-body"></div>
+    <form method="dialog"><button type="submit">닫기</button></form>
   </dialog>
 
   <dialog id="photoPicker" class="photo-dialog" aria-labelledby="photoPickerTitle">
@@ -1168,13 +1194,13 @@
 document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
   detail: {
     articleId: draft?.id || null,
-    editable: draft?.status === "검토대기"
+    editable: ["검토대기", "보류"].includes(draft?.status)
   }
 }));
     $('draftGuidanceSaved').textContent = draft?.reporter_guidance || '기록된 지침 없음 (이전 초안 또는 지침 미입력)';
     $('draftTitle').value = draft?.title || '';
     $('draftContent').value = draft?.content || '';
-    editing(!!draft && draft.status === '검토대기');
+    editing(!!draft && ['검토대기', '보류'].includes(draft.status));
     if (draft) status(`기사 ID ${draft.id} · ${draft.status} · ${draft.status === '검토대기' ? '수정 가능' : '읽기 전용'}`);
     else status('아직 초안이 없습니다. AI 기사 초안 생성을 누르세요.');
   }
@@ -1256,7 +1282,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     } catch (err) {
       status(err.message, true);
       if (err.message.includes('이미 초안')) await reloadDraft();
-    } finally { busy = false; editing(currentDraft?.status === '검토대기'); }
+    } finally { busy = false; editing(['검토대기', '보류'].includes(currentDraft?.status)); }
   });
   $('draftSave').addEventListener('click', async () => {
     if (!currentDraft || busy) return;
@@ -1270,7 +1296,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       applyDraft(result.draft);
       status(`기사 ID ${currentDraft.id} · 수정 내용 MySQL 저장 성공 · 검수 결과는 초기화됨` + (result.photo_warning ? `\n${result.photo_warning}` : ''));
     } catch (err) {status(err.message, true);}
-    finally { busy = false; editing(currentDraft?.status === '검토대기'); }
+    finally { busy = false; editing(['검토대기', '보류'].includes(currentDraft?.status)); }
   });
   document.querySelectorAll('.workspace-nav button').forEach(button => button.addEventListener('click', () => {
     const show = button.dataset.step === '1';
@@ -1293,6 +1319,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
   function message(text, error=false) {
     $('validationStatus').textContent = text;
     $('validationStatus').style.color = error ? '#a32d37' : '#536774';
+    $('validationStatus').classList.toggle('is-error', !!error);  // 화면에는 오류만 남긴다
   }
   async function api(url, method='GET') {
     const response = await fetch(url, {method});
@@ -1450,6 +1477,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     const credentials=!!$('edReviewer').value.trim();  // 워크스페이스 로그인으로 권한 확인
     $('edApprove').disabled=busy || !pending || report()?.passed!==true || checks.length!==4 || !checks.every(c=>c.checked) || !credentials;
     $('edHold').disabled=busy || !pending || !credentials;
+    $('edReject').disabled=busy || !pending || !credentials;
   }
   async function choose(idea) {
     if(busy)return;
@@ -1509,8 +1537,8 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
   }
   async function decide(action) {
     if(!current||busy)return;
-    controls();const button=$(action==='approve'?'edApprove':'edHold');if(button.disabled)return;
-    if(!confirm(action==='approve'?'이 기사를 최종 승인할까요?':'이 기사를 보류할까요?'))return;
+    controls();const button=$({approve:'edApprove',hold:'edHold',reject:'edReject'}[action]);if(button.disabled)return;
+    if(!confirm({approve:'이 기사를 최종 승인할까요? 승인하면 기사 게시판에 게시됩니다.',hold:'이 기사를 보류할까요? 초안으로 남아 다시 수정할 수 있습니다.',reject:'이 기사를 반려할까요? 반려 기사 목록으로 옮겨집니다.'}[action]))return;
     busy=true;controls();$('edDecision').textContent='결정 저장 중…';
     try {
       const idea=current.idea, draftId=current.draft.id;
@@ -1520,12 +1548,14 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       });
       busy=false;
       await load();
-      $('edDecision').textContent=`MySQL 저장 성공 · 기사 #${draftId} · ${r.status}`;
+      $('edDecision').textContent={승인:`기사 #${draftId} 최종 승인 · 기사 게시판에 게시됐습니다.`,보류:`기사 #${draftId} 보류 · 기사 초안에서 수정한 뒤 다시 검수하세요.`,반려:`기사 #${draftId} 반려 · 반려 기사 목록으로 옮겼습니다.`}[r.status]||`기사 #${draftId} · ${r.status}`;
+      document.dispatchEvent(new CustomEvent('newsroom:decided',{detail:{id:draftId,status:r.status}}));
     }catch(error){$('edDecision').textContent=`처리 실패: ${error.message}`}
     finally{busy=false;controls()}
   }
   $('edApprove').addEventListener('click',()=>decide('approve'));
   $('edHold').addEventListener('click',()=>decide('hold'));
+  $('edReject').addEventListener('click',()=>decide('reject'));
   $('edReload').addEventListener('click',load);
   $('edReviewer').addEventListener('input',controls);
   $('edToValidation').addEventListener('click',()=>{
@@ -2081,6 +2111,35 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
   document.addEventListener('newsroom:draft-selected', () => setTimeout(updatePicker, 0));
   $('previewDate').textContent = new Date().toLocaleDateString('ko-KR', {year: 'numeric', month: 'long', day: 'numeric'});
 
+  /* 04 하단 반려 기사 목록: 고르면 팝업으로 원문 */
+  const rejectedSelect = $('rejectedSelect');
+  async function loadRejected() {
+    try {
+      const response = await nativeFetch('/api/newsroom/rejected', {credentials: 'same-origin'});
+      if (!response.ok) return;
+      const data = await response.json();
+      rejectedSelect.replaceChildren(new Option(data.articles.length ? `반려 기사 ${data.articles.length}건 — 골라서 원문 보기` : '반려된 기사가 없습니다', ''));
+      for (const a of data.articles) rejectedSelect.append(new Option(`#${a.id} ${a.title}`, a.id));
+      rejectedSelect.disabled = !data.articles.length;
+    } catch (_) {}
+  }
+  rejectedSelect.addEventListener('change', async () => {
+    const id = rejectedSelect.value;
+    if (!id) return;
+    rejectedSelect.value = '';
+    try {
+      const response = await nativeFetch(`/api/newsroom/drafts/${id}`, {credentials: 'same-origin'});
+      const a = await response.json();
+      if (!response.ok) throw new Error(a.error || '불러오지 못했습니다.');
+      $('rejectedTitle').textContent = `#${a.id} ${a.title}`;
+      const when = a.reviewed_at ? new Date(a.reviewed_at).toLocaleString('ko-KR') : '';
+      $('rejectedMeta').textContent = ['반려', a.reviewed_by && `편집장 ${a.reviewed_by}`, when, a.review_note && `메모: ${a.review_note}`].filter(Boolean).join(' · ');
+      $('rejectedBody').textContent = a.content || '';
+      $('rejectedDialog').showModal();
+    } catch (error) { alert(`반려 기사를 열지 못했습니다. ${error.message}`); }
+  });
+  document.addEventListener('newsroom:decided', () => { loadRejected(); refreshStatus(); });
+
   /* 헤더와 단계 머리에 현재 기사의 진행 상태 표시 */
   function setState(step, text, tone) {
     document.querySelectorAll(`.wb-state[data-state="${step}"]`).forEach(node => {
@@ -2114,8 +2173,8 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       let result = draft.validation_result;
       if (typeof result === 'string') { try { result = JSON.parse(result); } catch (_) { result = null; } }
       setState(2, result ? (result.passed ? '검수 PASS' : '보완 필요') : '미검수', result ? (result.passed ? 'ok' : 'warn') : '');
-      setState(3, draft.status === '승인' ? '승인' : draft.status === '보류' ? '보류' : '결정 대기',
-               draft.status === '승인' ? 'ok' : draft.status === '보류' ? 'warn' : '');
+      setState(3, draft.status === '승인' ? '승인' : draft.status === '보류' ? '보류' : draft.status === '반려' ? '반려' : '결정 대기',
+               draft.status === '승인' ? 'ok' : ['보류', '반려'].includes(draft.status) ? 'warn' : '');
       setState(4, draft.status === '승인' ? '공개됨' : '', draft.status === '승인' ? 'ok' : '');
     } catch (_) { /* 상태 표시는 보조 정보라 실패해도 넘어간다 */ }
   }
@@ -2155,6 +2214,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     ['4', '3', '2', '0', '1'].forEach(step => pick(`.workspace-nav button[data-step="${step}"]`)?.click());
     booting = false;
     focusStage('1', false);
+    loadRejected();
   }
   window.addEventListener('DOMContentLoaded', async () => {
     try {
