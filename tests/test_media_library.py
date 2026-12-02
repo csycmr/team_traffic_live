@@ -1,7 +1,7 @@
 import pytest
 
-for m in ("flask", "sqlalchemy"):
-    pytest.importorskip(m)
+for module in ("flask", "sqlalchemy"):
+    pytest.importorskip(module)
 from sqlalchemy import create_engine, text  # noqa: E402
 
 from app import flask_app, media_routes  # noqa: E402
@@ -29,57 +29,83 @@ class FakeS3:
 def env(monkeypatch):
     import hashlib
     salt = "ab" * 8
-    h = hashlib.pbkdf2_hmac("sha256", b"pw", bytes.fromhex(salt), 100000).hex()
-    monkeypatch.setenv("EDITOR_PASSWORD_HASH", f"pbkdf2_sha256:100000:{salt}:{h}")
+    digest = hashlib.pbkdf2_hmac("sha256", b"pw", bytes.fromhex(salt), 100000).hex()
+    monkeypatch.setenv("EDITOR_PASSWORD_HASH", f"pbkdf2_sha256:100000:{salt}:{digest}")
     monkeypatch.setenv("MEDIA_STORAGE_BUCKET", "b")
-    eng = create_engine("sqlite://", poolclass=__import__("sqlalchemy").pool.StaticPool,
-                        connect_args={"check_same_thread": False})
+    engine = create_engine(
+        "sqlite://",
+        poolclass=__import__("sqlalchemy").pool.StaticPool,
+        connect_args={"check_same_thread": False},
+    )
     from sqlalchemy import event
 
-    @event.listens_for(eng, "connect")
-    def _(dbapi, _r):  # SQLite용 UTC_TIMESTAMP 대체
-        dbapi.create_function("UTC_TIMESTAMP", 1, lambda p: "now")
+    @event.listens_for(engine, "connect")
+    def register_utc_timestamp(dbapi, _record):
+        dbapi.create_function("UTC_TIMESTAMP", 1, lambda _precision: "now")
 
-    with eng.begin() as c:
-        # 기존 3건 (보존 확인용)과 기사 테이블
-        c.execute(text("""CREATE TABLE media_assets (id INTEGER PRIMARY KEY AUTOINCREMENT, object_key TEXT,
-            original_filename TEXT, content_type TEXT, size_bytes INT, sha256 TEXT, caption TEXT, credit TEXT,
-            tags TEXT, taken_at TEXT, uploaded_by TEXT, created_at TEXT)"""))
-        for i in range(3):
-            c.execute(text("INSERT INTO media_assets (object_key, caption) VALUES (:k, :c)"),
-                      {"k": f"old/{i}", "c": f"기존{i}"})
-        c.execute(text("CREATE TABLE articles (id INTEGER PRIMARY KEY, title TEXT, status TEXT)"))
-        c.execute(text("INSERT INTO articles VALUES (1,'t','초안')"))
-        c.execute(text("""CREATE TABLE article_media (article_id INT, media_asset_id INT, note TEXT,
-            created_at TEXT, PRIMARY KEY (article_id, media_asset_id))"""))
-    eng.dispose = lambda: None
-    s3 = FakeS3()
-    monkeypatch.setattr(media_routes, "engine_from_env", lambda: eng)
-    monkeypatch.setattr(media_routes, "_storage", lambda: s3)
-    monkeypatch.setattr(media, "attach", _sqlite_attach(eng))
-    return eng, s3
+    with engine.begin() as connection:
+        connection.execute(text("""CREATE TABLE media_assets (
+            asset_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL, keywords TEXT, source_name TEXT, source_url TEXT,
+            rights_status TEXT NOT NULL DEFAULT '이용 허가 여부 미확인',
+            caption TEXT, related_article TEXT, photographer TEXT, image_path TEXT,
+            content_type TEXT, size_bytes INT, sha256 TEXT, taken_at TEXT,
+            uploaded_by TEXT, created_at TEXT DEFAULT 'now'
+        )"""))
+        for index in range(3):
+            connection.execute(
+                text("""INSERT INTO media_assets
+                    (title, image_path, rights_status)
+                    VALUES (:title, :path, :rights)"""),
+                {
+                    "title": f"기존 사진 {index}",
+                    "path": f"legacy/{index}",
+                    "rights": "이용 허가 여부 미확인",
+                },
+            )
+        connection.execute(text("CREATE TABLE articles (id INTEGER PRIMARY KEY, title TEXT, status TEXT)"))
+        connection.execute(text("INSERT INTO articles VALUES (1, '기사', '초안')"))
+        connection.execute(text("""CREATE TABLE article_media (
+            article_id INT, media_asset_id INT, note TEXT, created_at TEXT,
+            PRIMARY KEY (article_id, media_asset_id)
+        )"""))
+
+    engine.dispose = lambda: None
+    storage = FakeS3()
+    monkeypatch.setattr(media_routes, "engine_from_env", lambda: engine)
+    monkeypatch.setattr(media_routes, "_storage", lambda: storage)
+    monkeypatch.setattr(media, "attach", sqlite_attach(engine))
+    return engine, storage
 
 
-def _sqlite_attach(eng):
-    def attach(engine, article_id, asset_id, note=None):
-        with engine.begin() as c:
-            if not c.execute(text("SELECT 1 FROM articles WHERE id=:i"), {"i": article_id}).first():
+def sqlite_attach(engine):
+    def attach(_engine, article_id, asset_id, note=None):
+        with engine.begin() as connection:
+            article = connection.execute(
+                text("SELECT 1 FROM articles WHERE id=:id"), {"id": article_id}
+            ).first()
+            asset = connection.execute(
+                text("SELECT 1 FROM media_assets WHERE asset_id=:id"), {"id": asset_id}
+            ).first()
+            if not article:
                 raise LookupError("기사를 찾을 수 없습니다.")
-            if not c.execute(text("SELECT 1 FROM media_assets WHERE id=:i"), {"i": asset_id}).first():
+            if not asset:
                 raise LookupError("사진을 찾을 수 없습니다.")
-            c.execute(text("INSERT OR REPLACE INTO article_media VALUES (:a,:m,:n,'now')"),
-                      {"a": article_id, "m": asset_id, "n": note})
+            connection.execute(
+                text("""INSERT OR REPLACE INTO article_media
+                    VALUES (:article_id, :asset_id, :note, 'now')"""),
+                {"article_id": article_id, "asset_id": asset_id, "note": note},
+            )
     return attach
 
 
 @pytest.fixture
 def client(env):
-    c = flask_app.app.test_client()
-    return c
+    return flask_app.app.test_client()
 
 
-def login(c):
-    assert c.post("/api/media/login", json={"password": "pw"}).status_code == 200
+def login(client):
+    assert client.post("/api/media/login", json={"password": "pw"}).status_code == 200
 
 
 def test_requires_login(client):
@@ -89,34 +115,57 @@ def test_requires_login(client):
 
 
 def test_upload_search_preview_attach(client, env):
-    eng, s3 = env
+    engine, storage = env
     login(client)
-    r = client.post("/api/media", data={"file": (__import__("io").BytesIO(PNG), "a.png"),
-                                        "caption": "광화문 횡단보도", "tags": "보행"})
-    assert r.status_code == 201, r.get_json()
-    body = r.get_json()
-    assert "object_key" not in body and body["content_type"] == "image/png"
-    assert len(s3.objects) == 1
+    response = client.post(
+        "/api/media",
+        data={
+            "file": (__import__("io").BytesIO(PNG), "a.png"),
+            "title": "횡단보도 사진",
+            "caption": "광화문 횡단보도",
+            "keywords": "보행",
+            "rights_status": "이용 허가 여부 미확인",
+        },
+    )
+    assert response.status_code == 201, response.get_json()
+    asset = response.get_json()
+    assert "image_path" not in asset
+    assert asset["content_type"] == "image/png"
+    assert len(storage.objects) == 1
+
     found = client.get("/api/media?q=횡단").get_json()
-    assert [i["id"] for i in found["items"]] == [body["id"]]
-    pv = client.get(f"/api/media/{body['id']}/content")
-    assert pv.data == PNG and pv.headers["Cache-Control"] == "private, no-store"
-    assert client.put(f"/api/media/articles/1/{body['id']}", json={}).status_code == 201
+    assert [item["id"] for item in found["items"]] == [asset["id"]]
+
+    preview = client.get(f"/api/media/{asset['id']}/content")
+    assert preview.data == PNG
+    assert preview.headers["Cache-Control"] == "private, no-store"
+    assert client.put(f"/api/media/articles/1/{asset['id']}", json={}).status_code == 201
     assert client.put("/api/media/articles/9/1", json={}).status_code == 404
 
 
 def test_rejects_non_image_and_preserves_existing(client, env):
-    eng, s3 = env
+    engine, storage = env
     login(client)
-    r = client.post("/api/media", data={"file": (__import__("io").BytesIO(b"<html>"), "x.png")})
-    assert r.status_code == 400 and not s3.objects
-    with eng.connect() as c:
-        assert c.execute(text("SELECT COUNT(*) FROM media_assets")).scalar() == 3
+    response = client.post(
+        "/api/media",
+        data={
+            "file": (__import__("io").BytesIO(b"<html>"), "x.png"),
+            "title": "허용되지 않는 파일",
+        },
+    )
+    assert response.status_code == 400
+    assert not storage.objects
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT COUNT(*) FROM media_assets")).scalar() == 3
+        assert connection.execute(
+            text("SELECT COUNT(*) FROM media_assets WHERE image_path LIKE 'legacy/%'")
+        ).scalar() == 3
     assert len(client.get("/api/media").get_json()["items"]) == 3
 
 
 def test_token_expiry(monkeypatch):
     monkeypatch.setenv("EDITOR_PASSWORD_HASH", "x")
-    t = media.issue_token(now=1000)
-    assert media.token_valid(t, now=1001) and not media.token_valid(t, now=1000 + media.TOKEN_TTL + 1)
-    assert not media.token_valid(t + "0", now=1001)
+    token = media.issue_token(now=1000)
+    assert media.token_valid(token, now=1001)
+    assert not media.token_valid(token, now=1000 + media.TOKEN_TTL + 1)
+    assert not media.token_valid(token + "0", now=1001)
