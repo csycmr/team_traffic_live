@@ -19,3 +19,21 @@ def test_strip_markers_removes_lines_and_inline_marks():
 def test_strip_keeps_numbers_for_fact_check():
     body = "고령 보행자 사고는 120건이다.\n\n[[사진:5]]\n\n1만 명당 3.2건"
     assert strip_markers(body) == "고령 보행자 사고는 120건이다.\n\n1만 명당 3.2건"
+
+
+def test_board_excerpt_skips_photo_markers():
+    import importlib.util, sys, types
+    # excerpt는 순수 함수다. SQLAlchemy가 없는 환경에서만 빈 가짜 모듈을 넣어 불러온다.
+    if importlib.util.find_spec("sqlalchemy") is None:
+        fake = types.ModuleType("sqlalchemy"); fake.text = lambda value: value
+        engine = types.ModuleType("sqlalchemy.engine"); engine.Engine = object
+        sys.modules.setdefault("sqlalchemy", fake); sys.modules.setdefault("sqlalchemy.engine", engine)
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location(
+        "publication_for_test", Path(__file__).resolve().parents[1] / "newsroom" / "publication.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    body = "[[사진:3]]\n\n서울 동대문구의   고령 보행자 사고는\n120건이다.\n\n둘째 문단"
+    assert module.excerpt(body) == "서울 동대문구의 고령 보행자 사고는 120건이다."
+    assert module.excerpt("가" * 200, limit=10) == "가" * 10 + "…"
+    assert module.excerpt(None) == ""

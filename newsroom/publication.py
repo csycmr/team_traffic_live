@@ -20,13 +20,27 @@ PUBLIC_FILTER = """a.status = '승인'
 def approved_articles(engine: Engine, limit: int = 50) -> list[dict]:
     with engine.connect() as conn:
         rows = conn.execute(text(f"""
-            SELECT a.id, a.title, a.published_at, a.reviewed_by
+            SELECT a.id, a.title, a.published_at, a.reviewed_by,
+                   LEFT(a.content, 600) AS lead
             FROM articles a
             WHERE {PUBLIC_FILTER}
             ORDER BY a.published_at DESC, a.id DESC
             LIMIT :limit
         """), {"limit": max(1, min(int(limit), 100))}).mappings().all()
-    return [dict(row) for row in rows]
+    articles = []
+    for row in rows:
+        item = dict(row)
+        item["excerpt"] = excerpt(item.pop("lead"))
+        articles.append(item)
+    return articles
+
+
+def excerpt(content: str | None, limit: int = 110) -> str:
+    """목록용 첫머리: 사진 표시를 빼고 첫 문단에서 limit자까지."""
+    text = strip_markers(content or "")
+    first = next((part.strip() for part in text.split("\n\n") if part.strip()), "")
+    first = " ".join(first.split())
+    return first if len(first) <= limit else first[:limit].rstrip() + "…"
 
 
 def approved_article(engine: Engine, article_id: int) -> dict | None:

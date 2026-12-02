@@ -308,6 +308,14 @@ def dashboard_asset(filename):
 def newsroom_page():
     return send_from_directory(ROOT, "newsroom.html")
 
+
+@app.get("/newsroom/board")
+def newsroom_board_page():
+    """승인·공개된 기사만 모아 보는 게시판(연재기획·심층취재)."""
+    response = send_from_directory(ROOT, "newsroom-board.html")
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
 @app.get("/api/cctv")
 def cctv():
     return jsonify(cctv_service.seoul_cctv(load_settings().its_cctv_api_key))
