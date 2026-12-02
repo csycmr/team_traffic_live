@@ -260,9 +260,14 @@
       const appendText = text => {
         text = text.trim();
         if (!text) return;
-        if (/^##\s+/.test(text) && !text.includes('\n')) {
-          body.append(el('h3', '', text.replace(/^##\s+/, '')));
-        } else body.append(el('p', '', text));
+        // '## 소제목' 줄은 h3로, 나머지 줄은 문단으로(소제목 바로 아래 줄에 본문이 붙어 있어도 처리).
+        let buf = [];
+        const flushP = () => { const t = buf.join('\n').trim(); if (t) body.append(el('p', '', t)); buf = []; };
+        for (const line of text.split('\n')) {
+          if (/^\s*##\s+/.test(line)) { flushP(); body.append(el('h3', '', line.replace(/^\s*##\s+/, '').trim())); }
+          else buf.push(line);
+        }
+        flushP();
       };
       const appendPart = text => {
         let last = 0;

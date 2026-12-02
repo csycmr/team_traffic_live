@@ -39,7 +39,8 @@ def approved_articles(engine: Engine, limit: int = 50) -> list[dict]:
 
 def excerpt(content: str | None, limit: int = 110) -> str:
     """목록용 첫머리: 사진 표시를 빼고 첫 문단에서 limit자까지."""
-    text = strip_markers(content or "")
+    # '## 소제목' 줄은 첫머리에서 뺀다.
+    text = "\n".join(l for l in strip_markers(content or "").split("\n") if not l.lstrip().startswith("## "))
     first = next((part.strip() for part in text.split("\n\n") if part.strip()), "")
     first = " ".join(first.split())
     return first if len(first) <= limit else first[:limit].rstrip() + "…"
