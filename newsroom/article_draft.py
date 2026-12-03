@@ -14,6 +14,7 @@ from sqlalchemy.engine import Engine
 from newsroom.persistence import checked_facts
 from newsroom.chart_catalog import suggest_chart_assets
 from newsroom.media import suggest_publishable_assets
+from newsroom.editorial_frame import DRAFTING_FRAME_RULES, EDITORIAL_FRAME
 
 
 class ArticleDraft(BaseModel):
@@ -134,13 +135,14 @@ def generate_draft(context: dict, reporter_guidance: str = "") -> ArticleDraft:
         "suggested_chart_ids": reporting_gaps.get("suggested_chart_ids", []),
         "available_charts": context.get("suggested_charts", []),
         "available_photos": context.get("suggested_photos", []),
+        "editorial_frame": EDITORIAL_FRAME,
         "reporter_requested_emphasis_unverified": reporter_guidance,
         "verified_reference_excerpts": verified,
     }
     client = OpenAI(api_key=api_key, timeout=40, max_retries=0)
     response = client.responses.parse(
         model=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
-        instructions=DRAFTING_RULES,
+        instructions=DRAFTING_RULES + DRAFTING_FRAME_RULES,
         input=json.dumps(payload, ensure_ascii=False, default=str),
         text_format=ArticleDraft,
     )
