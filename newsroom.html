@@ -1251,12 +1251,17 @@
       }
 
       if (item.url) {
-        const link = document.createElement("a");
-        link.href = item.url;
-        link.textContent = "원문 확인";
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        card.appendChild(link);
+        try {
+          const url = new URL(item.url);
+          if (["https:", "http:"].includes(url.protocol)) {
+            const link = document.createElement("a");
+            link.href = url.href;
+            link.textContent = "원문 확인";
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            card.appendChild(link);
+          }
+        } catch { /* 원문 URL이 잘못돼도 근거 설명은 표시한다. */ }
       }
 
       list.appendChild(card);

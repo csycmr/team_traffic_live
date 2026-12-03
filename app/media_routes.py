@@ -6,6 +6,7 @@ from flask import Blueprint, Response, jsonify, make_response, request, send_fro
 
 from newsroom import media
 from newsroom.persistence import ROOT_DIR, engine_from_env
+from app.request_limits import password_attempt_limit
 
 bp = Blueprint("media", __name__)
 
@@ -48,9 +49,11 @@ def page():
 
 
 @bp.post("/api/media/login")
+@password_attempt_limit
 def login():
     body = request.get_json(silent=True) or {}
-    if not media.editor_password_valid_safe(str(body.get("password", ""))):
+    password = body.get("password") if isinstance(body, dict) else None
+    if not isinstance(password, str) or len(password) > 1024 or not media.editor_password_valid_safe(password):
         return jsonify(error="비밀번호가 올바르지 않거나 설정되지 않았습니다."), 401
     response = make_response(jsonify(ok=True))
     response.set_cookie(

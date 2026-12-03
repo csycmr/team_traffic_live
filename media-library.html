@@ -128,6 +128,10 @@ $("#loginForm").onsubmit=async event=>{
 $("#logout").onclick=async()=>{
   await api("/api/media/logout",{method:"POST"});current=null;show(false);
 };
+function safeSourceUrl(value){
+  try { const url=new URL(value); return ["https:","http:"].includes(url.protocol)?url.href:""; }
+  catch { return ""; }
+}
 function rightsBadge(status){
   return '<span class="rights">'+esc(status||"이용 허가 여부 미확인")+"</span>";
 }
@@ -154,7 +158,7 @@ function pick(asset){
     '<div><b>'+esc(asset.title)+'</b> '+rightsBadge(asset.rights_status)+'</div>'+
     '<div>캡션: '+esc(asset.caption)+'</div>'+
     '<div>키워드: '+esc(asset.keywords)+'</div>'+
-    '<div>출처: '+esc(asset.source_name)+' '+(asset.source_url?'<a target="_blank" rel="noopener" href="'+esc(asset.source_url)+'">원문</a>':'')+'</div>'+
+    '<div>출처: '+esc(asset.source_name)+' '+(safeSourceUrl(asset.source_url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(safeSourceUrl(asset.source_url))+'">원문</a>':'')+'</div>'+
     '<div>촬영자: '+esc(asset.photographer)+'</div>'+
     '<div>관련 기사: '+esc(asset.related_article)+'</div>'+
     '<div>등록자: '+esc(asset.uploaded_by)+' · 등록일: '+esc(asset.created_at)+'</div>'+

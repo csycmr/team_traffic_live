@@ -9,12 +9,21 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 
 from app.config import load_settings
 from app.errors import ServiceError
+from app.request_limits import enforce_rate_limit, password_attempt_limit
 from app.services import accident_service, cctv_service, citydata_service
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 사진 업로드 상한(15MB + 폼 여유)
+
+# 전송 경로가 확인된 배포에서만 설정한다. 기본값은 위조 가능한 전달 헤더를 신뢰하지 않는다.
+proxy_hops = int(os.getenv("TRUSTED_PROXY_HOPS") or 0)
+if proxy_hops < 0:
+    raise ValueError("TRUSTED_PROXY_HOPS는 0 이상이어야 합니다.")
+if proxy_hops:
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxy_hops, x_proto=proxy_hops)
 
 from app.media_routes import bp as media_bp  # noqa: E402
 
@@ -32,13 +41,17 @@ def require_workspace_login():
     from newsroom import media as _media
 
     path = request.path
-    if not path.startswith("/api/newsroom/"):
+    if not (path.startswith("/api/newsroom/") or path == "/api/rag/ask"):
         return None
     if request.method == "GET" and _PUBLIC_NEWSROOM.match(path):
         return None
     if request.method == "POST" and _BOARD_DELETE.match(path):
         return None
     if _media.token_valid(request.cookies.get(_media.COOKIE)):
+        if request.method == "POST" and request.endpoint in {
+            "api_rag_ask", "newsroom_recommend", "newsroom_create_draft", "newsroom_validate_draft",
+        }:
+            return enforce_rate_limit("paid")
         return None
     return jsonify(error="워크스페이스 로그인이 필요합니다."), 401
 
@@ -547,17 +560,15 @@ def newsroom_published_photo(article_id, asset_id):
 
 
 @app.post("/api/newsroom/articles/<int:article_id>/delete")
+@password_attempt_limit
 def newsroom_delete_published(article_id):
     """기사 게시판에서 기사 삭제(비밀번호 필수). DB 행은 남기고 게시만 내린다."""
-    import time
-
     from newsroom.publication import unpublish_article
     from newsroom.review import editor_password_valid
 
     payload = request.get_json(silent=True) or {}
     password = payload.get("password") if isinstance(payload, dict) else None
-    if not isinstance(password, str) or not editor_password_valid(password):
-        time.sleep(1)  # 비밀번호 대입을 늦춘다
+    if not isinstance(password, str) or len(password) > 1024 or not editor_password_valid(password):
         return jsonify(error="비밀번호가 맞지 않습니다."), 403
     try:
         engine = engine_from_env()

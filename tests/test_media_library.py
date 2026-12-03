@@ -26,7 +26,8 @@ class FakeS3:
 
 
 @pytest.fixture
-def env(monkeypatch):
+def env(monkeypatch, tmp_path):
+    monkeypatch.setenv("API_RATE_LIMIT_DB", str(tmp_path / "limits.sqlite3"))
     import hashlib
     salt = "ab" * 8
     digest = hashlib.pbkdf2_hmac("sha256", b"pw", bytes.fromhex(salt), 100000).hex()
@@ -169,3 +170,20 @@ def test_token_expiry(monkeypatch):
     assert media.token_valid(token, now=1001)
     assert not media.token_valid(token, now=1000 + media.TOKEN_TTL + 1)
     assert not media.token_valid(token + "0", now=1001)
+
+
+def test_search_input_remains_a_bound_value(client, env):
+    login(client)
+    response = client.get("/api/media", query_string={"q": "' OR 1=1 --"})
+    assert response.status_code == 200
+    assert response.get_json()["items"] == []
+    engine, _ = env
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT COUNT(*) FROM media_assets")).scalar() == 3
+
+
+def test_update_only_uses_allowed_column_names(client, env):
+    login(client)
+    response = client.patch("/api/media/1", json={"title=NULL; DROP TABLE media_assets; --": "x"})
+    assert response.status_code == 200
+    assert response.get_json()["title"] == "기존 사진 0"
