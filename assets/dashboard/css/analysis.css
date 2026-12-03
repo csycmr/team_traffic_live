@@ -1,0 +1,253 @@
+/* 분석 자료 모음(ax-*) 화면. 구성 확정 전, 수집·분석 자료를 빠짐없이 늘어놓는 영역. */
+.ax-content { display: grid; gap: clamp(10px, 1.6svh, 16px) }
+.ax-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: clamp(10px, 1.6svh, 16px); align-items: start }
+.ax-grid > .audit-diagnosis, .ax-content > .audit-diagnosis { min-width: 0 }
+.ax-wide { grid-column: 1 / -1 }
+.ax-lead { margin: 4px 0 12px; color: var(--muted); font-size: 13px; line-height: 1.55 }
+.ax-note { margin-top: 10px; color: var(--muted); font-size: 11.5px; line-height: 1.55 }
+.ax-note a { color: var(--mint) }
+.ax-status { color: var(--muted); font-size: 13px }
+.ax-status.is-error { color: #ff9a8f }
+
+/* 막대 */
+.ax-bars { display: grid; gap: 6px; margin: 8px 0 0; font-variant-numeric: tabular-nums }
+.ax-bar-row { display: grid; grid-template-columns: minmax(64px, 30%) minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12.5px }
+.ax-bar-row > .ax-label { overflow: hidden; color: #d9e3ee; text-overflow: ellipsis; white-space: nowrap }
+.ax-bar-row > .ax-label small { color: var(--muted) }
+.ax-bar-row > .ax-value { min-width: 52px; text-align: right; color: #f0f5fb; font-weight: 600 }
+.ax-track { position: relative; height: 12px; border-radius: 3px; background: #162334; overflow: hidden }
+.ax-fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: #6b7d92 }
+.ax-fill + .ax-fill { border-radius: 0 3px 3px 0 }
+.ax-track.is-pair { height: 16px; background: none; display: grid; gap: 2px }
+.ax-track.is-pair > span { position: relative; height: 7px; border-radius: 2px; background: #162334; overflow: hidden }
+.ax-track.is-pair .ax-fill { border-radius: 2px }
+[data-tone="old"] { background: var(--mint) !important }
+[data-tone="young"] { background: #f2b46d !important }
+[data-tone="death"] { background: #ff8a7a !important }
+[data-tone="muted"] { background: #6b7d92 !important }
+[data-tone="zone"] { background: #8fb8ff !important }
+[data-tone="out"] { background: #3f5770 !important }
+.ax-bar-row.is-focus > .ax-label { color: var(--mint); font-weight: 700 }
+
+/* 범례 */
+.ax-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0 0; color: var(--muted); font-size: 12px }
+.ax-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; background: var(--swatch, #6b7d92) }
+
+/* 숫자 타일 */
+.ax-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 8px }
+.ax-tile { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #0f1a28 }
+.ax-tile dt { color: var(--muted); font-size: 12px; line-height: 1.4 }
+.ax-tile dd { margin: 4px 0 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums }
+.ax-tile dd small { margin-left: 4px; color: var(--muted); font-size: 12px; font-weight: 500 }
+
+/* 선그래프 */
+.ax-line { display: block; width: 100%; height: auto; margin-top: 6px; overflow: visible }
+.ax-line .ax-grid-line { stroke: #22324a; stroke-width: 1 }
+.ax-line text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums }
+.ax-line .ax-point-label { fill: #f0f5fb; font-size: 11px; font-weight: 600 }
+.ax-line path { fill: none; stroke-width: 2.5 }
+
+/* 덤벨 */
+.ax-dumbbell { display: grid; gap: 5px; margin-top: 10px; font-variant-numeric: tabular-nums }
+.ax-db-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 92px; gap: 8px; align-items: center; font-size: 12.5px }
+.ax-db-row > .ax-value { text-align: right; color: var(--muted); font-size: 11.5px }
+.ax-db-track { position: relative; height: 14px; border-bottom: 1px solid #22324a }
+.ax-db-line { position: absolute; top: 6px; height: 2px; background: #51647b }
+.ax-db-dot { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50% }
+.ax-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; font-size: 13px }
+.ax-controls select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #0f1a28; color: #f0f5fb; font: inherit }
+
+/* 표 */
+.ax-table-wrap { max-height: 480px; margin-top: 8px; overflow: auto; border: 1px solid var(--line); border-radius: 8px }
+.ax-table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.4; font-variant-numeric: tabular-nums }
+.ax-table :is(th, td) { padding: 6px 8px; border-bottom: 1px solid #22324a; text-align: left; vertical-align: top }
+.ax-table thead th { position: sticky; top: 0; z-index: 1; background: #13202f; color: var(--muted); font-weight: 600; white-space: nowrap }
+.ax-table td.num, .ax-table th.num { text-align: right; white-space: nowrap }
+.ax-table .ax-dots { letter-spacing: 2px; white-space: nowrap }
+.ax-table .ax-dots b { color: var(--mint) }
+.ax-table .ax-dots i { color: #3f5770; font-style: normal }
+.ax-table tr.is-focus td { background: rgba(112, 237, 200, .06) }
+
+
+/* 물높이 큐브 */
+.ax-cubes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2vw, 32px); margin-top: 4px; padding: 0 8px }
+.ax-cube { margin: 0; display: grid; justify-items: center; gap: 4px; min-width: 0 }
+.ax-cube svg { display: block; width: 100%; max-width: 170px; height: auto; overflow: visible }
+.ax-cube-glass :is(rect, polygon) { fill: rgba(190, 220, 255, .045); stroke: rgba(210, 230, 255, .55); stroke-width: .9; stroke-linejoin: round }
+.ax-cube-back polyline { fill: none; stroke: rgba(210, 230, 255, .22); stroke-width: .7; stroke-dasharray: 2 2 }
+.ax-cube-surface { fill: none; stroke: rgba(255, 255, 255, .75); stroke-width: 1.1 }
+.ax-cube figcaption { display: grid; justify-items: center; gap: 1px; font-variant-numeric: tabular-nums }
+.ax-cube figcaption strong { font-size: 20px; line-height: 1.1 }
+.ax-cube figcaption span { color: #d9e3ee; font-size: 12.5px }
+@media (prefers-reduced-motion: reduce) { .ax-cube animate { display: none } }
+
+/* 숫자판 2×2 */
+.ax-tiles.is-quad { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.ax-tiles.is-quad .ax-tile { display: flex; flex-direction: column; justify-content: center; padding: 14px 18px }
+.ax-tiles.is-quad .ax-tile dt { font-size: 14px }
+.ax-tiles.is-quad .ax-tile dd { font-size: 40px; line-height: 1.1 }
+.ax-tiles.is-quad .ax-tile dd small { font-size: 16px }
+
+/* 사람 픽토그램 */
+.ax-picto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: clamp(14px, 2vw, 32px); align-items: stretch }
+.ax-picto > section { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: #0f1a28 }
+.ax-picto h4.audit-heading { margin: 0 0 6px; font-size: 15px }
+.ax-people { display: inline-flex; align-items: flex-end; gap: 3px; line-height: 0 }
+.ax-person { display: block; height: 30px; width: auto }
+.ax-people.is-big .ax-person { height: 110px }
+.ax-picto-pair { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: clamp(20px, 4vw, 64px) }
+.ax-picto-pair figure { display: grid; justify-items: center; gap: 6px; margin: 0 }
+.ax-picto-pair figcaption { color: var(--muted); font-size: 13px }
+.ax-picto b { font-size: 20px; font-variant-numeric: tabular-nums; color: #f0f5fb }
+.ax-picto b.is-old { color: var(--mint) }
+.ax-picto b.is-death { color: #ff8a7a }
+.ax-picto-cap { margin: 0; color: #d9e3ee; font-size: 14px; line-height: 1.5 }
+.ax-picto-rows { display: grid; flex: 1 1 auto; grid-auto-rows: 1fr; gap: 6px; align-content: stretch }
+.ax-picto-row { display: grid; grid-template-columns: 44px auto 14px minmax(0, 1fr) 64px; align-items: center; gap: 8px; border-bottom: 1px solid #1c2a3d }
+.ax-picto-row:last-child { border-bottom: 0 }
+.ax-picto-year { color: #d9e3ee; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums }
+.ax-picto-vs { color: var(--muted); text-align: center }
+.ax-picto-row b { text-align: right }
+
+/* 점 밀도 산점도 */
+.ax-dot-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px }
+.ax-dot-head .ax-legend { margin: 0 }
+.ax-select select { padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: #0f1a28; color: #f0f5fb; font: inherit; font-size: 13px }
+.ax-dot-box { display: flex; justify-content: center; margin-top: 6px }
+.ax-dotfield { display: block; width: 100%; max-width: 420px; aspect-ratio: 1; height: auto }
+.ax-dotfield-bg { fill: #0f1a28; stroke: #22324a; stroke-width: .3 }
+.ax-dot-top circle { stroke: #0b1420; stroke-width: .25 }
+
+/* 표: 균등 열, 큰 글자 */
+.ax-table.is-even { table-layout: fixed }
+.ax-table.is-large { font-size: 17px }
+.ax-table.is-large :is(th, td) { padding: 10px 12px }
+.ax-table.is-large thead th { font-size: 14px }
+
+/* ── 한 화면 맞춤 ─────────────────────────────────────────────
+   넓은 가로 화면에서는 '자료' 화면 하나가 정확히 한 화면(100svh)을 차지하고,
+   카드가 남은 높이를 나눠 쓴다. 넘치는 긴 목록·표는 카드 안에서만 스크롤한다.
+   좁거나 세로 화면에서는 위의 기본 흐름(세로로 길게)을 그대로 쓴다. */
+@media (min-width: 1041px) and (min-height: 600px) and (orientation: landscape) {
+  .ax-screen { height: 100svh; min-height: 0; overflow: hidden; grid-template-rows: auto minmax(0, 1fr) }
+  .ax-screen > .ax-content { display: flex; flex-direction: column; gap: clamp(8px, 1.3svh, 14px); height: 100%; min-height: 0; padding-top: clamp(4px, 1svh, 10px) }
+  .ax-screen .ax-content > .ax-grid { flex: 1 1 0; min-height: 0; align-items: stretch; gap: clamp(8px, 1.3svh, 14px) }
+  .ax-screen .ax-content > .audit-diagnosis { flex: 1 1 0; min-height: 0 }
+  .ax-screen .ax-content > .ax-note { flex: none; margin: 0 }
+  .ax-screen .audit-diagnosis { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: clamp(10px, 1.6svh, 18px) clamp(12px, 1.3vw, 20px) }
+  .ax-screen .audit-diagnosis > .audit-heading { flex: none; margin-bottom: clamp(2px, .6svh, 6px) }
+  .ax-screen .audit-diagnosis > div[id] { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: auto }
+  .ax-screen .ax-lead { margin: 2px 0 clamp(4px, .9svh, 10px) }
+  .ax-screen .ax-note { margin-top: clamp(4px, .8svh, 8px) }
+
+  /* 많은 항목(25개 구 등)은 남은 높이에 맞춰 줄 간격을 줄인다 */
+  .ax-screen :is(.ax-bars, .ax-dumbbell).is-dense { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(11px, 1fr); align-content: stretch; gap: 1px 0; margin-top: 4px }
+  .ax-screen .ax-bars.is-dense .ax-bar-row, .ax-screen .ax-db-row { font-size: clamp(10px, 1.3svh, 12.5px) }
+  .ax-screen .ax-bars.is-dense .ax-track { height: clamp(6px, 1.05svh, 12px) }
+  .ax-screen .ax-db-track { height: clamp(10px, 1.4svh, 14px) }
+  .ax-screen .ax-db-dot { top: 50%; width: clamp(7px, 1svh, 10px); height: clamp(7px, 1svh, 10px); margin: calc(clamp(7px, 1svh, 10px) / -2) 0 0 calc(clamp(7px, 1svh, 10px) / -2) }
+  .ax-screen .ax-db-line { top: calc(50% - 1px) }
+
+  /* 선그래프는 남은 높이 안에서 비율을 지키며 줄어든다 */
+  .ax-screen .ax-line { flex: 1 1 0; min-height: 0; width: 100%; height: 100% }
+  .ax-screen .ax-tiles { gap: clamp(5px, .9svh, 8px) }
+  .ax-screen .ax-tile { padding: clamp(6px, 1.1svh, 10px) 12px }
+  .ax-screen .ax-tile dd { font-size: clamp(17px, 2.6svh, 22px) }
+
+  /* 표는 카드 높이만큼 차지하고 안에서 스크롤 */
+  .ax-screen .ax-table-wrap { flex: 1 1 0; min-height: 0; max-height: none; margin-top: 4px }
+  .ax-screen .ax-table { font-size: clamp(11px, 1.35svh, 12.5px) }
+  .ax-screen .ax-table :is(th, td) { padding: clamp(3px, .55svh, 6px) 8px }
+
+  /* 화면별 카드 배치 */
+  #ax-age-mortality .ax-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: clamp(200px, 30svh, 360px) minmax(0, 1fr) }
+  #ax-age-mortality #ax-age-share { overflow: hidden }
+  #ax-age-mortality .ax-cubes { flex: 1 1 0; min-height: 0 }
+  #ax-age-mortality .ax-cube { grid-template-rows: minmax(0, 1fr) auto; min-height: 0 }
+  #ax-age-mortality .ax-cube svg { width: 100%; height: 100%; max-width: 100%; min-height: 0 }
+  #ax-age-mortality .ax-cube figcaption strong { font-size: clamp(14px, 2.1svh, 20px) }
+  #ax-age-mortality .ax-cube figcaption span { font-size: clamp(11px, 1.5svh, 12.5px) }
+  #ax-age-mortality .ax-pie-key { margin-top: clamp(2px, .5svh, 6px); font-size: clamp(10.5px, 1.4svh, 12px) }
+  #ax-age-mortality #ax-age-totals { overflow: hidden }
+  #ax-age-mortality .ax-tiles.is-quad { flex: 1 1 0; min-height: 0; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(5px, 1svh, 12px) }
+  #ax-age-mortality .ax-tiles.is-quad .ax-tile { padding: clamp(4px, 1svh, 12px) 18px }
+  #ax-age-mortality .ax-tiles.is-quad .ax-tile dt { font-size: clamp(11.5px, 1.5svh, 15px) }
+  #ax-age-mortality .ax-tiles.is-quad .ax-tile dd { font-size: clamp(22px, 4svh, 44px); margin-top: 2px }
+  #ax-age-mortality #ax-age-ratio { overflow: hidden }
+  #ax-age-mortality .ax-picto { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; row-gap: clamp(4px, .9svh, 10px) }
+  #ax-age-mortality .ax-picto > section { padding: clamp(6px, 1svh, 12px) 14px }
+  #ax-age-mortality .ax-picto h4.audit-heading { font-size: clamp(12px, 1.7svh, 15px); margin-bottom: clamp(2px, .5svh, 6px) }
+  #ax-age-mortality .ax-people.is-big .ax-person { height: clamp(56px, calc(40svh - 140px), 260px) }
+  #ax-age-mortality .ax-picto-rows { min-height: 0; gap: clamp(2px, .5svh, 6px) }
+  #ax-age-mortality .ax-person { height: clamp(18px, calc(9.5svh - 28px), 76px) }
+  #ax-age-mortality .ax-picto b { font-size: clamp(14px, 2.4svh, 22px) }
+  #ax-age-mortality .ax-picto-cap { font-size: clamp(12px, 1.7svh, 15px) }
+  #ax-age-mortality .ax-picto-pair figcaption { font-size: clamp(11px, 1.6svh, 13px) }
+  #ax-age-mortality .ax-picto-pair figure { gap: clamp(2px, .5svh, 6px) }
+  #ax-population-zones .ax-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr) }
+  #ax-population-zones .ax-dot-box { flex: 1 1 0; min-height: 0 }
+  #ax-population-zones .ax-dotfield { width: auto; height: 100%; max-width: 100% }
+  #ax-population-zones #ax-zone-per-capita { overflow: hidden }
+  #ax-population-zones .ax-table.is-large { height: 100%; font-size: clamp(12px, 2.1svh, 19px) }
+  #ax-population-zones .ax-table.is-large :is(th, td) { padding: clamp(1px, .7svh, 10px) 12px; vertical-align: middle }
+  #ax-population-zones .ax-table.is-large thead th { font-size: clamp(11px, 1.6svh, 14px) }
+  #ax-population-zones section:has(> #ax-pop-trend) { grid-column: 1; grid-row: 1 / 3 }
+  #ax-walking .ax-grid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr) }
+  #ax-zone-inside .ax-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: repeat(2, minmax(0, 1fr)) }
+  #ax-zone-inside section:has(> #ax-inside-top) { grid-column: 2; grid-row: 1 / 3 }
+  #ax-repeat-hotspots .ax-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 2.2fr); grid-template-rows: minmax(0, 1fr) }
+  #ax-repeat-hotspots section:has(> #ax-repeat-table) { grid-column: 2 }
+  #ax-facility-screen .ax-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); grid-template-rows: minmax(0, 1fr) }
+  #ax-new-zones .ax-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 2.6fr); grid-template-rows: minmax(0, 1fr) }
+  #ax-new-zones section:has(> #ax-new-table) { grid-column: 2 }
+  #ax-new-zones #ax-new-by-gu .ax-bar-row { grid-template-columns: minmax(120px, 55%) minmax(0, 1fr) auto }
+  #ax-cameras .ax-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); grid-template-rows: repeat(2, minmax(0, 1fr)) }
+  #ax-cameras section:has(> #ax-camera-gu) { grid-column: 2; grid-row: 1 / 3 }
+  #ax-cameras section:has(> #ax-camera-cctv) { grid-column: 1; grid-row: 2 }
+  #ax-cameras #ax-camera-city .ax-bar-row { grid-template-columns: minmax(120px, 48%) minmax(0, 1fr) auto }
+  #ax-crash-detail-screen .ax-content > section:has(> #ax-crash-counts) { flex: none }
+  #ax-crash-detail-screen #ax-crash-counts { flex: none; overflow: visible }
+  #ax-crash-detail-screen .ax-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  #ax-crash-detail .ax-grid { flex: 1 1 0; min-height: 0; align-items: stretch; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(6px, 1.2svh, 12px) 18px; margin-top: 6px }
+  #ax-crash-detail .ax-grid > div { display: flex; flex-direction: column; min-height: 0; overflow: auto }
+  #ax-crash-detail .ax-grid h4.audit-heading { margin: 0 0 2px; font-size: clamp(13px, 1.8svh, 16px) }
+  #ax-crash-detail .ax-bar-row { font-size: clamp(10px, 1.3svh, 12px) }
+  #ax-crash-detail .ax-track.is-pair { height: clamp(10px, 1.5svh, 16px) }
+  #ax-crash-detail .ax-track.is-pair > span { height: clamp(4px, .65svh, 7px) }
+  #ax-crash-detail .ax-bars { margin-top: 2px; gap: clamp(2px, .5svh, 6px) }
+}
+
+/* 격차 막대(자료 4) */
+.ax-div-head { display: flex; justify-content: space-between; margin: 8px 0 2px; padding-left: 72px; padding-right: 168px; color: var(--muted); font-size: 11.5px }
+.ax-diverging { display: grid; gap: 3px; font-variant-numeric: tabular-nums }
+.ax-div-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 160px; gap: 8px; align-items: center; font-size: 12.5px }
+.ax-div-row > .ax-value { text-align: right; white-space: nowrap }
+.ax-div-row > .ax-value small { margin-left: 4px; color: var(--muted); font-size: 11px; font-weight: 400 }
+.ax-div-track { position: relative; height: 14px }
+.ax-div-zero { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #51647b }
+.ax-div-bar { position: absolute; top: 2px; bottom: 2px; border-radius: 2px }
+
+/* 원형 막대(자료 4-2) */
+/* 비중 원그래프 */
+.ax-pies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 6px }
+.ax-pie { margin: 0; display: grid; justify-items: center; gap: 6px; min-width: 0 }
+.ax-pie svg { display: block; width: 100%; max-width: 150px; height: auto }
+.ax-pie-rest { fill: #22324a }
+.ax-pie-key { margin: 6px 0 0; color: var(--muted); font-size: 12px; text-align: center }
+.ax-pie path, .ax-pie g circle { stroke: #0b1420; stroke-width: .8 }
+.ax-pie figcaption { display: grid; justify-items: center; gap: 1px; font-variant-numeric: tabular-nums }
+.ax-pie figcaption strong { font-size: 18px; line-height: 1.1 }
+.ax-pie figcaption span { color: #d9e3ee; font-size: 12.5px }
+.ax-radial { display: block; width: 100%; max-width: 640px; height: auto; margin: 4px auto 0; overflow: visible }
+.ax-radial text { fill: #d9e3ee; font-size: 12px }
+.ax-radial .ax-radial-num { fill: var(--muted); font-size: 11px }
+.ax-radial .ax-radial-ring { fill: none; stroke: #22324a; stroke-dasharray: 3 4 }
+.ax-radial .ax-radial-zero { fill: none; stroke: #6b7d92; stroke-width: 1.5 }
+.ax-radial .ax-radial-center { fill: var(--muted); font-size: 12px }
+
+@media (min-width: 1041px) and (min-height: 600px) and (orientation: landscape) {
+  .ax-screen .ax-diverging.is-dense { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(11px, 1fr); align-content: stretch; gap: 1px 0 }
+  .ax-screen .ax-div-row { font-size: clamp(10px, 1.3svh, 12.5px) }
+  .ax-screen .ax-div-track { height: clamp(9px, 1.4svh, 14px) }
+  .ax-screen .ax-radial { flex: 1 1 0; min-height: 0; width: 100%; max-width: none; height: 100% }
+}

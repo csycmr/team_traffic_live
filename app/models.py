@@ -300,3 +300,256 @@ class ZoneBudget(BaseModel):
     pdf_page: int
     child: BudgetProject
     elderly_disabled: BudgetProject  # 장애인 보호구역과 합산 편성이라 1곳당 금액은 상한 추정치
+
+
+# ── 분석 자료 모음(/api/analysis/*) ─────────────────────────────
+# 대시보드 '자료 1~10' 화면용. 계산은 app/services/analysis_service.py.
+
+
+class AgeMortalityYear(BaseModel):
+    year: int
+    elderly_population: int = Field(gt=0)  # 65세 이상
+    other_population: int = Field(gt=0)  # 65세 미만
+    elderly_accidents: int = Field(ge=0)
+    other_accidents: int = Field(ge=0)
+    elderly_deaths: int = Field(ge=0)
+    other_deaths: int = Field(ge=0)
+    elderly_population_share: float  # 전체 인구 중 65세 이상(%)
+    elderly_accident_share: float  # 전체 보행사고 중 65세 이상(%)
+    elderly_death_share: float  # 전체 보행 사망 중 65세 이상(%)
+    elderly_accidents_per_10k: float
+    other_accidents_per_10k: float
+    elderly_deaths_per_100k: float
+    other_deaths_per_100k: float
+    accident_rate_ratio: float  # 그해 인구 대비 보행사고 고령/비고령(배)
+    death_rate_ratio: float  # 그해 인구 대비 보행 사망 고령/비고령(배)
+
+
+class AgeMortalityTotals(BaseModel):
+    first_year: int
+    last_year: int
+    elderly_deaths: int
+    all_deaths: int
+    elderly_deaths_per_100_accidents: float
+    other_deaths_per_100_accidents: float
+    accident_rate_ratio: float  # 인구 대비 보행사고 고령/비고령
+    death_rate_ratio: float  # 인구 대비 보행 사망 고령/비고령
+
+
+class AgeMortality(BaseModel):
+    years: list[AgeMortalityYear]
+    totals: AgeMortalityTotals
+
+
+class PopulationPoint(BaseModel):
+    year: int
+    children: int = Field(gt=0)  # 0~12세, 12월
+    elderly: int = Field(gt=0)  # 65세 이상, 12월
+
+
+class ZoneSupplyYear(BaseModel):
+    year: int
+    child_zones: int = Field(ge=0)
+    elderly_zones: int = Field(ge=0)
+    child_zones_per_10k: float  # 0~12세 1만 명당
+    elderly_zones_per_10k: float  # 65세 이상 1만 명당
+    ratio: float  # 어린이/노인
+
+
+class PopulationZones(BaseModel):
+    population: list[PopulationPoint]
+    children_change_percent: float
+    elderly_change_percent: float
+    zones: list[ZoneSupplyYear]
+
+
+class WalkShare(BaseModel):
+    age: str
+    walk_share_percent: float
+
+
+class DistrictWalk(BaseModel):
+    district: str
+    zones: int = Field(ge=0)
+    walks: float = Field(ge=0)  # 70세 이상 표본 4개월 도보 도착량
+    zones_per_million_walks: float
+
+
+class ElderlyWalking(BaseModel):
+    ages: list[WalkShare]
+    districts: list[DistrictWalk]  # 도보 100만 건당 보호구역 적은 순
+    seoul_zones_per_million_walks: float
+
+
+class AllocationDistrict(BaseModel):
+    district: str
+    zone_count_share: float  # 서울 전체 중 비중(%)
+    zone_area_share: float
+    hotspot_share: float
+    accident_share: float
+    death_share: float
+    walk_share: float
+
+
+class AllocationCorrelation(BaseModel):
+    supply: str  # count | area
+    risk: str  # hotspot | accident | death | walk
+    spearman: float
+
+
+class ZoneAllocation(BaseModel):
+    districts: list[AllocationDistrict]
+    correlations: list[AllocationCorrelation]
+
+
+class ZoneAccidentYear(BaseModel):
+    year: int
+    inside: int = Field(ge=0)
+    outside: int = Field(ge=0)  # 경계 밖 100m 이내
+
+
+class ZoneAccidentFacility(BaseModel):
+    name: str
+    designated_year: int | None
+    inside: int = Field(ge=0)
+    outside: int = Field(ge=0)
+
+
+class ZoneAccidents(BaseModel):
+    facilities: int
+    years: list[ZoneAccidentYear]  # 시설 간 중복 제거
+    inside_total: int
+    outside_total: int
+    inside_any: int  # 경계 안 사고가 있었던 시설
+    inside_two_years: int  # 경계 안 사고가 2개년 이상
+    outside_only: int  # 안 0건 · 밖에서만
+    none: int  # 안팎 모두 0건
+    top: list[ZoneAccidentFacility]  # 시설별 합계 상위(중복 가능)
+
+
+class HotspotStreak(BaseModel):
+    streak: int
+    sites: int
+    overlapping: int
+
+
+class RepeatHotspot(BaseModel):
+    district: str
+    name: str
+    selected: list[bool]  # 2021~2025 선정 여부
+    streak: int
+    total: int
+    overlap: bool
+    distance_m: float
+    nearest: str
+
+
+class RepeatHotspots(BaseModel):
+    years: list[int]
+    streaks: list[HotspotStreak]
+    sites: list[RepeatHotspot]
+
+
+class FacilityTypeCount(BaseModel):
+    type: str
+    zones: int
+    percent: float
+    seoul_facilities: int | None  # 보건복지부 2025년 말 시설 수(참고)
+
+
+class DistrictFacilityTypes(BaseModel):
+    district: str
+    total: int
+    counts: dict[str, int]
+
+
+class FacilityTypes(BaseModel):
+    types: list[FacilityTypeCount]
+    districts: list[DistrictFacilityTypes]
+
+
+class NewZoneRoad(BaseModel):
+    road: str
+    length_m: float | None
+    status: str
+
+
+class NewZone(BaseModel):
+    year: int
+    district: str
+    name: str
+    decision: str
+    reason: str | None
+    survey_accidents: int | None
+    survey_pedestrian_accidents: int | None
+    roads: list[NewZoneRoad]
+
+
+class NewZoneDistrict(BaseModel):
+    district: str
+    total: int
+    by_year: dict[str, int]
+
+
+class NewZones(BaseModel):
+    districts: list[NewZoneDistrict]
+    zones: list[NewZone]
+
+
+class DistrictCameras(BaseModel):
+    district: str
+    elderly_zones: int
+    elderly_speed: int  # 과속·신호 단속 기록
+    elderly_per_100: float
+    child_zones: int
+    child_speed: int
+    child_per_100: float
+    elderly_zero: bool
+
+
+class ZoneCameras(BaseModel):
+    child_zones: int
+    elderly_zones: int
+    child_speed: int
+    elderly_speed: int
+    child_per_100: float
+    elderly_per_100: float
+    child_parking: int
+    elderly_parking: int
+    districts: list[DistrictCameras]
+    cctv_matched: int  # 명단과 대응된 안전시설 데이터 행
+    cctv_yes: int
+    cctv_no: int
+    roster_rows: int
+    roster_status: dict[str, int]
+
+
+class CrashShare(BaseModel):
+    label: str
+    shares: list[float]  # districts 순서의 비중(%)
+
+
+class CrashBlock(BaseModel):
+    title: str
+    items: list[CrashShare]
+
+
+class CrashCount(BaseModel):
+    district: str
+    accidents: int
+    deaths: int
+
+
+class VehicleDeaths(BaseModel):
+    vehicle: str
+    accidents: int
+    deaths: int
+
+
+class CrashDetail(BaseModel):
+    districts: list[str]
+    first_year: int
+    last_year: int
+    counts: list[CrashCount]
+    blocks: list[CrashBlock]
+    deaths_by_vehicle: list[VehicleDeaths]

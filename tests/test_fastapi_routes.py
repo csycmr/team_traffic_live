@@ -126,3 +126,12 @@ def test_child_camera_effect_endpoint():
 def test_zone_budget_endpoint():
     body = client.get("/api/budget/zone-improvement").json()
     assert body["pdf_page"] == 616 and body["elderly_disabled"]["zones_2025"] == 195 and body["child"]["zones_2026"] == 1630
+
+
+@pytest.mark.parametrize("path", [
+    "age-mortality", "population-zones", "walking", "allocation", "zone-accidents",
+    "repeat-hotspots", "facility-types", "new-zones", "cameras", "crash-detail",
+])
+def test_analysis_endpoints(path):
+    response = client.get(f"/api/analysis/{path}")
+    assert response.status_code == 200, response.text
