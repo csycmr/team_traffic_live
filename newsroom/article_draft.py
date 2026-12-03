@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from datetime import datetime, timezone
 
 from openai import OpenAI
@@ -18,6 +19,20 @@ from newsroom.media import suggest_publishable_assets
 class ArticleDraft(BaseModel):
     title: str = Field(min_length=1, max_length=500)
     content: str = Field(min_length=1)
+
+
+# 근거 팩의 내부 ID(F-ZONE-TREND, F-D-13-WIDE, D-01 …)를 AI가 괄호로 달아 놓은 표시.
+# 괄호 안이 ID만으로 이뤄진 경우만 지운다. [[차트:ID]]·[[사진:ID]] 표시는 건드리지 않는다.
+_EVIDENCE_ID = r"[FD]-[A-Z0-9]+(?:-[A-Z0-9]+)*"
+_EVIDENCE_TAG = re.compile(
+    r"[ \t]*(?<!\[)[(\[]\s*(?:근거|출처)?\s*[:：]?\s*"
+    rf"{_EVIDENCE_ID}(?:\s*[,·/;]\s*{_EVIDENCE_ID})*\s*[)\]](?!\])"
+)
+
+
+def strip_evidence_ids(content: str) -> str:
+    """AI 초안 본문에서 내부 근거 ID 표시를 지운다. 근거 연결은 article_evidence에 따로 남는다."""
+    return _EVIDENCE_TAG.sub("", content)
 
 
 def _json(value):
@@ -88,6 +103,7 @@ CHECKED는 확인된 범위의 근거, EXPLORATORY·PROVISIONAL은 검증할 취
 available_photos가 있으면 문맥과 캡션이 실제로 맞는 사진만 골라 [[사진:asset_id]]를 단독 줄로 최대 2개 배치한다.
 사진 후보가 없거나 관련성이 불분명하면 사진 표시를 만들지 마라. 제공되지 않은 차트 ID나 사진 번호를 창작하지 마라.
 시각자료 표시는 관련 내용을 설명한 문단 바로 뒤에 두고 같은 표시를 중복하지 마라. 과장 없는 구체적인 문체로 쓴다.
+F-ZONE-TREND, D-01 같은 내부 근거 ID는 기사 독자에게 보이지 않는 관리용 표시이므로 제목·본문에 쓰지 마라.
 결과는 ArticleDraft(title, content)의 구조화된 출력으로 반환한다.
 초안은 검수·승인되지 않았으며 사실 검증 완료라고 쓰지 않는다.
 """
@@ -131,6 +147,8 @@ def generate_draft(context: dict, reporter_guidance: str = "") -> ArticleDraft:
     result = response.output_parsed
     if not result or not result.title.strip() or not result.content.strip():
         raise RuntimeError("AI가 제목과 본문을 생성하지 못했습니다.")
+    result.title = strip_evidence_ids(result.title).strip()
+    result.content = strip_evidence_ids(result.content).strip()
     return result
 
 
