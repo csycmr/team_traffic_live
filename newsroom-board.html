@@ -230,6 +230,16 @@
     const cap = el('figcaption', '', photo.caption || photo.title || '');
     const credit = [photo.source_name, photo.photographer].filter(Boolean).join(' · ');
     if (credit) cap.append(el('small', '', `사진: ${credit}`));
+    if (photo.source_url) {
+      try {
+        const url = new URL(photo.source_url);
+        if (['https:', 'http:'].includes(url.protocol)) {
+          const link = el('a', '', '사진 원문');
+          link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer';
+          cap.append(link);
+        }
+      } catch { /* 올바른 원문 URL이 없으면 출처 이름만 표시한다. */ }
+    }
     box.append(cap);
     return box;
   }

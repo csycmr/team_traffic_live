@@ -12,7 +12,7 @@ try {
 }
 
 function backgroundVideoEnabled() {
-  return backgroundChoice ? backgroundChoice === 'on' : !headerMotion.matches;
+  return Boolean(headerVideo.dataset.src) && (backgroundChoice ? backgroundChoice === 'on' : !headerMotion.matches);
 }
 
 function syncHeaderVideo() {
@@ -20,7 +20,8 @@ function syncHeaderVideo() {
   document.body.classList.toggle('background-video-off', !enabled);
   for (const button of backgroundToggles) {
     button.setAttribute('aria-pressed', String(enabled));
-    button.firstElementChild.textContent = enabled ? '배경 영상 켜짐' : '배경 영상 꺼짐';
+    button.firstElementChild.textContent = headerVideo.dataset.src ? (enabled ? '배경 영상 켜짐' : '배경 영상 꺼짐') : '배경 영상 확인 중';
+    button.disabled = !headerVideo.dataset.src;
   }
   headerVideo.hidden = !enabled;
   if (!enabled) {

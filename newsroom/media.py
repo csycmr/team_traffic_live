@@ -15,6 +15,26 @@ MAX_BYTES = 15 * 1024 * 1024
 TOKEN_TTL = 8 * 3600
 COOKIE = "media_session"
 
+# 기존 라이브러리의 상태값을 그대로 사용한다. 알 수 없는 값도 공개하지 않는다.
+PUBLISHABLE_RIGHTS = ("이용 허가 확인", "직접 촬영")
+
+
+def unpublishable_body_photos(conn, content: str) -> list[int]:
+    """미확인·이용 불가·누락된 본문 사진 번호. 승인 직전에 DB 상태를 읽는다."""
+    from newsroom.photo_markers import marker_ids
+
+    ids = marker_ids(content)
+    if not ids:
+        return []
+    params = {f"p{i}": asset_id for i, asset_id in enumerate(ids)}
+    rows = conn.execute(text(
+        "SELECT asset_id, rights_status, image_path FROM media_assets WHERE asset_id IN ("
+        + ", ".join(f":{key}" for key in params) + ")"
+    ), params).mappings().all()
+    allowed = {row["asset_id"] for row in rows
+               if row["rights_status"] in PUBLISHABLE_RIGHTS and row["image_path"]}
+    return [asset_id for asset_id in ids if asset_id not in allowed]
+
 SIGNATURES = (
     (b"\xff\xd8\xff", "image/jpeg", "jpg"),
     (b"\x89PNG\r\n\x1a\n", "image/png", "png"),

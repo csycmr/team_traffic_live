@@ -11,3 +11,16 @@ __pycache__/
 # 사진 일괄 등록이 만드는 SQL과 원본 사진(저장소는 공개라 올리지 않음)
 media_import.sql
 *.zip
+
+# 공개 포트폴리오에서는 원문 링크만 제공. 기존 로컬 원본은 보존한다.
+/assets/traffic-header.jpg
+/assets/traffic-header.mp4
+/assets/jeju-silver-zone-pilot.jpg
+/docs/references/2020_부산_노인보호구역_입지적합성분석.pdf
+/docs/references/2022_서울연구원_고령인구밀집지역_근린환경.pdf
+/docs/references/2024_행정안전부_보호구역통합지침.pdf
+/docs/references/2025_경기연구원_노인보호구역확대방안.pdf
+/docs/references/20261007_서울시_강남구_어린이노인보호구역_신규지정협의.hwpx
+/docs/references/20261125_서울시_노인장애인보호구역_신규지정_보완제출.hwpx
+/docs/references/결재문서본문_어린이·노인 보호구역 신규 지정 통보(강남구).hwpx
+/docs/references/인천시_실버존_진단_및_개선방안.pdf

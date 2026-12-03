@@ -50,7 +50,7 @@ def handle_service_error(error):
 
 from newsroom.data import dataset_state, load_data
 from newsroom.recommendation import fact_sheet
-from newsroom.rag import answer_question
+from newsroom.rag import answer_question, rewrite_followup
 
 
 @app.get("/api/newsroom/facts")
@@ -361,6 +361,11 @@ def dashboard_data(filename):
 
 @app.get("/assets/<path:filename>")
 def dashboard_asset(filename):
+    # 출처·공개 이용 권한을 입증할 수 없는 기존 원본은 보존하되 제공하지 않는다.
+    if filename.replace("\\", "/").rsplit("/", 1)[-1].casefold() in {
+        "traffic-header.mp4", "traffic-header.jpg", "jeju-silver-zone-pilot.jpg",
+    }:
+        return jsonify(error="이용 조건 확인 전 공개하지 않는 자료입니다."), 404
     return send_from_directory(ROOT / "assets", filename)
 
 @app.get("/newsroom")
@@ -536,7 +541,7 @@ def newsroom_published_photo(article_id, asset_id):
         app.logger.exception("게시 사진 조회 실패")
         return jsonify(error="사진을 불러오지 못했습니다."), 500
     response = Response(data, mimetype=photo.get("content_type") or "application/octet-stream")
-    response.headers["Cache-Control"] = "public, max-age=600"
+    response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
@@ -738,9 +743,31 @@ def api_rag_ask():
             "error": "질문은 2000자 이하로 입력해 주세요."
         }), 400
 
-    result = answer_question(question.strip())
-    return jsonify(result)
+    resolved_question = question.strip()
 
+    history = payload.get("history", [])
+    if isinstance(history, list):
+        for item in reversed(history[-3:]):
+            if not isinstance(item, dict):
+                continue
+
+            previous = item.get("resolvedQuestion") or item.get("question")
+            if not isinstance(previous, str) or not previous.strip():
+                continue
+
+            try:
+                resolved_question = rewrite_followup(
+                    resolved_question,
+                    previous[:2000],
+                )
+            except Exception:
+                app.logger.exception("후속 질문 해석 실패")
+                # 질문 재구성이 실패해도 기존 검색은 계속 사용
+            break
+
+    result = answer_question(resolved_question)
+    result["resolved_question"] = resolved_question
+    return jsonify(result)
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=load_settings().flask_port)

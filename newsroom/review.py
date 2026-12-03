@@ -168,6 +168,11 @@ def decide(engine,id,reviewer,password,checks,approve,note="",authorized=False,r
         a=context(conn,id,True)
         if a["status"]!="검토대기":raise ValueError("검토대기 기사만 결정 가능")
         if approve:
+            from newsroom.media import unpublishable_body_photos
+            blocked = unpublishable_body_photos(conn, a["content"])
+            if blocked:
+                raise ValueError("공개할 수 없는 본문 사진: " + ", ".join(map(str, blocked))
+                                 + ". 사진 라이브러리에서 이용 조건을 확인하거나 본문에서 제거하세요.")
             r=a["validation_result"]; h=digest(a)
             if not all(checks) or grounding(a) or not a["validation_passed"] or not r or not r.get("passed"):
                 raise ValueError("체크리스트 4개·자동 검수 PASS·근거 확인 필요")

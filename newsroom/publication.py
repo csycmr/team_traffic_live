@@ -10,6 +10,7 @@ from sqlalchemy.engine import Engine
 
 from newsroom.chart_catalog import chart_asset
 from newsroom.photo_markers import chart_ids, marker_ids, strip_markers
+from newsroom.media import PUBLISHABLE_RIGHTS
 
 
 PUBLIC_FILTER = """a.status = '승인'
@@ -58,7 +59,7 @@ def approved_article(engine: Engine, article_id: int) -> dict | None:
             return None
         article = dict(row)
         # content: 사진 표시를 뺀 글(기존 사용처 호환). body: 사진 자리를 남긴 원고.
-        # 게시 기사 본문에 배치된 사진은 게시판에 공개한다(편집 판단으로 배치한 사진).
+        # 배치 여부와 현재 이용 권한을 함께 확인한다.
         article["body"] = article["content"]
         article["content"] = strip_markers(article["content"])
         article["photos"] = _placed_photos(conn, article_id, article["body"])
@@ -106,9 +107,9 @@ def _placed_photos(conn, article_id: int, body: str) -> list[dict]:
         return []
     params = {f"p{i}": asset_id for i, asset_id in enumerate(ids)}
     rows = conn.execute(text(
-        "SELECT asset_id, title, caption, source_name, photographer FROM media_assets "
-        "WHERE image_path IS NOT NULL AND asset_id IN (" + ", ".join(f":{k}" for k in params) + ")"
-    ), params).mappings().all()
+        "SELECT asset_id, title, caption, source_name, source_url, photographer FROM media_assets "
+        "WHERE rights_status IN (:rights_allowed, :rights_own) AND image_path IS NOT NULL AND image_path <> '' AND asset_id IN (" + ", ".join(f":{k}" for k in params) + ")"
+    ), {**params, "rights_allowed": PUBLISHABLE_RIGHTS[0], "rights_own": PUBLISHABLE_RIGHTS[1]}).mappings().all()
     found = {row["asset_id"]: dict(row) for row in rows}
     photos = []
     for asset_id in ids:
@@ -129,6 +130,8 @@ def published_photo(engine: Engine, article_id: int, asset_id: int) -> dict | No
             return None
         photo = conn.execute(text("""
             SELECT image_path, content_type FROM media_assets
-            WHERE asset_id = :asset_id AND image_path IS NOT NULL
-        """), {"asset_id": int(asset_id)}).mappings().first()
+            WHERE asset_id = :asset_id AND image_path IS NOT NULL AND image_path <> ''
+              AND rights_status IN (:rights_allowed, :rights_own)
+        """), {"asset_id": int(asset_id), "rights_allowed": PUBLISHABLE_RIGHTS[0],
+                 "rights_own": PUBLISHABLE_RIGHTS[1]}).mappings().first()
     return dict(photo) if photo else None
