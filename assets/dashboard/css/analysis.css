@@ -68,6 +68,62 @@
 .ax-table .ax-dots i { color: #3f5770; font-style: normal }
 .ax-table tr.is-focus td { background: rgba(112, 237, 200, .06) }
 
+
+/* 물높이 큐브 */
+.ax-cubes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2vw, 32px); margin-top: 4px; padding: 0 8px }
+.ax-cube { margin: 0; display: grid; justify-items: center; gap: 4px; min-width: 0 }
+.ax-cube svg { display: block; width: 100%; max-width: 170px; height: auto; overflow: visible }
+.ax-cube-glass :is(rect, polygon) { fill: rgba(190, 220, 255, .045); stroke: rgba(210, 230, 255, .55); stroke-width: .9; stroke-linejoin: round }
+.ax-cube-back polyline { fill: none; stroke: rgba(210, 230, 255, .22); stroke-width: .7; stroke-dasharray: 2 2 }
+.ax-cube-surface { fill: none; stroke: rgba(255, 255, 255, .75); stroke-width: 1.1 }
+.ax-cube figcaption { display: grid; justify-items: center; gap: 1px; font-variant-numeric: tabular-nums }
+.ax-cube figcaption strong { font-size: 20px; line-height: 1.1 }
+.ax-cube figcaption span { color: #d9e3ee; font-size: 12.5px }
+@media (prefers-reduced-motion: reduce) { .ax-cube animate { display: none } }
+
+/* 숫자판 2×2 */
+.ax-tiles.is-quad { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.ax-tiles.is-quad .ax-tile { display: flex; flex-direction: column; justify-content: center; padding: 14px 18px }
+.ax-tiles.is-quad .ax-tile dt { font-size: 14px }
+.ax-tiles.is-quad .ax-tile dd { font-size: 40px; line-height: 1.1 }
+.ax-tiles.is-quad .ax-tile dd small { font-size: 16px }
+
+/* 사람 픽토그램 */
+.ax-picto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: clamp(14px, 2vw, 32px); align-items: stretch }
+.ax-picto > section { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: #0f1a28 }
+.ax-picto h4.audit-heading { margin: 0 0 6px; font-size: 15px }
+.ax-people { display: inline-flex; align-items: flex-end; gap: 3px; line-height: 0 }
+.ax-person { display: block; height: 30px; width: auto }
+.ax-people.is-big .ax-person { height: 110px }
+.ax-picto-pair { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: clamp(20px, 4vw, 64px) }
+.ax-picto-pair figure { display: grid; justify-items: center; gap: 6px; margin: 0 }
+.ax-picto-pair figcaption { color: var(--muted); font-size: 13px }
+.ax-picto b { font-size: 20px; font-variant-numeric: tabular-nums; color: #f0f5fb }
+.ax-picto b.is-old { color: var(--mint) }
+.ax-picto b.is-death { color: #ff8a7a }
+.ax-picto-note { margin: 8px 0 0; color: var(--muted); font-size: 12px; text-align: center }
+.ax-picto-rows { display: grid; flex: 1 1 auto; grid-auto-rows: 1fr; gap: 6px; align-content: stretch }
+.ax-picto-row { display: grid; grid-template-columns: 44px auto 14px minmax(0, 1fr) 64px; align-items: center; gap: 8px; border-bottom: 1px solid #1c2a3d }
+.ax-picto-row:last-child { border-bottom: 0 }
+.ax-picto-year { color: #d9e3ee; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums }
+.ax-picto-vs { color: var(--muted); text-align: center }
+.ax-picto-row b { text-align: right }
+
+/* 점 밀도 산점도 */
+.ax-dot-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px }
+.ax-dot-head .ax-legend { margin: 0 }
+.ax-select select { padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: #0f1a28; color: #f0f5fb; font: inherit; font-size: 13px }
+.ax-dot-box { display: flex; justify-content: center; margin-top: 6px }
+.ax-dotfield { display: block; width: 100%; max-width: 420px; aspect-ratio: 1; height: auto }
+.ax-dotfield-bg { fill: #0f1a28; stroke: #22324a; stroke-width: .3 }
+.ax-dot-top circle { stroke: #0b1420; stroke-width: .25 }
+
+/* 표: 균등 열, 큰 글자 */
+.ax-table.is-even { table-layout: fixed }
+.ax-table.is-large { font-size: 17px }
+.ax-table.is-large :is(th, td) { padding: 10px 12px }
+.ax-table.is-large thead th { font-size: 14px }
+
 /* ── 한 화면 맞춤 ─────────────────────────────────────────────
    넓은 가로 화면에서는 '자료' 화면 하나가 정확히 한 화면(100svh)을 차지하고,
    카드가 남은 높이를 나눠 쓴다. 넘치는 긴 목록·표는 카드 안에서만 스크롤한다.
@@ -105,10 +161,32 @@
 
   /* 화면별 카드 배치 */
   #ax-age-mortality .ax-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) }
-  #ax-age-mortality :is(#ax-age-share, #ax-age-totals) { flex: none; overflow: visible }
-  #ax-age-mortality .ax-pie svg { max-width: min(150px, 17svh) }
-  #ax-age-mortality .ax-pie figcaption strong { font-size: clamp(14px, 2.1svh, 18px) }
-  #ax-population-zones .ax-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)) }
+  #ax-age-mortality #ax-age-share { flex: none; overflow: visible }
+  #ax-age-mortality .ax-cube svg { max-width: 100%; width: 100%; height: auto; max-height: clamp(64px, calc(30svh - 90px), 200px) }
+  #ax-age-mortality .ax-cube figcaption strong { font-size: clamp(15px, 2.3svh, 20px) }
+  #ax-age-mortality #ax-age-totals { overflow: hidden }
+  #ax-age-mortality .ax-tiles.is-quad { flex: 1 1 0; min-height: 0; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(6px, 1.1svh, 12px) }
+  #ax-age-mortality .ax-tiles.is-quad .ax-tile { padding: clamp(6px, 1.2svh, 14px) 18px }
+  #ax-age-mortality .ax-tiles.is-quad .ax-tile dt { font-size: clamp(12px, 1.6svh, 15px) }
+  #ax-age-mortality .ax-tiles.is-quad .ax-tile dd { font-size: clamp(26px, 4.6svh, 46px) }
+  #ax-age-mortality #ax-age-ratio { overflow: hidden }
+  #ax-age-mortality .ax-picto { flex: 1 1 0; min-height: 0 }
+  #ax-age-mortality .ax-picto > section { padding: clamp(6px, 1svh, 12px) 14px }
+  #ax-age-mortality .ax-picto h4.audit-heading { font-size: clamp(12px, 1.7svh, 15px); margin-bottom: clamp(2px, .5svh, 6px) }
+  #ax-age-mortality .ax-people.is-big .ax-person { height: clamp(40px, calc(24svh - 110px), 170px) }
+  #ax-age-mortality .ax-picto-rows { min-height: 0; gap: clamp(2px, .5svh, 6px) }
+  #ax-age-mortality .ax-person { height: clamp(14px, calc(7.5svh - 26px), 54px) }
+  #ax-age-mortality .ax-picto b { font-size: clamp(14px, 2.2svh, 20px) }
+  #ax-age-mortality .ax-picto-note { margin-top: clamp(2px, .6svh, 8px); font-size: clamp(10.5px, 1.5svh, 12px) }
+  #ax-age-mortality .ax-picto-pair figcaption { font-size: clamp(11px, 1.6svh, 13px) }
+  #ax-age-mortality .ax-picto-pair figure { gap: clamp(2px, .5svh, 6px) }
+  #ax-population-zones .ax-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr) }
+  #ax-population-zones .ax-dot-box { flex: 1 1 0; min-height: 0 }
+  #ax-population-zones .ax-dotfield { width: auto; height: 100%; max-width: 100% }
+  #ax-population-zones #ax-zone-per-capita { overflow: hidden }
+  #ax-population-zones .ax-table.is-large { height: 100%; font-size: clamp(12px, 2.1svh, 19px) }
+  #ax-population-zones .ax-table.is-large :is(th, td) { padding: clamp(1px, .7svh, 10px) 12px; vertical-align: middle }
+  #ax-population-zones .ax-table.is-large thead th { font-size: clamp(11px, 1.6svh, 14px) }
   #ax-population-zones section:has(> #ax-pop-trend) { grid-column: 1; grid-row: 1 / 3 }
   #ax-walking .ax-grid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr) }
   #ax-zone-inside .ax-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: repeat(2, minmax(0, 1fr)) }

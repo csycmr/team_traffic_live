@@ -67,8 +67,8 @@ window.AX = (() => {
 
   const TONE_COLOR = { old: "#70edc8", young: "#f2b46d", death: "#ff8a7a", muted: "#8ea0b5", zone: "#8fb8ff" };
   // series: [{name, tone, points:[{x, y}]}]
-  function line(element, series, { format = (v) => fmt(v), height = 220, yMin = 0, label } = {}) {
-    const width = 600, pad = { top: 18, right: 54, bottom: 28, left: 46 };
+  function line(element, series, { format = (v) => fmt(v), width = 600, height = 220, yMin = 0, label } = {}) {
+    const pad = { top: 18, right: 54, bottom: 28, left: 46 };
     const xs = [...new Set(series.flatMap((s) => s.points.map((p) => p.x)))];
     const ys = series.flatMap((s) => s.points.map((p) => p.y)).filter(Number.isFinite);
     const yMax = Math.max(...ys) * 1.12 || 1;
@@ -149,6 +149,87 @@ window.AX = (() => {
     <p class="ax-pie-key">색칠한 조각 = 65세 이상 · 어두운 부분 = ${escapeHtml(rest)}</p>`;
   }
 
+  // 투명 정육면체 안에 비중(%)만큼 물이 찬 그림. items: {label, value(0~100), tone}
+  let uid = 0;
+  function cubes(element, items, { format = (v) => fmt(v, 1) + "%", rest = "그 외" } = {}) {
+    const W = 100, H = 100, DX = 34, DY = 20, X0 = 6, Y0 = 6 + DY;   // 앞면 W×H, 깊이 (DX, -DY)
+    const pt = (x, y) => `${x.toFixed(1)},${y.toFixed(1)}`;
+    const wave = (yl, phase) => {   // 앞면 수면의 출렁 라인(왼→오)
+      const amp = 2.2, n = 3, seg = W / (n * 2);
+      let d = `M${pt(X0, yl)}`;
+      for (let i = 0; i < n * 2; i += 1) {
+        const x1 = X0 + seg * i, sign = (i % 2 ? -1 : 1) * (phase ? -1 : 1);
+        d += ` Q${pt(x1 + seg / 2, yl - amp * sign)} ${pt(x1 + seg, yl)}`;
+      }
+      return d;
+    };
+    const front = (yl, phase) => `${wave(yl, phase)} L${pt(X0 + W, Y0 + H)} L${pt(X0, Y0 + H)} Z`;
+    element.innerHTML = `<div class="ax-cubes">${items.map((item) => {
+      const p = Math.max(0, Math.min(100, item.value));
+      const yl = Y0 + H * (1 - p / 100);
+      const color = TONE_COLOR[item.tone] || TONE_COLOR.muted;
+      const id = `axcube${uid += 1}`;
+      const label = `${item.label} ${format(p)}, ${rest} ${format(100 - p)}`;
+      return `<figure class="ax-cube">
+        <svg viewBox="0 0 ${X0 * 2 + W + DX} ${Y0 + H + 6}" role="img" aria-label="${escapeHtml(label)}">
+          <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".95"/><stop offset="1" stop-color="${color}" stop-opacity=".55"/></linearGradient></defs>
+          <g class="ax-cube-back">
+            <polyline points="${pt(X0 + DX, Y0 + H - DY)} ${pt(X0 + DX, Y0 - DY)}"/>
+            <polyline points="${pt(X0 + DX, Y0 + H - DY)} ${pt(X0 + W + DX, Y0 + H - DY)}"/>
+            <polyline points="${pt(X0 + DX, Y0 + H - DY)} ${pt(X0, Y0 + H)}"/>
+          </g>
+          <g class="ax-cube-water">
+            <polygon points="${pt(X0 + W, yl)} ${pt(X0 + W + DX, yl - DY)} ${pt(X0 + W + DX, Y0 + H - DY)} ${pt(X0 + W, Y0 + H)}" fill="${color}" opacity=".45"/>
+            <polygon points="${pt(X0, yl)} ${pt(X0 + W, yl)} ${pt(X0 + W + DX, yl - DY)} ${pt(X0 + DX, yl - DY)}" fill="${color}" opacity=".35"/>
+            <path d="${front(yl, 0)}" fill="url(#${id})"><animate attributeName="d" dur="3.2s" repeatCount="indefinite" values="${front(yl, 0)};${front(yl, 1)};${front(yl, 0)}"/></path>
+            <path class="ax-cube-surface" d="${wave(yl, 0)}"><animate attributeName="d" dur="3.2s" repeatCount="indefinite" values="${wave(yl, 0)};${wave(yl, 1)};${wave(yl, 0)}"/></path>
+          </g>
+          <g class="ax-cube-glass">
+            <rect x="${X0}" y="${Y0}" width="${W}" height="${H}"/>
+            <polygon points="${pt(X0, Y0)} ${pt(X0 + DX, Y0 - DY)} ${pt(X0 + W + DX, Y0 - DY)} ${pt(X0 + W, Y0)}"/>
+            <polygon points="${pt(X0 + W, Y0)} ${pt(X0 + W + DX, Y0 - DY)} ${pt(X0 + W + DX, Y0 + H - DY)} ${pt(X0 + W, Y0 + H)}"/>
+          </g>
+        </svg>
+        <figcaption><strong style="color:${color}">${format(p)}</strong><span>${escapeHtml(item.label)}</span></figcaption>
+      </figure>`;
+    }).join("")}</div>
+    <p class="ax-pie-key">물 높이 = 65세 이상이 차지하는 비중 · 빈 부분 = ${escapeHtml(rest)}</p>`;
+  }
+
+  // 사람 픽토그램 n개(소수면 마지막 하나를 그만큼만 칠함). HTML 문자열을 돌려준다.
+  function people(n, tone, { cls = "" } = {}) {
+    const color = TONE_COLOR[tone] || TONE_COLOR.muted;
+    const full = Math.floor(n + 1e-9), part = n - full;
+    const icon = (frac) => {
+      const id = `axppl${uid += 1}`;
+      const body = `<circle cx="10" cy="6" r="5"/><path d="M3.5 15.5a3.5 3.5 0 0 1 3.5-3.5h6a3.5 3.5 0 0 1 3.5 3.5V27h-3v12h-3.2V29h-0.6v10H5.5V27h-2z"/>`;
+      return `<svg class="ax-person" viewBox="0 0 20 40" aria-hidden="true">
+        <g fill="#22324a">${body}</g>
+        ${frac >= 1 ? `<g fill="${color}">${body}</g>` : `<clipPath id="${id}"><rect width="${(20 * frac).toFixed(2)}" height="40"/></clipPath><g fill="${color}" clip-path="url(#${id})">${body}</g>`}
+      </svg>`;
+    };
+    return `<span class="ax-people ${cls}">${Array.from({ length: full }, () => icon(1)).join("")}${part > 0.04 ? icon(part) : ""}</span>`;
+  }
+
+  // 점 밀도 산점도: 1점 = 1개. 정사각형 안에 무작위(고정 시드) 배치. groups: {label, count, tone}
+  function dotField(element, groups, { seed = 7 } = {}) {
+    const rand = (k) => { let t = (k + seed * 7919) >>> 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    let k = 0;
+    const layers = groups.map((g, gi) => {
+      const color = TONE_COLOR[g.tone] || TONE_COLOR.muted;
+      const r = gi === groups.length - 1 ? 0.95 : 0.7;
+      let dots = "";
+      for (let i = 0; i < g.count; i += 1) {
+        const base = (gi + 1) * 100000 + i;   // 같은 점은 연도를 바꿔도 같은 자리
+        dots += `<circle cx="${(2 + rand(base * 2) * 96).toFixed(2)}" cy="${(2 + rand(base * 2 + 1) * 96).toFixed(2)}" r="${r}"/>`;
+        k += 1;
+      }
+      return `<g fill="${color}"${gi === groups.length - 1 ? ' class="ax-dot-top"' : ""}>${dots}</g>`;
+    }).join("");
+    element.innerHTML = `<svg class="ax-dotfield" viewBox="0 0 100 100" role="img" aria-label="${escapeHtml(groups.map((g) => `${g.label} ${fmt(g.count)}곳`).join(", "))}">
+      <rect x="0" y="0" width="100" height="100" class="ax-dotfield-bg"/>${layers}</svg>`;
+  }
+
   function radial(element, rows, { format = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), 1), label } = {}) {
     const size = 640, c = size / 2, zero = 150, outer = 238, inner = 70;
     const top = Math.max(...rows.map((row) => Math.abs(row.value)), 0.1);
@@ -193,5 +274,5 @@ window.AX = (() => {
     element.innerHTML = `<dl class="ax-tiles">${items.map((item) => `<div class="ax-tile"><dt>${escapeHtml(item.label)}</dt><dd>${escapeHtml(item.value)}${item.unit ? `<small>${escapeHtml(item.unit)}</small>` : ""}</dd></div>`).join("")}</dl>`;
   }
 
-  return { api, num, fmt, escapeHtml, run, status, bars, pairBars, line, dumbbell, diverging, radial, pies, table, tiles };
+  return { api, num, fmt, escapeHtml, run, status, bars, pairBars, line, dumbbell, diverging, radial, pies, cubes, people, dotField, table, tiles };
 })();
