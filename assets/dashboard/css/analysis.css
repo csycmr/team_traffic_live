@@ -1,0 +1,69 @@
+/* 분석 자료 모음(ax-*) 화면. 구성 확정 전, 수집·분석 자료를 빠짐없이 늘어놓는 영역. */
+.ax-content { display: grid; gap: clamp(10px, 1.6svh, 16px) }
+.ax-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: clamp(10px, 1.6svh, 16px); align-items: start }
+.ax-grid > .audit-diagnosis, .ax-content > .audit-diagnosis { min-width: 0 }
+.ax-wide { grid-column: 1 / -1 }
+.ax-lead { margin: 4px 0 12px; color: var(--muted); font-size: 13px; line-height: 1.55 }
+.ax-note { margin-top: 10px; color: var(--muted); font-size: 11.5px; line-height: 1.55 }
+.ax-note a { color: var(--mint) }
+.ax-status { color: var(--muted); font-size: 13px }
+.ax-status.is-error { color: #ff9a8f }
+
+/* 막대 */
+.ax-bars { display: grid; gap: 6px; margin: 8px 0 0; font-variant-numeric: tabular-nums }
+.ax-bar-row { display: grid; grid-template-columns: minmax(64px, 30%) minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12.5px }
+.ax-bar-row > .ax-label { overflow: hidden; color: #d9e3ee; text-overflow: ellipsis; white-space: nowrap }
+.ax-bar-row > .ax-label small { color: var(--muted) }
+.ax-bar-row > .ax-value { min-width: 52px; text-align: right; color: #f0f5fb; font-weight: 600 }
+.ax-track { position: relative; height: 12px; border-radius: 3px; background: #162334; overflow: hidden }
+.ax-fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: #6b7d92 }
+.ax-fill + .ax-fill { border-radius: 0 3px 3px 0 }
+.ax-track.is-pair { height: 16px; background: none; display: grid; gap: 2px }
+.ax-track.is-pair > span { position: relative; height: 7px; border-radius: 2px; background: #162334; overflow: hidden }
+.ax-track.is-pair .ax-fill { border-radius: 2px }
+[data-tone="old"] { background: var(--mint) !important }
+[data-tone="young"] { background: #f2b46d !important }
+[data-tone="death"] { background: #ff8a7a !important }
+[data-tone="muted"] { background: #6b7d92 !important }
+[data-tone="zone"] { background: #8fb8ff !important }
+[data-tone="out"] { background: #3f5770 !important }
+.ax-bar-row.is-focus > .ax-label { color: var(--mint); font-weight: 700 }
+
+/* 범례 */
+.ax-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0 0; color: var(--muted); font-size: 12px }
+.ax-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; background: var(--swatch, #6b7d92) }
+
+/* 숫자 타일 */
+.ax-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 8px }
+.ax-tile { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #0f1a28 }
+.ax-tile dt { color: var(--muted); font-size: 12px; line-height: 1.4 }
+.ax-tile dd { margin: 4px 0 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums }
+.ax-tile dd small { margin-left: 4px; color: var(--muted); font-size: 12px; font-weight: 500 }
+
+/* 선그래프 */
+.ax-line { display: block; width: 100%; height: auto; margin-top: 6px; overflow: visible }
+.ax-line .ax-grid-line { stroke: #22324a; stroke-width: 1 }
+.ax-line text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums }
+.ax-line .ax-point-label { fill: #f0f5fb; font-size: 11px; font-weight: 600 }
+.ax-line path { fill: none; stroke-width: 2.5 }
+
+/* 덤벨 */
+.ax-dumbbell { display: grid; gap: 5px; margin-top: 10px; font-variant-numeric: tabular-nums }
+.ax-db-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 92px; gap: 8px; align-items: center; font-size: 12.5px }
+.ax-db-row > .ax-value { text-align: right; color: var(--muted); font-size: 11.5px }
+.ax-db-track { position: relative; height: 14px; border-bottom: 1px solid #22324a }
+.ax-db-line { position: absolute; top: 6px; height: 2px; background: #51647b }
+.ax-db-dot { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50% }
+.ax-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; font-size: 13px }
+.ax-controls select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #0f1a28; color: #f0f5fb; font: inherit }
+
+/* 표 */
+.ax-table-wrap { max-height: 480px; margin-top: 8px; overflow: auto; border: 1px solid var(--line); border-radius: 8px }
+.ax-table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.4; font-variant-numeric: tabular-nums }
+.ax-table :is(th, td) { padding: 6px 8px; border-bottom: 1px solid #22324a; text-align: left; vertical-align: top }
+.ax-table thead th { position: sticky; top: 0; z-index: 1; background: #13202f; color: var(--muted); font-weight: 600; white-space: nowrap }
+.ax-table td.num, .ax-table th.num { text-align: right; white-space: nowrap }
+.ax-table .ax-dots { letter-spacing: 2px; white-space: nowrap }
+.ax-table .ax-dots b { color: var(--mint) }
+.ax-table .ax-dots i { color: #3f5770; font-style: normal }
+.ax-table tr.is-focus td { background: rgba(112, 237, 200, .06) }
