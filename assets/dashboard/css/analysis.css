@@ -101,7 +101,7 @@
 .ax-picto b { font-size: 20px; font-variant-numeric: tabular-nums; color: #f0f5fb }
 .ax-picto b.is-old { color: var(--mint) }
 .ax-picto b.is-death { color: #ff8a7a }
-.ax-picto-note { margin: 8px 0 0; color: var(--muted); font-size: 12px; text-align: center }
+.ax-picto-cap { margin: 0; color: #d9e3ee; font-size: 14px; line-height: 1.5 }
 .ax-picto-rows { display: grid; flex: 1 1 auto; grid-auto-rows: 1fr; gap: 6px; align-content: stretch }
 .ax-picto-row { display: grid; grid-template-columns: 44px auto 14px minmax(0, 1fr) 64px; align-items: center; gap: 8px; border-bottom: 1px solid #1c2a3d }
 .ax-picto-row:last-child { border-bottom: 0 }
@@ -160,24 +160,28 @@
   .ax-screen .ax-table :is(th, td) { padding: clamp(3px, .55svh, 6px) 8px }
 
   /* 화면별 카드 배치 */
-  #ax-age-mortality .ax-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) }
-  #ax-age-mortality #ax-age-share { flex: none; overflow: visible }
-  #ax-age-mortality .ax-cube svg { max-width: 100%; width: 100%; height: auto; max-height: clamp(64px, calc(30svh - 90px), 200px) }
-  #ax-age-mortality .ax-cube figcaption strong { font-size: clamp(15px, 2.3svh, 20px) }
+  #ax-age-mortality .ax-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: clamp(200px, 30svh, 360px) minmax(0, 1fr) }
+  #ax-age-mortality #ax-age-share { overflow: hidden }
+  #ax-age-mortality .ax-cubes { flex: 1 1 0; min-height: 0 }
+  #ax-age-mortality .ax-cube { grid-template-rows: minmax(0, 1fr) auto; min-height: 0 }
+  #ax-age-mortality .ax-cube svg { width: 100%; height: 100%; max-width: 100%; min-height: 0 }
+  #ax-age-mortality .ax-cube figcaption strong { font-size: clamp(14px, 2.1svh, 20px) }
+  #ax-age-mortality .ax-cube figcaption span { font-size: clamp(11px, 1.5svh, 12.5px) }
+  #ax-age-mortality .ax-pie-key { margin-top: clamp(2px, .5svh, 6px); font-size: clamp(10.5px, 1.4svh, 12px) }
   #ax-age-mortality #ax-age-totals { overflow: hidden }
-  #ax-age-mortality .ax-tiles.is-quad { flex: 1 1 0; min-height: 0; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(6px, 1.1svh, 12px) }
-  #ax-age-mortality .ax-tiles.is-quad .ax-tile { padding: clamp(6px, 1.2svh, 14px) 18px }
-  #ax-age-mortality .ax-tiles.is-quad .ax-tile dt { font-size: clamp(12px, 1.6svh, 15px) }
-  #ax-age-mortality .ax-tiles.is-quad .ax-tile dd { font-size: clamp(26px, 4.6svh, 46px) }
+  #ax-age-mortality .ax-tiles.is-quad { flex: 1 1 0; min-height: 0; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(5px, 1svh, 12px) }
+  #ax-age-mortality .ax-tiles.is-quad .ax-tile { padding: clamp(4px, 1svh, 12px) 18px }
+  #ax-age-mortality .ax-tiles.is-quad .ax-tile dt { font-size: clamp(11.5px, 1.5svh, 15px) }
+  #ax-age-mortality .ax-tiles.is-quad .ax-tile dd { font-size: clamp(22px, 4svh, 44px); margin-top: 2px }
   #ax-age-mortality #ax-age-ratio { overflow: hidden }
-  #ax-age-mortality .ax-picto { flex: 1 1 0; min-height: 0 }
+  #ax-age-mortality .ax-picto { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; row-gap: clamp(4px, .9svh, 10px) }
   #ax-age-mortality .ax-picto > section { padding: clamp(6px, 1svh, 12px) 14px }
   #ax-age-mortality .ax-picto h4.audit-heading { font-size: clamp(12px, 1.7svh, 15px); margin-bottom: clamp(2px, .5svh, 6px) }
-  #ax-age-mortality .ax-people.is-big .ax-person { height: clamp(40px, calc(24svh - 110px), 170px) }
+  #ax-age-mortality .ax-people.is-big .ax-person { height: clamp(56px, calc(40svh - 140px), 260px) }
   #ax-age-mortality .ax-picto-rows { min-height: 0; gap: clamp(2px, .5svh, 6px) }
-  #ax-age-mortality .ax-person { height: clamp(14px, calc(7.5svh - 26px), 54px) }
-  #ax-age-mortality .ax-picto b { font-size: clamp(14px, 2.2svh, 20px) }
-  #ax-age-mortality .ax-picto-note { margin-top: clamp(2px, .6svh, 8px); font-size: clamp(10.5px, 1.5svh, 12px) }
+  #ax-age-mortality .ax-person { height: clamp(18px, calc(9.5svh - 28px), 76px) }
+  #ax-age-mortality .ax-picto b { font-size: clamp(14px, 2.4svh, 22px) }
+  #ax-age-mortality .ax-picto-cap { font-size: clamp(12px, 1.7svh, 15px) }
   #ax-age-mortality .ax-picto-pair figcaption { font-size: clamp(11px, 1.6svh, 13px) }
   #ax-age-mortality .ax-picto-pair figure { gap: clamp(2px, .5svh, 6px) }
   #ax-population-zones .ax-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr) }

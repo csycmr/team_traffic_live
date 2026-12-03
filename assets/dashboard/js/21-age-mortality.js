@@ -9,9 +9,9 @@
     const { years, totals: t } = await AX.api("/api/analysis/age-mortality");
     const last = years[years.length - 1];
     AX.cubes(share, [
-      { label: "인구", value: last.elderly_population_share, tone: "muted" },
+      { label: "인구", value: last.elderly_population_share, tone: "death" },
       { label: "보행사고", value: last.elderly_accident_share, tone: "old" },
-      { label: "보행 사망", value: last.elderly_death_share, tone: "death" },
+      { label: "보행 사망", value: last.elderly_death_share, tone: "muted" },
     ], { rest: "65세 미만" });
     share.insertAdjacentHTML("afterbegin", `<p class="ax-lead">${last.year}년 서울에서 65세 이상이 차지하는 비중</p>`);
 
@@ -26,7 +26,7 @@
 
     // 왼쪽: 보행사고 배수(해마다 비슷해 4년 합산 값 하나로), 오른쪽: 연도별 보행 사망 배수
     const x = (v) => AX.fmt(v, 1);
-    const yearly = years.map((y) => `${String(y.year).slice(2)}년 ${x(y.accident_rate_ratio)}`).join(" · ");
+    const deathRatios = years.map((y) => y.death_rate_ratio);
     ratio.innerHTML = `<div class="ax-picto">
       <section class="ax-picto-acc" aria-label="보행사고 배수">
         <h4 class="audit-heading">보행사고 · ${t.first_year}~${t.last_year}년 합산</h4>
@@ -34,7 +34,6 @@
           <figure><figcaption>65세 미만</figcaption>${AX.people(1, "muted", { cls: "is-big" })}<b>1명</b></figure>
           <figure><figcaption>65세 이상</figcaption>${AX.people(t.accident_rate_ratio, "old", { cls: "is-big" })}<b class="is-old">${x(t.accident_rate_ratio)}명</b></figure>
         </div>
-        <p class="ax-picto-note">연도별 ${yearly}배 · 해마다 비슷해 합산값으로 표시</p>
       </section>
       <section class="ax-picto-death" aria-label="연도별 보행 사망 배수">
         <h4 class="audit-heading">보행 사망 · 65세 미만 1명일 때 65세 이상은</h4>
@@ -45,6 +44,8 @@
           <b class="is-death">${x(y.death_rate_ratio)}명</b></div>`).join("")}</div>
       </section>
     </div>`;
-    ratio.insertAdjacentHTML("afterbegin", `<p class="ax-lead">인구 규모를 같게 맞추면, 65세 미만 1명이 다칠 때 65세 이상은 ${x(t.accident_rate_ratio)}명이 다치고, ${last.year}년 보행 사망은 ${x(last.death_rate_ratio)}명이다</p>`);
+    ratio.querySelector(".ax-picto").insertAdjacentHTML("beforeend", `
+      <p class="ax-picto-cap">인구 규모를 같게 맞추면, 65세 미만 1명이 다칠 때 65세 이상은 ${x(t.accident_rate_ratio)}명이 다친다.</p>
+      <p class="ax-picto-cap">65세 미만 1명이 사망할 때 65세 이상은 ${x(Math.min(...deathRatios))}~${x(Math.max(...deathRatios))}명 사망한다.</p>`);
   });
 })();
