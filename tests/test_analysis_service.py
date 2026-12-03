@@ -17,6 +17,9 @@ def test_age_mortality(real_data_dir):
     assert data.totals.other_deaths_per_100_accidents == 0.80
     assert data.totals.accident_rate_ratio == 1.50
     assert data.totals.death_rate_ratio == 6.20
+    for y in data.years:  # 연도별 배수 = 연도별 1만·10만 명당 비율의 비
+        assert y.accident_rate_ratio == pytest.approx(y.elderly_accidents_per_10k / y.other_accidents_per_10k, abs=0.02)
+        assert y.death_rate_ratio == pytest.approx(y.elderly_deaths_per_100k / y.other_deaths_per_100k, abs=0.05)
 
 
 def test_age_mortality_blank_is_error(write_csv):

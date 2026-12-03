@@ -78,6 +78,9 @@ def age_mortality(data_dir: Path | str | None = None) -> AgeMortality:
             "other_accidents_per_10k": round(r.비고령보행사고 / r.비고령인구 * 1e4, 2),
             "elderly_deaths_per_100k": round(r.고령보행사망 / r.고령인구 * 1e5, 2),
             "other_deaths_per_100k": round(r.비고령보행사망 / r.비고령인구 * 1e5, 2),
+            # 인구 대비 비율의 고령/비고령 배수 — 사고·사망을 같은 축(배)에서 비교하기 위한 값
+            "accident_rate_ratio": round((r.고령보행사고 / r.고령인구) / (r.비고령보행사고 / r.비고령인구), 2),
+            "death_rate_ratio": round((r.고령보행사망 / r.고령인구) / (r.비고령보행사망 / r.비고령인구), 2),
         })
     t = data[columns[1:]].sum()
     totals = {

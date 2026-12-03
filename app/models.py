@@ -321,6 +321,8 @@ class AgeMortalityYear(BaseModel):
     other_accidents_per_10k: float
     elderly_deaths_per_100k: float
     other_deaths_per_100k: float
+    accident_rate_ratio: float  # 그해 인구 대비 보행사고 고령/비고령(배)
+    death_rate_ratio: float  # 그해 인구 대비 보행 사망 고령/비고령(배)
 
 
 class AgeMortalityTotals(BaseModel):
