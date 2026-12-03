@@ -412,8 +412,73 @@ def _supplemental_visuals() -> list[dict]:
             ["여러 기준시점과 표본 이동량을 결합한 취재 우선순위용 비교표입니다."],
         )
 
+    def child_accident_trend():
+        frame = _read("10_어린이보호구역_교통안전_요약.csv")
+        frame = frame[(frame["자료구분"] == "전체 교통사고") & frame["사고연도"].notna()].sort_values("사고연도")
+        return {
+            "id": "child-traffic-trend",
+            "title": "전국 12세 이하 교통사고·사망 추이",
+            "subtitle": "어린이보호구역 정책의 비교 선례로 쓰이는 전국 추이입니다.",
+            "chart_type": "line",
+            "labels": frame["사고연도"].astype(int).astype(str).tolist(),
+            "series": [
+                _series("사고", frame["사고건수"], "#2878b5"),
+                _series("사망", frame["사망자수"], "#c04444"),
+            ],
+            "unit": "건·명",
+            "source": "대시보드 어린이 선례 그래프 · 10_어린이보호구역_교통안전_요약.csv",
+            "verification": "CHECKED",
+            "limitations": ["전국 모든 도로의 어린이 사고이며 보호구역 안에서만 발생한 사고가 아닙니다."],
+        }
+
+    def national_death_composition():
+        frame = _read("17_전국사망자_막대도넛.csv").sort_values("연도")
+        return {
+            "id": "national-elderly-death-composition",
+            "title": "전국 교통사고 사망자 중 65세 이상 비중",
+            "subtitle": "대시보드 막대·도넛 그래프의 연도별 핵심 수치를 한 계열로 봅니다.",
+            "chart_type": "line",
+            "labels": frame["연도"].astype(str).tolist(),
+            "series": [_series("65세 이상 비중", frame["65세이상_비중(%)"], "#c04444")],
+            "unit": "%",
+            "source": "대시보드 전국 사망자 막대·도넛 · 17_전국사망자_막대도넛.csv",
+            "verification": "CHECKED",
+            "limitations": ["사망자 수 비중이며 사고 발생 위험률이나 인구 대비 사망률이 아닙니다."],
+        }
+
+    def protection_budget_table():
+        frame = _read("14_서울시예산_2026.csv")
+        frame = frame[
+            frame["항목"].fillna("").str.contains("보호구역 개선") & frame["2026예산_천원"].notna()
+        ].drop_duplicates("항목")
+        return _table(
+            "서울시 보호구역 개선사업 예산 비교",
+            "2025년 예산과 2026년 편성액 및 증감을 비교합니다.",
+            "대시보드 예산 그래프 · 14_서울시예산_2026.csv",
+            ["사업", "2025(천원)", "2026(천원)", "증감(천원)"],
+            [[r["항목"], r["2025예산_천원"], r["2026예산_천원"], r["증감_천원"]] for _, r in frame.iterrows()],
+            "protection-budget-table", "CHECKED",
+            ["예산서 편성액이며 실제 집행액이나 사업 효과가 아닙니다."],
+        )
+
+    def zone_facility_map_table():
+        frame = _read("04_보호구역_마스터.csv").sort_values(["자치구명", "시설명"])
+        return _table(
+            "서울 노인보호구역 시설 지도 목록",
+            "대시보드 시설 지도에 쓰이는 보호구역 명단을 자치구·시설·지정연도로 정리했습니다.",
+            "대시보드 보호구역 시설 지도 · 04_보호구역_마스터.csv",
+            ["자치구", "시설", "위치", "지정연도", "경계기록"],
+            [[r["자치구명"], r["시설명"], r["위치"], r["지정연도"], r["API경계기록수"]]
+             for _, r in frame.head(50).iterrows()],
+            "zone-facility-map-list", "CHECKED",
+            ["기사 화면에는 지도 대신 목록으로 표시하며, 전체 명단 중 앞 50건을 제공합니다."],
+            "map-source",
+        )
+
     for builder in (hotspot_map_table, repeat_hotspots, zone_accident_context,
-                    age_group_comparison, district_risk_table):
+                    age_group_comparison, district_risk_table, child_accident_trend,
+                    national_death_composition, protection_budget_table,
+                    zone_facility_map_table):
         item = _safe(builder)
         if item is not None:
             result.append(item)
