@@ -107,6 +107,54 @@ window.AX = (() => {
       }).join("")}</div>`;
   }
 
+
+  // 격차 막대: 0을 가운데 두고 양수는 오른쪽(위험 몫이 더 큼), 음수는 왼쪽(보호구역 몫이 더 큼).
+  // rows: {label, value, a, b} — value = b − a(%p), a·b는 원래 두 값(%)
+  function diverging(element, rows, { posLabel, negLabel, format = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), 1) } = {}) {
+    const top = Math.max(...rows.map((row) => Math.abs(row.value)), 0.1) * 1.05;
+    element.innerHTML = `<div class="ax-div-head"><span>◀ ${escapeHtml(negLabel)}</span><span>${escapeHtml(posLabel)} ▶</span></div>
+      <div class="ax-diverging is-dense" role="list">${rows.map((row) => {
+        const width = Math.abs(row.value) / top * 50;
+        const side = row.value >= 0 ? `left:50%;width:${width}%` : `left:${50 - width}%;width:${width}%`;
+        return `<div class="ax-div-row" role="listitem">
+          <span class="ax-label">${escapeHtml(row.label)}</span>
+          <span class="ax-div-track"><span class="ax-div-zero"></span><span class="ax-div-bar" data-tone="${row.value >= 0 ? "old" : "zone"}" style="${side}"></span></span>
+          <span class="ax-value"><b>${escapeHtml(format(row.value))}%p</b> <small>${fmt(row.a, 1)}% → ${fmt(row.b, 1)}%</small></span>
+        </div>`;
+      }).join("")}</div>`;
+  }
+
+  // 원형 막대: 기준 원(0)에서 양수는 바깥, 음수는 안쪽으로 뻗는다. rows: {label, value}
+  function radial(element, rows, { format = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), 1), label } = {}) {
+    const size = 640, c = size / 2, zero = 150, outer = 238, inner = 70;
+    const top = Math.max(...rows.map((row) => Math.abs(row.value)), 0.1);
+    const step = (Math.PI * 2) / rows.length, pad = step * 0.14;
+    const point = (r, a) => [c + r * Math.sin(a), c - r * Math.cos(a)];
+    const arc = (r0, r1, a0, a1) => {
+      const [x0, y0] = point(r0, a0), [x1, y1] = point(r1, a0), [x2, y2] = point(r1, a1), [x3, y3] = point(r0, a1);
+      const big = a1 - a0 > Math.PI ? 1 : 0, sweep0 = r1 >= r0 ? 1 : 1;
+      return `M${x0},${y0}L${x1},${y1}A${r1},${r1} 0 ${big} ${sweep0} ${x2},${y2}L${x3},${y3}A${r0},${r0} 0 ${big} 0 ${x0},${y0}Z`;
+    };
+    const rings = [-1, -0.5, 0.5, 1].map((t) => zero + (t > 0 ? (outer - zero) : (zero - inner)) * t);
+    const parts = rows.map((row, i) => {
+      const a0 = i * step + pad, a1 = (i + 1) * step - pad, mid = (a0 + a1) / 2;
+      const r = row.value >= 0 ? zero + (outer - zero) * row.value / top : zero - (zero - inner) * Math.abs(row.value) / top;
+      const color = row.value >= 0 ? TONE_COLOR.old : TONE_COLOR.zone;
+      const deg = mid * 180 / Math.PI, flip = deg > 180;
+      const [lx, ly] = point(outer + 12, mid);
+      const rot = flip ? deg + 90 : deg - 90;
+      return `<path d="${arc(Math.min(zero, r), Math.max(zero, r), a0, a1)}" fill="${color}"><title>${escapeHtml(row.label)} ${format(row.value)}%p</title></path>
+        <text x="${lx}" y="${ly}" transform="rotate(${rot} ${lx} ${ly})" text-anchor="${flip ? "end" : "start"}" dominant-baseline="middle">${escapeHtml(row.label)} <tspan class="ax-radial-num">${format(row.value)}</tspan></text>`;
+    }).join("");
+    element.innerHTML = `<svg class="ax-radial" viewBox="0 0 ${size} ${size}" role="img" aria-label="${escapeHtml(label || "")}">
+      ${rings.map((r) => `<circle cx="${c}" cy="${c}" r="${r}" class="ax-radial-ring"/>`).join("")}
+      <circle cx="${c}" cy="${c}" r="${zero}" class="ax-radial-zero"/>
+      ${parts}
+      <text x="${c}" y="${c - 8}" text-anchor="middle" class="ax-radial-center">기준선 = 0</text>
+      <text x="${c}" y="${c + 12}" text-anchor="middle" class="ax-radial-center">바깥 +, 안쪽 −(%p)</text>
+    </svg>`;
+  }
+
   // columns: [{key, label, num?, html?}] — html이면 값이 이미 안전한 HTML
   function table(element, columns, rows, { focus } = {}) {
     element.innerHTML = `<div class="ax-table-wrap" tabindex="0"><table class="ax-table">
@@ -121,5 +169,5 @@ window.AX = (() => {
     element.innerHTML = `<dl class="ax-tiles">${items.map((item) => `<div class="ax-tile"><dt>${escapeHtml(item.label)}</dt><dd>${escapeHtml(item.value)}${item.unit ? `<small>${escapeHtml(item.unit)}</small>` : ""}</dd></div>`).join("")}</dl>`;
   }
 
-  return { api, num, fmt, escapeHtml, run, status, bars, pairBars, line, dumbbell, table, tiles };
+  return { api, num, fmt, escapeHtml, run, status, bars, pairBars, line, dumbbell, diverging, radial, table, tiles };
 })();

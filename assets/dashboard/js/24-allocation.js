@@ -1,4 +1,4 @@
-// 자료 4 · 자치구별 고령 보행 위험과 노인보호구역 배분 (/api/analysis/allocation ← 41번)
+// 자료 4 · 자치구별 고령 보행 위험과 노인보호구역 배분, 격차 막대 (/api/analysis/allocation ← 41번)
 (() => {
   const chart = document.getElementById("ax-allocation-chart");
   const riskSelect = document.getElementById("ax-allocation-risk");
@@ -16,14 +16,14 @@
     const data = await AX.api("/api/analysis/allocation");
     const draw = () => {
       const risk = RISK[riskSelect.value], supply = SUPPLY[supplySelect.value];
-      const rows = data.districts.map((d) => ({ label: d.district, a: d[supply.key], b: d[risk.key] }))
-        .sort((p, q) => (q.b - q.a) - (p.b - p.a));
-      AX.dumbbell(chart, rows, { nameA: `${supply.name} 비중`, nameB: `${risk.name} 비중` });
+      const rows = data.districts.map((d) => ({ label: d.district, a: d[supply.key], b: d[risk.key], value: d[risk.key] - d[supply.key] }))
+        .sort((p, q) => q.value - p.value);
+      AX.diverging(chart, rows, { posLabel: `${risk.name} 몫이 더 큼(보호구역 부족)`, negLabel: `${supply.name} 몫이 더 큼` });
       const rho = Object.entries(RISK).map(([key, item]) => {
         const found = data.correlations.find((c) => c.supply === supplySelect.value && c.risk === key);
         return `${item.name} ${AX.fmt(found?.spearman, 2)}`;
       });
-      summary.textContent = `${supply.name}와 각 위험 지표의 25개 구 순위상관(스피어만): ${rho.join(" · ")}. 위에서부터 위험 몫이 보호구역 몫보다 큰 구.`;
+      summary.textContent = `${supply.name}와 각 위험 지표의 25개 구 순위상관(스피어만): ${rho.join(" · ")}. 막대 = 위험 몫 − 보호구역 몫(%p). 오른쪽 끝 작은 글씨는 보호구역 몫 → 위험 몫.`;
     };
     riskSelect.addEventListener("change", draw);
     supplySelect.addEventListener("change", draw);

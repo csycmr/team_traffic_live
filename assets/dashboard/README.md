@@ -44,7 +44,8 @@
 | `js/21-age-mortality.js` | 자료 1 연령집단별 보행사고·사망 | `/age-mortality` ← 42 |
 | `js/22-population-zones.js` | 자료 2 어린이·고령 인구와 보호구역 수 | `/population-zones` ← 25, 26 |
 | `js/23-walking.js` | 자료 3 고령층 도보 이동 | `/walking` ← 27, 29 |
-| `js/24-allocation.js` | 자료 4 자치구별 위험과 보호구역 배분 | `/allocation` ← 41 |
+| `js/24-allocation.js` | 자료 4 자치구별 위험과 보호구역 배분(격차 막대) | `/allocation` ← 41 |
+| `js/24b-allocation-radial.js` | 자료 4-2 같은 자료를 원형 막대로(비교용) | `/allocation` ← 41 |
 | `js/25-zone-inside.js` | 자료 5 보호구역 경계 안·주변 100m 사고 | `/zone-accidents` ← 38, 39 |
 | `js/26-repeat-hotspots.js` | 자료 6 반복 사고다발지역 | `/repeat-hotspots` ← 40 |
 | `js/27-facility-types.js` | 자료 7 지정 대상 시설 유형 | `/facility-types` ← 33, 34 |

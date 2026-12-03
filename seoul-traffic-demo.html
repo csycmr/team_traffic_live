@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="./assets/dashboard/css/main.css?v=20261203">
 <link rel="stylesheet" href="./assets/oecd-rankings.css">
 <link rel="stylesheet" href="./assets/national-fatalities.css">
-<link rel="stylesheet" href="./assets/dashboard/css/analysis.css?v=20261203c">
+<link rel="stylesheet" href="./assets/dashboard/css/analysis.css?v=20261203e">
 <link rel="stylesheet" href="./assets/dashboard/css/newsroom-actions.css?v=20261203">
 <link rel="stylesheet" href="./assets/dashboard/css/header-overrides.css?v=20261203">
 <link rel="stylesheet" href="./assets/dashboard/css/motion.css?v=20261203">
@@ -1360,10 +1360,10 @@
 </section>
 <section class="oecd-screen story-screen ax-screen" id="ax-allocation" aria-labelledby="ax-allocation-title">
   <header class="traffic-header story-header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-allocation-title">자료 4 · 자치구별 고령 보행 위험과 노인보호구역 배분</h2></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-allocation-title">자료 4 · 자치구별 고령 보행 위험과 노인보호구역 배분 (격차 막대)</h2></div>
     <nav class="header-meta" aria-label="분석 자료 이동">
       <a class="traffic-jump" href="#ax-walking"><span aria-hidden="true">▲</span> 고령층 도보 이동</a>
-      <a class="traffic-jump" href="#ax-zone-inside">보호구역 안팎 사고 <span aria-hidden="true">▼</span></a>
+      <a class="traffic-jump" href="#ax-allocation-radial">원형 막대로 보기 <span aria-hidden="true">▼</span></a>
       <button class="traffic-jump background-video-toggle" type="button" aria-label="배경 영상" aria-pressed="false"><span aria-hidden="true">배경 영상 꺼짐</span></button>
     </nav>
   </header>
@@ -1388,11 +1388,41 @@
     <p class="ax-note">다발지역 0곳은 사고 0건이 아닙니다. 경계 면적은 경찰청 2026년 경계 190곳의 평면 근사 합으로 도로 연장이 아닙니다. 자료: <a href="./data/41_서울_자치구별_고령보행위험_보호구역배분.csv">41번 CSV</a> (01·29·36번 결합)</p>
   </div>
 </section>
+<section class="oecd-screen story-screen ax-screen" id="ax-allocation-radial" aria-labelledby="ax-allocation-radial-title">
+  <header class="traffic-header story-header">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-allocation-radial-title">자료 4-2 · 같은 자료를 원형 막대로 보기</h2></div>
+    <nav class="header-meta" aria-label="분석 자료 이동">
+      <a class="traffic-jump" href="#ax-allocation"><span aria-hidden="true">▲</span> 격차 막대로 보기</a>
+      <a class="traffic-jump" href="#ax-zone-inside">보호구역 안팎 사고 <span aria-hidden="true">▼</span></a>
+      <button class="traffic-jump background-video-toggle" type="button" aria-label="배경 영상" aria-pressed="false"><span aria-hidden="true">배경 영상 꺼짐</span></button>
+    </nav>
+  </header>
+  <div class="oecd-content ax-content">
+    <section class="audit-diagnosis" aria-labelledby="ax-radial-chart-title">
+      <h3 class="audit-heading" id="ax-radial-chart-title">위험 몫 − 보호구역 몫 (%p)</h3>
+      <div class="ax-controls">
+        <label>위험 지표 <select id="ax-radial-risk">
+          <option value="hotspot">고령 보행 사고다발지역(2025)</option>
+          <option value="accident">고령 보행사고(2025)</option>
+          <option value="death">고령 보행 사망(2022~25)</option>
+          <option value="walk">70세 이상 도보 도착량</option>
+        </select></label>
+        <label>공급 지표 <select id="ax-radial-supply">
+          <option value="count">노인보호구역 수(2025)</option>
+          <option value="area">노인보호구역 경계 면적(2026 경계)</option>
+        </select></label>
+      </div>
+      <div id="ax-radial-chart"></div>
+      <p class="ax-note" id="ax-radial-summary"></p>
+    </section>
+    <p class="ax-note">자료 4와 같은 41번 자료·같은 계산입니다. 표현 방식 비교용 화면으로, 구성 확정 때 하나만 남깁니다.</p>
+  </div>
+</section>
 <section class="oecd-screen story-screen ax-screen" id="ax-zone-inside" aria-labelledby="ax-zone-inside-title">
   <header class="traffic-header story-header">
     <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-zone-inside-title">자료 5 · 노인보호구역 경계 안과 주변 100m의 사고</h2></div>
     <nav class="header-meta" aria-label="분석 자료 이동">
-      <a class="traffic-jump" href="#ax-allocation"><span aria-hidden="true">▲</span> 위험과 보호구역 배분</a>
+      <a class="traffic-jump" href="#ax-allocation-radial"><span aria-hidden="true">▲</span> 원형 막대로 보기</a>
       <a class="traffic-jump" href="#ax-repeat-hotspots">반복 사고다발지역 <span aria-hidden="true">▼</span></a>
       <button class="traffic-jump background-video-toggle" type="button" aria-label="배경 영상" aria-pressed="false"><span aria-hidden="true">배경 영상 꺼짐</span></button>
     </nav>
@@ -1522,11 +1552,12 @@
 <script src="./assets/dashboard/js/08-statistics.js?v=20261203"></script>
 
 <!-- 분석 자료 모음 -->
-<script src="./assets/dashboard/js/20-analysis-utils.js?v=20261203c"></script>
+<script src="./assets/dashboard/js/20-analysis-utils.js?v=20261203e"></script>
 <script src="./assets/dashboard/js/21-age-mortality.js?v=20261203c"></script>
 <script src="./assets/dashboard/js/22-population-zones.js?v=20261203c"></script>
 <script src="./assets/dashboard/js/23-walking.js?v=20261203d"></script>
-<script src="./assets/dashboard/js/24-allocation.js?v=20261203c"></script>
+<script src="./assets/dashboard/js/24-allocation.js?v=20261203e"></script>
+<script src="./assets/dashboard/js/24b-allocation-radial.js?v=20261203e"></script>
 <script src="./assets/dashboard/js/25-zone-inside.js?v=20261203c"></script>
 <script src="./assets/dashboard/js/26-repeat-hotspots.js?v=20261203c"></script>
 <script src="./assets/dashboard/js/27-facility-types.js?v=20261203c"></script>
