@@ -1,0 +1,55 @@
+@media (prefers-reduced-motion: no-preference) {
+  .change-map.graph-waiting path { fill: #718092 !important }
+  .change-map.graph-visible path {
+    animation: district-fill-in 650ms ease-out var(--district-delay, 0ms) backwards;
+  }
+  @keyframes district-fill-in { from { fill: #718092 } }
+
+  .designation-card:is(.graph-waiting, .graph-visible) polyline { stroke-dasharray: 1 }
+  .designation-card.graph-waiting polyline { stroke-dashoffset: 1 }
+  .designation-card.graph-visible polyline { animation: designation-line-in 950ms linear both }
+  @keyframes designation-line-in { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+
+  .designation-card.graph-waiting .designation-mark { opacity: 0 }
+  .designation-card.graph-visible .designation-mark {
+    animation: designation-mark-in 180ms ease-out var(--mark-delay, 950ms) backwards;
+  }
+  @keyframes designation-mark-in { from { opacity: 0 } to { opacity: 1 } }
+}
+/* Use one size for notes below charts, including live selection details. */
+body :is(.oecd-sources, .oecd-sources p, .panel-source, .safety-board-note,
+         .policy-source, .review-source, .review-method p, .overlap-note,
+         .national-note, figcaption.muted, .designation-card output, #zone-budget p.muted) {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.designation-card output { color: var(--muted) }
+
+#zone-budget .budget-layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px }
+.budget-layout .policy-law-table { min-width: 0 }
+.budget-chart-stack { display: grid; gap: 18px; min-width: 0 }
+#zone-budget .budget-layout { align-items: start; gap: 18px }
+.budget-chart { --plot-height: clamp(130px, 19svh, 210px); margin-top: 12px }
+.budget-plot { display: grid; grid-template-columns: auto repeat(2, minmax(0, 1fr)); column-gap: 8px }
+.budget-unit, .budget-group p, .budget-y-axis { color: var(--muted); font-size: 12px }
+.budget-y-axis { display: flex; flex-direction: column; justify-content: space-between; align-items: end; height: var(--plot-height); line-height: 1 }
+.budget-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(to top, transparent 0 calc(20% - 1px), var(--line) calc(20% - 1px) 20%) }
+.budget-track { display: flex; align-items: end; justify-content: center; position: relative; height: var(--plot-height) }
+.budget-bar { position: relative; width: min(66%, 64px); border-radius: 4px 4px 0 0; background: #83a9d1 }
+.budget-track + .budget-track .budget-bar { background: var(--mint) }
+@media (prefers-reduced-motion: no-preference) {
+  .budget-bar { transform-origin: center bottom }
+  .budget-chart.chart-awaiting .budget-bar { transform: scaleY(0) }
+  .budget-chart.chart-entered .budget-bar { animation: audit-trend-rise 850ms ease-out both }
+  .budget-chart.chart-awaiting .budget-bar strong { opacity: 0 }
+  .budget-chart.chart-entered .budget-bar strong { animation: reveal-metric-value 180ms ease-out 800ms both }
+}
+.budget-bar strong { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: clamp(10px, 1vw, 13px) }
+.budget-years { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 12px; color: var(--muted) }
+.budget-group { text-align: center }
+.budget-group h4 { margin: 7px 0 4px; font-size: 14px }
+.budget-group p { margin: 0 }
+@media (max-width: 900px) {
+  #zone-budget .budget-layout { grid-template-columns: minmax(0, 1fr) }
+}

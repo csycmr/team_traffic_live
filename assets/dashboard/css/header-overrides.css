@@ -1,0 +1,23 @@
+.traffic-header { flex-wrap: wrap }
+.traffic-header .header-meta { min-width: 0; max-width: 100%; flex-wrap: wrap; justify-content: flex-end; margin-inline-start: auto }
+.traffic-header .header-meta a.traffic-jump {
+  max-width: min(36ch, 100%); white-space: normal; line-height: 1.25;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+.page-edges {
+  --edge-size: 58px;
+  --edge-small: 44px;
+  position: fixed; left: 24px; bottom: 24px; z-index: 9999;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.page-edges button {
+  display: grid; place-items: center; width: var(--edge-size); height: var(--edge-size);
+  padding: 0; border: 1px solid #70edc8; border-radius: 50%; background: #102133;
+  color: #70edc8; font: 700 12px/1.15 Pretendard, sans-serif; cursor: pointer;
+}
+.page-edges button:first-child { width: var(--edge-small); height: var(--edge-small) }
+.page-edges button:hover { background: #193348 }
+.page-edges button:focus-visible { outline: 2px solid white; outline-offset: 2px }
+@media (max-width: 768px) {
+  .page-edges { --edge-size: 52px; --edge-small: 42px; left: 16px; bottom: 16px }
+}

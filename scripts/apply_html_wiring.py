@@ -1,5 +1,9 @@
 """seoul-traffic-demo.html에 FastAPI·Flask 연결 코드를 한 번에 적용한다.
 
+[사용 중단 2026-12-03] 대시보드 CSS·JS를 assets/dashboard/로 분리한 뒤로는
+이 스크립트가 찾는 코드 대부분이 HTML 밖에 있어 실행하면 실패한다.
+이미 적용이 끝난 일회성 작업 기록으로만 남긴다.
+
 사용 (프로젝트 루트에서):
   .\\.venv\\Scripts\\python.exe scripts\\apply_html_wiring.py
   .\\.venv\\Scripts\\python.exe scripts\\apply_html_wiring.py 다른파일.html
