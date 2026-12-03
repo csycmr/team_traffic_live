@@ -1,41 +1,11 @@
-// 분석 자료 모음(ax-*) 공통 도구: data/ 폴더의 CSV·JSON을 읽고 막대·선·덤벨·표를 그린다.
-// 수치는 모두 저장소 data/ 파일에서 읽어 계산한다(화면에 수치를 직접 적지 않는다).
+// 분석 자료 모음(ax-*) 공통 도구: /api/analysis/* 응답을 받아 막대·선·덤벨·표를 그린다.
+// 수치 계산은 app/services/analysis_service.py가 하고, 여기서는 그리기만 한다.
 window.AX = (() => {
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  function parseCsv(text) {
-    const rows = [];
-    let row = [], field = "", quoted = false;
-    text = text.replace(/^﻿/, "");
-    for (let i = 0; i < text.length; i += 1) {
-      const c = text[i];
-      if (quoted) {
-        if (c === '"' && text[i + 1] === '"') { field += '"'; i += 1; }
-        else if (c === '"') quoted = false;
-        else field += c;
-      } else if (c === '"') quoted = true;
-      else if (c === ",") { row.push(field); field = ""; }
-      else if (c === "\n" || c === "\r") {
-        if (c === "\r" && text[i + 1] === "\n") i += 1;
-        row.push(field); field = "";
-        if (row.length > 1 || row[0] !== "") rows.push(row);
-        row = [];
-      } else field += c;
-    }
-    if (field !== "" || row.length) { row.push(field); rows.push(row); }
-    const header = rows.shift() || [];
-    return rows.map((cells) => Object.fromEntries(header.map((name, index) => [name, cells[index] ?? ""])));
-  }
-
-  const dataUrl = (name) => "./data/" + name.split("/").map(encodeURIComponent).join("/");
-  async function csv(name) {
-    const response = await fetch(dataUrl(name));
-    if (!response.ok) throw new Error(`${name} 응답 오류: ${response.status}`);
-    return parseCsv(await response.text());
-  }
-  async function json(name) {
-    const response = await fetch(dataUrl(name));
-    if (!response.ok) throw new Error(`${name} 응답 오류: ${response.status}`);
+  async function api(path) {
+    const response = await fetch(window.API_BASE + path);
+    if (!response.ok) throw new Error(`${path} 응답 오류: ${response.status}`);
     return response.json();
   }
 
@@ -43,8 +13,6 @@ window.AX = (() => {
   const fmt = (value, digits = 0) => Number.isFinite(value)
     ? new Intl.NumberFormat("ko-KR", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
     : "—";
-  const sum = (rows, key) => rows.reduce((total, row) => total + (Number.isFinite(num(row[key])) ? num(row[key]) : 0), 0);
-  const groupBy = (rows, key) => rows.reduce((map, row) => (map.get(row[key]) || map.set(row[key], []).get(row[key])).push(row) && map, new Map());
 
   function status(element, message, isError = false) {
     if (!element) return;
@@ -153,25 +121,5 @@ window.AX = (() => {
     element.innerHTML = `<dl class="ax-tiles">${items.map((item) => `<div class="ax-tile"><dt>${escapeHtml(item.label)}</dt><dd>${escapeHtml(item.value)}${item.unit ? `<small>${escapeHtml(item.unit)}</small>` : ""}</dd></div>`).join("")}</dl>`;
   }
 
-  // 스피어만 순위상관(동순위는 평균 순위)
-  function spearman(a, b) {
-    const rank = (values) => {
-      const order = values.map((v, i) => [v, i]).sort((p, q) => p[0] - q[0]);
-      const ranks = Array(values.length);
-      for (let i = 0; i < order.length;) {
-        let j = i;
-        while (j + 1 < order.length && order[j + 1][0] === order[i][0]) j += 1;
-        for (let k = i; k <= j; k += 1) ranks[order[k][1]] = (i + j) / 2 + 1;
-        i = j + 1;
-      }
-      return ranks;
-    };
-    const ra = rank(a), rb = rank(b), n = a.length;
-    const mean = (n + 1) / 2;
-    let cov = 0, va = 0, vb = 0;
-    for (let i = 0; i < n; i += 1) { cov += (ra[i] - mean) * (rb[i] - mean); va += (ra[i] - mean) ** 2; vb += (rb[i] - mean) ** 2; }
-    return cov / Math.sqrt(va * vb);
-  }
-
-  return { csv, json, num, fmt, sum, groupBy, escapeHtml, run, status, bars, pairBars, line, dumbbell, table, tiles, spearman };
+  return { api, num, fmt, escapeHtml, run, status, bars, pairBars, line, dumbbell, table, tiles };
 })();

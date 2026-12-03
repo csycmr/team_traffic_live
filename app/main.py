@@ -8,6 +8,16 @@ from app.config import get_settings, load_settings
 from app.errors import ServiceError
 from app.models import (
     AccidentTrend,
+    AgeMortality,
+    CrashDetail,
+    ElderlyWalking,
+    FacilityTypes,
+    NewZones,
+    PopulationZones,
+    RepeatHotspots,
+    ZoneAccidents,
+    ZoneAllocation,
+    ZoneCameras,
     ChildCameraEffect,
     ChildPedestrian,
     DistrictComparison,
@@ -27,6 +37,7 @@ from app.models import (
 )
 from app.services import (
     accident_service,
+    analysis_service,
     budget_service,
     cctv_service,
     citydata_service,
@@ -141,6 +152,57 @@ def get_hotspot_review():
 @app.get("/api/statistics/elderly-population", response_model=ElderlyPopulation)
 def get_elderly_population():
     return population_service.elderly_population()
+
+
+# ── 분석 자료 모음(대시보드 '자료 1~10') ──────────────────────
+@app.get("/api/analysis/age-mortality", response_model=AgeMortality)
+def get_age_mortality():
+    return analysis_service.age_mortality()
+
+
+@app.get("/api/analysis/population-zones", response_model=PopulationZones)
+def get_population_zones():
+    return analysis_service.population_zones()
+
+
+@app.get("/api/analysis/walking", response_model=ElderlyWalking)
+def get_elderly_walking():
+    return analysis_service.elderly_walking()
+
+
+@app.get("/api/analysis/allocation", response_model=ZoneAllocation)
+def get_zone_allocation():
+    return analysis_service.zone_allocation()
+
+
+@app.get("/api/analysis/zone-accidents", response_model=ZoneAccidents)
+def get_zone_accidents():
+    return analysis_service.zone_accidents()
+
+
+@app.get("/api/analysis/repeat-hotspots", response_model=RepeatHotspots)
+def get_repeat_hotspots():
+    return analysis_service.repeat_hotspots()
+
+
+@app.get("/api/analysis/facility-types", response_model=FacilityTypes)
+def get_facility_types():
+    return analysis_service.facility_types()
+
+
+@app.get("/api/analysis/new-zones", response_model=NewZones)
+def get_new_zones():
+    return analysis_service.new_zones()
+
+
+@app.get("/api/analysis/cameras", response_model=ZoneCameras)
+def get_zone_cameras():
+    return analysis_service.zone_cameras()
+
+
+@app.get("/api/analysis/crash-detail", response_model=CrashDetail)
+def get_crash_detail():
+    return analysis_service.crash_detail()
 
 
 @app.get("/api/cctv")

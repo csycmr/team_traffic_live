@@ -35,19 +35,19 @@
 
 ## 분석 자료 모음 (2026-12-03 추가)
 
-`#policy-alternatives` 뒤에 붙인 '자료 1~10' 화면. 구성 순서·가감을 정하기 전에 수집·분석 자료를 빠짐없이 늘어놓은 영역이다. 수치는 브라우저가 `data/` 파일(Flask `/data/`)을 읽어 계산한다.
+`#policy-alternatives` 뒤에 붙인 '자료 1~10' 화면. 구성 순서·가감을 정하기 전에 수집·분석 자료를 빠짐없이 늘어놓은 영역이다. 기존 화면과 같이 수치는 FastAPI `/api/analysis/*`(`app/services/analysis_service.py`, 테스트 `tests/test_analysis_service.py`)가 계산하고, JS는 `window.API_BASE`로 받아 그리기만 한다.
 
-| 파일 | 화면 | 자료 |
+| 파일 | 화면 | API(`/api/analysis`) ← 자료 |
 | --- | --- | --- |
 | `css/analysis.css` | 공통 스타일(`ax-*`) | — |
-| `js/20-analysis-utils.js` | 공통 도구 `window.AX`(CSV 읽기, 막대·선·덤벨·표, 스피어만) | — |
-| `js/21-age-mortality.js` | 자료 1 연령집단별 보행사고·사망 | 42 |
-| `js/22-population-zones.js` | 자료 2 어린이·고령 인구와 보호구역 수 | 25, 26 |
-| `js/23-walking.js` | 자료 3 고령층 도보 이동 | 27, 29 |
-| `js/24-allocation.js` | 자료 4 자치구별 위험과 보호구역 배분 | 41 |
-| `js/25-zone-inside.js` | 자료 5 보호구역 경계 안·주변 100m 사고 | 38, 39 |
-| `js/26-repeat-hotspots.js` | 자료 6 반복 사고다발지역 | 40 |
-| `js/27-facility-types.js` | 자료 7 지정 대상 시설 유형 | 33, 34 |
-| `js/28-new-zones.js` | 자료 8 2023~25 신규 지정 | 23, 24 |
-| `js/29-cameras.js` | 자료 9 단속카메라·CCTV | 30, 32 |
-| `js/30-crash-detail.js` | 자료 10 동대문·도봉 사고 상세 | 02 |
+| `js/20-analysis-utils.js` | 공통 도구 `window.AX`(API 호출, 막대·선·덤벨·표) | — |
+| `js/21-age-mortality.js` | 자료 1 연령집단별 보행사고·사망 | `/age-mortality` ← 42 |
+| `js/22-population-zones.js` | 자료 2 어린이·고령 인구와 보호구역 수 | `/population-zones` ← 25, 26 |
+| `js/23-walking.js` | 자료 3 고령층 도보 이동 | `/walking` ← 27, 29 |
+| `js/24-allocation.js` | 자료 4 자치구별 위험과 보호구역 배분 | `/allocation` ← 41 |
+| `js/25-zone-inside.js` | 자료 5 보호구역 경계 안·주변 100m 사고 | `/zone-accidents` ← 38, 39 |
+| `js/26-repeat-hotspots.js` | 자료 6 반복 사고다발지역 | `/repeat-hotspots` ← 40 |
+| `js/27-facility-types.js` | 자료 7 지정 대상 시설 유형 | `/facility-types` ← 33, 34 |
+| `js/28-new-zones.js` | 자료 8 2023~25 신규 지정 | `/new-zones` ← 23, 24 |
+| `js/29-cameras.js` | 자료 9 단속카메라·CCTV | `/cameras` ← 30, 32 |
+| `js/30-crash-detail.js` | 자료 10 동대문·도봉 사고 상세 | `/crash-detail` ← 02 |

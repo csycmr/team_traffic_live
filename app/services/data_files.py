@@ -30,6 +30,23 @@ ACCIDENT_TREND_FILE = "15_TAAS_시도시군구_교통사고_2020-2025.csv"
 NATIONAL_DEATHS_FILE = "17_전국사망자_막대도넛.csv"
 ELDERLY_POPULATION_FILE = "18_전국_65세이상_주민등록인구.csv"
 BOUNDARY_FILE = "08_서울_자치구_경계.geojson"
+# 분석 자료 모음(/api/analysis/*)
+CRASH_DETAIL_FILE = "02_사고상세_동대문도봉.csv"
+NEW_ZONE_FILE = "23_노인보호구역_신규지정이력.csv"
+NEW_ZONE_ROAD_FILE = "24_노인보호구역_지정도로구간.csv"
+ZONE_SUPPLY_FILE = "25_서울_어린이노인보호구역_연도별.csv"
+CHILD_ELDERLY_POPULATION_FILE = "26_서울_어린이고령인구_연도별.csv"
+WALK_AGE_FILE = "27_서울_연령별_계절표본_도보이동.csv"
+WALK_DISTRICT_FILE = "29_서울_자치구별_고령층도보이동_보호구역.csv"
+ZONE_FACILITY_ROSTER_FILE = "30_서울_노인보호구역_안전시설_명단대조.csv"
+ZONE_CAMERA_FILE = "32_서울_자치구별_보호구역_무인단속카메라.csv"
+FACILITY_TYPE_FILE = "33_서울_노인보호구역_시설유형.csv"
+FACILITY_TYPE_SUMMARY_FILE = "34_서울_노인복지시설_유형별_보호구역지정현황.csv"
+ZONE_ACCIDENT_FILE = "38_서울_노인보호구역_내외부_사고현황.csv"
+ZONE_ACCIDENT_TOTAL_FILE = "39_서울_노인보호구역_내외부_사고_중복제거집계.json"
+REPEAT_HOTSPOT_FILE = "40_서울_반복사고다발지역_보호구역_연결.csv"
+ALLOCATION_FILE = "41_서울_자치구별_고령보행위험_보호구역배분.csv"
+AGE_MORTALITY_FILE = "42_서울_연령집단별_보행사고_사망비교.csv"
 
 
 def resolve_data_dir(data_dir: Path | str | None = None) -> Path:
