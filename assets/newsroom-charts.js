@@ -65,6 +65,20 @@
       });
     });
   }
+  function dataTable(chart) {
+    const wrap = document.createElement('div'); wrap.className = 'data-chart-table-wrap';
+    const table = document.createElement('table'); table.className = 'data-chart-table';
+    const head = document.createElement('thead'); const headRow = document.createElement('tr');
+    (chart.columns || []).forEach(label => { const th = document.createElement('th'); th.textContent = label; headRow.append(th); });
+    head.append(headRow); table.append(head);
+    const body = document.createElement('tbody');
+    (chart.rows || []).forEach(row => {
+      const tr = document.createElement('tr');
+      row.forEach(value => { const td = document.createElement('td'); td.textContent = value == null ? '—' : String(value); tr.append(td); });
+      body.append(tr);
+    });
+    table.append(body); wrap.append(table); return wrap;
+  }
   function figure(chart) {
     const box = document.createElement('figure');
     box.className = 'data-chart';
@@ -73,12 +87,16 @@
     const title = document.createElement('strong'); title.textContent = chart.title;
     const subtitle = document.createElement('span'); subtitle.textContent = chart.subtitle || '';
     heading.append(title, subtitle); box.append(heading);
-    const width = 720;
-    const height = chart.chart_type === 'bar' ? Math.max(250, Math.min(760, 55 + chart.labels.length * 24)) : 330;
-    const svg = node('svg', {viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': chart.title});
-    legend(svg, chart, width);
-    if (chart.chart_type === 'bar') bars(svg, chart, width, height); else line(svg, chart, width, height);
-    box.append(svg);
+    if (chart.chart_type === 'table') {
+      box.append(dataTable(chart));
+    } else {
+      const width = 720;
+      const height = chart.chart_type === 'bar' ? Math.max(250, Math.min(760, 55 + chart.labels.length * 24)) : 330;
+      const svg = node('svg', {viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': chart.title});
+      legend(svg, chart, width);
+      if (chart.chart_type === 'bar') bars(svg, chart, width, height); else line(svg, chart, width, height);
+      box.append(svg);
+    }
     const caption = document.createElement('figcaption');
     const source = document.createElement('span'); source.textContent = `자료: ${chart.source}`;
     const status = document.createElement('em');

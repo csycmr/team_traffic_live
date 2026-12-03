@@ -11,6 +11,8 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 from newsroom.persistence import checked_facts
+from newsroom.chart_catalog import suggest_chart_assets
+from newsroom.media import suggest_publishable_assets
 
 
 class ArticleDraft(BaseModel):
@@ -56,6 +58,8 @@ def load_idea_context(engine: Engine, idea_id: int) -> dict:
             if ref:
                 refs.append(dict(ref))
         idea["sources"] = refs
+        idea["suggested_photos"] = suggest_publishable_assets(conn, idea, limit=2)
+        idea["suggested_charts"] = suggest_chart_assets(idea, limit=3)
         idea["verified_sources"] = [
             ref for ref in refs if ref["verification_status"] == "VERIFIED"
             and ref["content_excerpt"] and ref["content_excerpt"].strip()
@@ -80,8 +84,10 @@ first_party_analysis.selected_datasets의 sample_records는 대표 행이므로 
 CHECKED는 확인된 범위의 근거, EXPLORATORY·PROVISIONAL은 검증할 취재 단서로 구분해 서술한다.
 한국어 심층 기사 형식으로 제목, 핵심을 압축한 리드, 3~5개의 소제목, 근거를 설명하는 본문을 작성한다.
 각 소제목은 '## '로 시작하고, 마지막 소제목은 반드시 '## 남은 질문과 추가 취재'로 한다.
-본문 중 시각자료가 도움이 되는 위치에는 제공된 suggested_chart_ids 중 하나를 골라 [[차트:ID]]를 단독 줄로 최대 2개까지 넣을 수 있다.
-사용 가능한 사진이 주어지지 않았으므로 사진 표시를 새로 만들지 마라. 과장 없는 구체적인 문체로 쓴다.
+본문 중 시각자료가 도움이 되는 위치에는 available_charts에서 골라 [[차트:ID]]를 단독 줄로 1~2개 배치한다.
+available_photos가 있으면 문맥과 캡션이 실제로 맞는 사진만 골라 [[사진:asset_id]]를 단독 줄로 최대 2개 배치한다.
+사진 후보가 없거나 관련성이 불분명하면 사진 표시를 만들지 마라. 제공되지 않은 차트 ID나 사진 번호를 창작하지 마라.
+시각자료 표시는 관련 내용을 설명한 문단 바로 뒤에 두고 같은 표시를 중복하지 마라. 과장 없는 구체적인 문체로 쓴다.
 결과는 ArticleDraft(title, content)의 구조화된 출력으로 반환한다.
 초안은 검수·승인되지 않았으며 사실 검증 완료라고 쓰지 않는다.
 """
@@ -110,6 +116,8 @@ def generate_draft(context: dict, reporter_guidance: str = "") -> ArticleDraft:
         "suggested_title_unverified": context["title"],
         "reporting_gaps_not_facts": reporting_gaps,
         "suggested_chart_ids": reporting_gaps.get("suggested_chart_ids", []),
+        "available_charts": context.get("suggested_charts", []),
+        "available_photos": context.get("suggested_photos", []),
         "reporter_requested_emphasis_unverified": reporter_guidance,
         "verified_reference_excerpts": verified,
     }

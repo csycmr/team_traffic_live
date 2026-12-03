@@ -190,6 +190,10 @@ def newsroom_create_draft():
             reporter_guidance=guidance,
         )
 
+        # AI가 배치한 허가 확인 사진을 기사 첨부 관계에도 즉시 동기화한다.
+        from newsroom.media import sync_body_photos
+        sync_body_photos(engine, result, draft.content)
+
         return jsonify(result), 201
 
     except (ValueError, KeyError, TypeError) as error:

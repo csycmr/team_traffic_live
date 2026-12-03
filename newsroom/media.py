@@ -7,6 +7,7 @@ import hmac
 import os
 import time
 import uuid
+import re
 from datetime import datetime, timezone
 
 from sqlalchemy import text
@@ -17,6 +18,52 @@ COOKIE = "media_session"
 
 # 기존 라이브러리의 상태값을 그대로 사용한다. 알 수 없는 값도 공개하지 않는다.
 PUBLISHABLE_RIGHTS = ("이용 허가 확인", "직접 촬영")
+
+
+def suggest_publishable_assets(conn, context: dict, limit: int = 2) -> list[dict]:
+    """기사거리와 가까운, 실제 게재 가능한 사진만 초안 생성기에 제공한다."""
+    try:
+        rows = conn.execute(text("""
+            SELECT asset_id, title, keywords, caption, related_article,
+                   source_name, photographer, rights_status
+            FROM media_assets
+            WHERE rights_status IN ('이용 허가 확인', '직접 촬영')
+              AND image_path IS NOT NULL AND image_path <> ''
+            ORDER BY created_at DESC, asset_id DESC
+            LIMIT 200
+        """)).mappings().all()
+    except Exception:
+        # 아직 사진 스키마를 적용하지 않은 개발 DB에서도 기사 초안은 동작해야 한다.
+        return []
+
+    query = " ".join(str(context.get(key) or "") for key in ("title", "angle"))
+    query += " " + str(context.get("facts_json") or "")
+    terms = {token.lower() for token in re.findall(r"[가-힣A-Za-z0-9]+", query) if len(token) >= 2}
+
+    ranked = []
+    for row in rows:
+        searchable = " ".join(str(row.get(key) or "") for key in (
+            "title", "keywords", "caption", "related_article", "source_name"
+        )).lower()
+        score = sum(1 for term in terms if term in searchable)
+        ranked.append((score, int(row["asset_id"]), row))
+    ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
+
+    result = []
+    for score, _, row in ranked:
+        if terms and score == 0:
+            continue
+        result.append({
+            "asset_id": int(row["asset_id"]),
+            "title": row.get("title"),
+            "caption": row.get("caption"),
+            "keywords": row.get("keywords"),
+            "credit": row.get("photographer") or row.get("source_name"),
+            "rights_status": row.get("rights_status"),
+        })
+        if len(result) >= max(0, min(int(limit), 4)):
+            break
+    return result
 
 
 def unpublishable_body_photos(conn, content: str) -> list[int]:

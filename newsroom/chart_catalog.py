@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+import re
 
 import pandas as pd
 
@@ -300,14 +301,153 @@ def _dashboard_charts() -> list[dict]:
     return [chart for chart in (_safe(builder) for builder in builders) if chart is not None]
 
 
+def _table(title: str, subtitle: str, source: str, columns: list[str], rows: list[list],
+           chart_id: str, verification: str = "CHECKED", limitations: list[str] | None = None,
+           visual_kind: str = "table") -> dict:
+    return {
+        "id": chart_id,
+        "title": title,
+        "subtitle": subtitle,
+        "chart_type": "table",
+        "visual_kind": visual_kind,
+        "columns": columns,
+        "rows": [[_number(value) if isinstance(value, (int, float)) else str(value) for value in row] for row in rows],
+        "labels": [],
+        "series": [],
+        "unit": "",
+        "source": source,
+        "verification": verification,
+        "limitations": limitations or [],
+    }
+
+
+def _supplemental_visuals() -> list[dict]:
+    """대시보드의 지도·표와 후속 CSV를 기사에 삽입 가능한 정적 오브제로 바꾼다."""
+    result: list[dict] = []
+
+    def hotspot_map_table():
+        frame = _read("06_다발지역_보호구역_연결.csv").sort_values(
+            ["사망자수", "사고건수"], ascending=False
+        ).head(12)
+        return _table(
+            "사고다발지역과 노인보호구역 거리 지도 요약",
+            "대시보드 지도에 표시된 주요 지점의 사고·사망·최근접 보호구역 거리입니다.",
+            "대시보드 중첩 지도 · 06_다발지역_보호구역_연결.csv",
+            ["자치구", "지점", "사고", "사망", "최단거리(m)", "경계중첩"],
+            [[r["자치구명"], r["지점명"], r["사고건수"], r["사망자수"],
+              r["최단거리_m"], "중첩" if bool(r["경계중첩"]) else "비중첩"] for _, r in frame.iterrows()],
+            "hotspot-zone-map-summary", "EXPLORATORY",
+            ["지도 폴리곤 자체가 아니라 기사 삽입용 요약표입니다. 현재 확보한 경계에는 누락이 있을 수 있습니다."],
+            "map-source",
+        )
+
+    def repeat_hotspots():
+        frame = _read("40_서울_반복사고다발지역_보호구역_연결.csv").sort_values(
+            ["최근연속확인횟수", "누적확인횟수"], ascending=False
+        ).head(12)
+        return _table(
+            "반복 확인된 사고다발지역과 보호구역 거리",
+            "여러 해 반복 선정된 지점을 최근 연속 확인 횟수 순으로 봅니다.",
+            "40_서울_반복사고다발지역_보호구역_연결.csv · docs/DATA_STRUCTURE.md",
+            ["자치구", "지점", "연속", "누적", "최단거리(m)", "최근접 시설"],
+            [[r["자치구"], r["지점명"], r["최근연속확인횟수"], r["누적확인횟수"],
+              r["최단거리_m"], r["최근접시설명"]] for _, r in frame.iterrows()],
+            "repeat-hotspots-table", "EXPLORATORY",
+            ["연도별 다발지역의 공간 매칭 결과이며 개별 사고의 반복 발생을 뜻하지 않습니다."],
+        )
+
+    def zone_accident_context():
+        frame = _read("38_서울_노인보호구역_내외부_사고현황.csv")
+        grouped = frame.groupby("사고연도", as_index=False)[
+            ["내부_사고건수", "100m포함_사고건수", "인접외부_사고건수"]
+        ].sum().sort_values("사고연도")
+        return {
+            "id": "zone-inside-outside-trend",
+            "title": "노인보호구역 내부·100m 포함·인접 외부 사고",
+            "subtitle": "보호구역 경계와 주변 범위별 사고 건수 추이입니다.",
+            "chart_type": "line",
+            "labels": grouped["사고연도"].astype(str).tolist(),
+            "series": [
+                _series("경계 내부", grouped["내부_사고건수"], "#c04444"),
+                _series("100m 포함", grouped["100m포함_사고건수"], "#84624a"),
+                _series("인접 외부", grouped["인접외부_사고건수"], "#2878b5"),
+            ],
+            "unit": "건",
+            "source": "38_서울_노인보호구역_내외부_사고현황.csv · docs/DATA_STRUCTURE.md",
+            "verification": "EXPLORATORY",
+            "limitations": ["범위가 겹칠 수 있으므로 세 계열을 서로 더하지 않습니다."],
+        }
+
+    def age_group_comparison():
+        frame = _read("42_서울_연령집단별_보행사고_사망비교.csv").sort_values("연도")
+        return {
+            "id": "age-group-pedestrian-deaths",
+            "title": "서울 고령·비고령 보행사망 비교",
+            "subtitle": "연령집단별 보행사망자 수를 같은 연도에서 비교합니다.",
+            "chart_type": "line",
+            "labels": frame["연도"].astype(str).tolist(),
+            "series": [
+                _series("고령", frame["고령보행사망"], "#c04444"),
+                _series("비고령", frame["비고령보행사망"], "#2878b5"),
+            ],
+            "unit": "명",
+            "source": "42_서울_연령집단별_보행사고_사망비교.csv · docs/DATA_STRUCTURE.md",
+            "verification": "CHECKED",
+            "limitations": ["인구 규모가 다른 집단의 사망자 수 단순 비교입니다."],
+        }
+
+    def district_risk_table():
+        frame = _read("41_서울_자치구별_고령보행위험_보호구역배분.csv").sort_values(
+            "고령인구1만명당_사고", ascending=False
+        ).head(12)
+        return _table(
+            "자치구별 고령보행 위험과 보호구역 배분",
+            "고령인구 1만 명당 사고가 높은 자치구의 보호구역·다발지역 지표입니다.",
+            "41_서울_자치구별_고령보행위험_보호구역배분.csv · docs/DATA_STRUCTURE.md",
+            ["자치구", "사고/만명", "사망", "보호구역", "다발지역", "도보100만건당 보호구역"],
+            [[r["자치구명"], r["고령인구1만명당_사고"], r["2025_고령보행사망"],
+              r["2025_보호구역수"], r["2025_다발지역수"],
+              r["표본도보100만건당_보호구역수"]] for _, r in frame.iterrows()],
+            "district-risk-allocation-table", "EXPLORATORY",
+            ["여러 기준시점과 표본 이동량을 결합한 취재 우선순위용 비교표입니다."],
+        )
+
+    for builder in (hotspot_map_table, repeat_hotspots, zone_accident_context,
+                    age_group_comparison, district_risk_table):
+        item = _safe(builder)
+        if item is not None:
+            result.append(item)
+    return result
+
+
 @lru_cache(maxsize=1)
 def chart_assets() -> list[dict]:
     """본문에 넣을 수 있는 모든 시각자료: 팀 자체 분석 차트 + 교통안전 라이브 대시보드 통계."""
-    return [*_own_analysis_charts(), *_dashboard_charts()]
+    return [*_own_analysis_charts(), *_dashboard_charts(), *_supplemental_visuals()]
 
 
 def chart_asset(chart_id: str) -> dict | None:
     return next((item for item in chart_assets() if item["id"] == chart_id), None)
+
+
+def suggest_chart_assets(context: dict, limit: int = 3) -> list[dict]:
+    """기사거리의 제목·앵글·근거와 가까운 시각자료 메타데이터를 고른다."""
+    query = " ".join(str(context.get(key) or "") for key in ("title", "angle", "facts_json"))
+    terms = {token.lower() for token in re.findall(r"[가-힣A-Za-z0-9]+", query) if len(token) >= 2}
+    preferred = set()
+    gaps = context.get("reporting_gaps_json")
+    if isinstance(gaps, dict):
+        preferred.update(gaps.get("suggested_chart_ids") or [])
+    ranked = []
+    for index, chart in enumerate(chart_assets()):
+        searchable = " ".join(str(chart.get(key) or "") for key in ("title", "subtitle", "source")).lower()
+        score = sum(1 for term in terms if term in searchable) + (20 if chart["id"] in preferred else 0)
+        ranked.append((score, -index, chart))
+    ranked.sort(reverse=True, key=lambda item: (item[0], item[1]))
+    return [{
+        "id": chart["id"], "title": chart["title"], "subtitle": chart.get("subtitle"),
+        "chart_type": chart.get("chart_type"), "verification": chart.get("verification"),
+    } for score, _, chart in ranked[:max(1, min(int(limit), 5))] if score > 0 or not terms]
 
 
 def reporting_pack(year: int, district: str, keyword: str = "", memo: str = "") -> dict:

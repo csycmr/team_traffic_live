@@ -242,6 +242,11 @@
     .data-chart figcaption { display:flex; flex-wrap:wrap; gap:5px 10px; padding-top:8px; border-top:1px solid #dce5e4; color:#536774; font:11px/1.55 "Noto Sans KR", sans-serif; }
     .data-chart figcaption em { padding:1px 6px; border-radius:99px; background:#edf7f3; color:#176b5c; font-style:normal; font-weight:700; }
     .data-chart figcaption small { flex-basis:100%; display:block; color:#607582; }
+    .data-chart-table-wrap { margin-top:12px; overflow:auto; max-height:430px; }
+    .data-chart-table { width:100%; border-collapse:collapse; font:12px/1.45 "Noto Sans KR",sans-serif; }
+    .data-chart-table th,.data-chart-table td { padding:7px 8px; border:1px solid #dce5e4; text-align:left; white-space:nowrap; }
+    .data-chart-table th { position:sticky; top:0; background:#edf7f3; color:#176b5c; font-weight:700; }
+    .data-chart-table tbody tr:nth-child(even) { background:#f7faf9; }
 
     /* Fact-check workspace: same light panels and mint accent as recommendations/drafts. */
     .workspace-card:has(#validationApp:not([hidden])) {background:#f7faf9;border-color:#dce5e4;color:#172b39}
