@@ -112,6 +112,7 @@ def login(client):
 def test_requires_login(client):
     assert client.get("/api/media").status_code == 401
     assert client.get("/api/media/1/content").status_code == 401
+    assert client.delete("/api/media", json={"asset_ids": [1]}).status_code == 401
     assert client.post("/api/media/login", json={"password": "bad"}).status_code == 401
 
 
@@ -187,3 +188,39 @@ def test_update_only_uses_allowed_column_names(client, env):
     response = client.patch("/api/media/1", json={"title=NULL; DROP TABLE media_assets; --": "x"})
     assert response.status_code == 200
     assert response.get_json()["title"] == "기존 사진 0"
+
+
+def test_delete_selected_removes_attachment_database_and_object(client, env):
+    engine, storage = env
+    login(client)
+    response = client.post(
+        "/api/media",
+        data={
+            "file": (__import__("io").BytesIO(PNG), "delete-me.png"),
+            "title": "삭제할 사진",
+        },
+    )
+    asset = response.get_json()
+    assert client.put(f"/api/media/articles/1/{asset['id']}", json={}).status_code == 201
+    assert len(storage.objects) == 1
+
+    deleted = client.delete("/api/media", json={"asset_ids": [asset["id"]]})
+    assert deleted.status_code == 200
+    assert deleted.get_json()["deleted_ids"] == [asset["id"]]
+    assert deleted.get_json()["storage_cleanup_failed"] == 0
+    assert not storage.objects
+    with engine.connect() as connection:
+        assert connection.execute(
+            text("SELECT COUNT(*) FROM media_assets WHERE asset_id=:id"),
+            {"id": asset["id"]},
+        ).scalar() == 0
+        assert connection.execute(
+            text("SELECT COUNT(*) FROM article_media WHERE media_asset_id=:id"),
+            {"id": asset["id"]},
+        ).scalar() == 0
+
+
+def test_delete_selected_validates_ids(client):
+    login(client)
+    assert client.delete("/api/media", json={"asset_ids": []}).status_code == 400
+    assert client.delete("/api/media", json={"asset_ids": ["x"]}).status_code == 400

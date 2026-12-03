@@ -20,12 +20,20 @@ label{display:block;font-size:13px;margin:10px 0}
 input,textarea,select,button{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px}
 button{background:var(--accent);color:#fff;border:0;cursor:pointer;margin-top:8px}
 button.sec{background:#e8eef4;color:#17212b}
+button.danger{background:#b42318}
 button:disabled{opacity:.5}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px;margin-top:12px}
-.card{border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;background:#fff}
+.card{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;background:#fff}
 .card.sel{outline:2px solid var(--accent)}
+.card.checked{box-shadow:inset 0 0 0 3px #b42318}
 .card img{width:100%;height:120px;object-fit:cover;display:block;background:#e8eef4}
 .card div{padding:6px 8px;font-size:12px;overflow-wrap:anywhere}
+.card .select-photo{position:absolute;z-index:2;top:8px;left:8px;width:24px;height:24px;margin:0;accent-color:#b42318;cursor:pointer}
+.selection-bar{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:#f7f9fb}
+.selection-bar label{display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap}
+.selection-bar input{width:auto;margin:0}
+.selection-bar span{font-size:13px;flex:1}
+.selection-bar button{width:auto;margin:0;padding:7px 12px}
 .preview img{max-width:100%;max-height:420px;display:block;margin:8px 0;border-radius:6px}
 .msg{font-size:13px;color:#a33;min-height:18px}
 .ok{color:var(--accent)}
@@ -92,6 +100,11 @@ button:disabled{opacity:.5}
 <input id="q" placeholder="제목·키워드·출처·캡션 검색">
 <button style="width:90px;margin:0">검색</button>
 </form>
+<div class="selection-bar">
+<label><input id="selectAll" type="checkbox"> 전체 선택</label>
+<span id="selectedCount">선택 0장</span>
+<button class="danger" id="deleteSelected" type="button" disabled>선택 삭제</button>
+</div>
 <div class="grid" id="grid"></div>
 <p class="msg" id="listMsg"></p>
 </section>
@@ -105,6 +118,8 @@ button:disabled{opacity:.5}
 <script>
 const $=s=>document.querySelector(s);
 let current=null;
+let visibleAssets=[];
+const selected=new Set();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(url,options={}){
   const response=await fetch(url,{credentials:"same-origin",...options});
@@ -126,7 +141,7 @@ $("#loginForm").onsubmit=async event=>{
   }catch(error){$("#loginMsg").textContent=error.message;}
 };
 $("#logout").onclick=async()=>{
-  await api("/api/media/logout",{method:"POST"});current=null;show(false);
+  await api("/api/media/logout",{method:"POST"});current=null;selected.clear();show(false);
 };
 function safeSourceUrl(value){
   try { const url=new URL(value); return ["https:","http:"].includes(url.protocol)?url.href:""; }
@@ -138,17 +153,72 @@ function rightsBadge(status){
 async function search(){
   try{
     const data=await api("/api/media?q="+encodeURIComponent($("#q").value));
+    visibleAssets=data.items;
+    const visibleIds=new Set(visibleAssets.map(asset=>String(asset.id)));
+    [...selected].forEach(id=>{if(!visibleIds.has(id))selected.delete(id);});
     $("#listMsg").textContent=data.count?"":"검색 결과가 없어.";
     $("#grid").innerHTML=data.items.map(asset=>
-      '<div class="card '+(current&&current.id===asset.id?"sel":"")+'" data-id="'+asset.id+'">'+
+      '<div class="card '+(current&&current.id===asset.id?"sel ":"")+(selected.has(String(asset.id))?"checked":"")+'" data-id="'+asset.id+'">'+
+      '<input class="select-photo" type="checkbox" aria-label="'+esc(asset.title||"사진")+' 선택" '+(selected.has(String(asset.id))?"checked":"")+'>'+
       (asset.content_type?'<img loading="lazy" src="/api/media/'+asset.id+'/content" alt="">':'<div style="height:120px;background:#e8eef4"></div>')+
       '<div><b>'+esc(asset.title||"제목 없음")+'</b><br>'+rightsBadge(asset.rights_status)+'</div></div>'
     ).join("");
     document.querySelectorAll(".card").forEach(card=>{
-      card.onclick=()=>pick(data.items.find(asset=>String(asset.id)===card.dataset.id));
+      card.onclick=event=>{
+        if(event.target.classList.contains("select-photo"))return;
+        pick(data.items.find(asset=>String(asset.id)===card.dataset.id));
+      };
+      card.querySelector(".select-photo").onchange=event=>{
+        event.stopPropagation();
+        if(event.target.checked)selected.add(card.dataset.id);
+        else selected.delete(card.dataset.id);
+        updateSelection();
+      };
     });
+    updateSelection();
   }catch(error){$("#listMsg").textContent=error.message;}
 }
+function updateSelection(){
+  const visibleIds=visibleAssets.map(asset=>String(asset.id));
+  const selectedVisible=visibleIds.filter(id=>selected.has(id)).length;
+  $("#selectedCount").textContent="선택 "+selectedVisible+"장";
+  $("#deleteSelected").disabled=selectedVisible===0;
+  $("#selectAll").checked=visibleIds.length>0&&selectedVisible===visibleIds.length;
+  $("#selectAll").indeterminate=selectedVisible>0&&selectedVisible<visibleIds.length;
+  document.querySelectorAll(".card").forEach(card=>card.classList.toggle("checked",selected.has(card.dataset.id)));
+}
+$("#selectAll").onchange=event=>{
+  visibleAssets.forEach(asset=>{
+    const id=String(asset.id);
+    if(event.target.checked)selected.add(id);else selected.delete(id);
+  });
+  document.querySelectorAll(".select-photo").forEach(input=>{input.checked=event.target.checked;});
+  updateSelection();
+};
+$("#deleteSelected").onclick=async()=>{
+  const ids=visibleAssets.map(asset=>String(asset.id)).filter(id=>selected.has(id));
+  if(!ids.length)return;
+  if(!confirm("선택한 사진 "+ids.length+"장을 삭제할까? 기사 첨부에서도 함께 제거되며 되돌릴 수 없어."))return;
+  $("#deleteSelected").disabled=true;
+  $("#listMsg").className="msg";
+  $("#listMsg").textContent="삭제 중...";
+  try{
+    const result=await api("/api/media",{
+      method:"DELETE",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({asset_ids:ids.map(Number)})
+    });
+    result.deleted_ids.forEach(id=>selected.delete(String(id)));
+    if(current&&result.deleted_ids.includes(current.id)){
+      current=null;
+      $("#pv").textContent="사진을 선택하면 미리보기와 권리 정보를 표시해.";
+    }
+    await search();await loadAttached();
+    $("#listMsg").className="msg "+(result.storage_cleanup_failed?"":"ok");
+    $("#listMsg").textContent=result.storage_cleanup_failed?
+      "사진 기록은 삭제했지만 저장소 원본 "+result.storage_cleanup_failed+"건은 정리가 필요해.":
+      result.deleted_count+"장을 삭제했어.";
+  }catch(error){$("#listMsg").textContent=error.message;updateSelection();}
+};
 function pick(asset){
   current=asset;
   document.querySelectorAll(".card").forEach(card=>card.classList.toggle("sel",card.dataset.id===String(asset.id)));

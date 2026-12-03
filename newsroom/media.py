@@ -314,6 +314,67 @@ def update_asset(engine, asset_id: int, fields: dict) -> dict | None:
     return get_asset(engine, asset_id)
 
 
+def delete_assets(engine, client, asset_ids) -> dict:
+    """사진 메타데이터와 기사 첨부를 지우고 저장소 원본을 정리한다."""
+    try:
+        ids = list(dict.fromkeys(int(asset_id) for asset_id in asset_ids))
+    except (TypeError, ValueError):
+        raise ValueError("삭제할 사진 번호가 올바르지 않습니다.") from None
+    if not ids or any(asset_id < 1 for asset_id in ids):
+        raise ValueError("삭제할 사진을 선택해 주세요.")
+    if len(ids) > 100:
+        raise ValueError("사진은 한 번에 100장까지 삭제할 수 있습니다.")
+
+    params = {f"id{index}": asset_id for index, asset_id in enumerate(ids)}
+    placeholders = ", ".join(f":{name}" for name in params)
+    with engine.begin() as connection:
+        rows = connection.execute(
+            text(
+                "SELECT asset_id, image_path FROM media_assets "
+                f"WHERE asset_id IN ({placeholders})"
+            ),
+            params,
+        ).mappings().all()
+        found_ids = [int(row["asset_id"]) for row in rows]
+        if found_ids:
+            found_params = {
+                f"found{index}": asset_id
+                for index, asset_id in enumerate(found_ids)
+            }
+            found_placeholders = ", ".join(
+                f":{name}" for name in found_params
+            )
+            connection.execute(
+                text(
+                    "DELETE FROM article_media "
+                    f"WHERE media_asset_id IN ({found_placeholders})"
+                ),
+                found_params,
+            )
+            connection.execute(
+                text(
+                    "DELETE FROM media_assets "
+                    f"WHERE asset_id IN ({found_placeholders})"
+                ),
+                found_params,
+            )
+
+    storage_cleanup_failed = 0
+    for row in rows:
+        if not row["image_path"]:
+            continue
+        try:
+            client.delete_object(Bucket=bucket_name(), Key=row["image_path"])
+        except Exception:
+            storage_cleanup_failed += 1
+
+    return {
+        "deleted_ids": found_ids,
+        "deleted_count": len(found_ids),
+        "storage_cleanup_failed": storage_cleanup_failed,
+    }
+
+
 def attach(engine, article_id: int, asset_id: int, note=None) -> None:
     note = _clean(note, 500, "첨부 메모")
     with engine.begin() as connection:

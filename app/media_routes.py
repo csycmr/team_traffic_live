@@ -128,6 +128,21 @@ def upload(engine):
     return response
 
 
+@bp.delete("/api/media")
+@login_required
+@with_engine
+def delete_selected(engine):
+    body = request.get_json(silent=True) or {}
+    result = media.delete_assets(
+        engine,
+        _storage(),
+        body.get("asset_ids", []),
+    )
+    response = jsonify(result)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 @bp.get("/api/media/<int:asset_id>")
 @login_required
 @with_engine
