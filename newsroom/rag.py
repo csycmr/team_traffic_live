@@ -99,6 +99,69 @@ def search_documents(question: str, limit: int = 3) -> list[dict]:
 
     return results[:limit]
 
+class RewrittenQuestion(BaseModel):
+    question: str = Field(
+        description="이전 대화를 반영한 독립적인 한국어 질문"
+    )
+
+
+def rewrite_followup(question: str, previous_question: str = "") -> str:
+    """필요한 경우에만 이전 질문을 이용해 후속 질문을 완성한다."""
+    previous_question = previous_question.strip()
+    question = question.strip()
+
+    if not previous_question:
+        return question
+
+    # 연도와 통계 대상이 명시된 질문은 기존 경로로 바로 처리
+    has_year = bool(re.search(r"20\d{2}", question))
+    has_subject = bool(re.search(
+        r"교통사고|보행자|노인|고령|인구|사망|부상|보호구역",
+        question
+    ))
+    has_followup = bool(re.search(
+        r"그럼|그러면|그렇다면|그중|그때|아까|앞서|"
+        r"방금|그건|그것|같은|전년|작년|올해",
+        question
+    ))
+
+    if has_year and has_subject and not has_followup:
+        return question
+
+    # 명백한 후속 표현이거나 연도 등을 생략한 통계 질문
+    if not has_followup and (has_year or not has_subject):
+        return question
+
+    client = OpenAI(
+        api_key=os.environ["OPENAI_API_KEY"],
+        timeout=20,
+        max_retries=0,
+    )
+
+    response = client.responses.parse(
+        model=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
+        instructions=(
+            "너는 교통안전 뉴스룸의 후속 질문 해석기다. "
+            "답변하거나 통계 수치를 생성하지 마라. "
+            "이전 질문을 참고해 현재 질문을 독립적인 한 문장으로 바꿔라. "
+            "현재 질문에서 새로 지정한 연도, 지역, 사고 유형은 반드시 우선한다. "
+            "현재 질문에서 생략한 조건만 이전 질문에서 가져와라. "
+            "노인 교통사고와 노인운전자 교통사고, "
+            "전체 교통사고와 고령 보행자 사고를 혼동하지 마라. "
+            "맥락이 불충분하면 현재 질문을 그대로 반환하라."
+        ),
+        input=(
+            f"이전 질문: {previous_question}\n"
+            f"현재 질문: {question}"
+        ),
+        text_format=RewrittenQuestion,
+    )
+
+    parsed = response.output_parsed
+    if parsed is None or not parsed.question.strip():
+        return question
+
+    return parsed.question.strip()[:2000]
 
 class RagAnswer(BaseModel):
     answer: str = Field(description="검색 근거로 확인되는 답변")
