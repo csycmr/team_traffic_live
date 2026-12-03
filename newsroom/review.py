@@ -133,13 +133,30 @@ def ai_findings(a):
             if f.excerpt.strip() and f.excerpt.strip() in body
             and not no_fix.search(f.suggestion or "")]
 
+# 근거 연결 자체가 틀린 문제는 사람이 사유를 적어도 넘길 수 없다(통계·출처를 다시 연결해야 함).
+UNDISMISSABLE={"SOURCE","FACT_SHEET"}
+
+def _issue_key(issue):
+    return (issue.get("category"),issue.get("excerpt"),issue.get("reason"))
+
+def _all_cleared(issues):
+    """지적이 없거나, 모든 지적이 사유와 함께 패스 처리됐으면 통과."""
+    return all(i.get("dismissed") for i in issues)
+
 def validate(engine,id):
     with engine.connect() as conn:a=context(conn,id)
     if a["status"]!="검토대기":raise ValueError("검토대기 기사만 검수")
     problems=grounding(a)
     if not problems:problems=numeric(a)+ai_findings(a) # AI 오류는 PASS로 저장하지 않음
+    # 재검수에서 같은 구절·같은 이유로 다시 나온 지적은 앞서 기록한 패스 사유를 이어받는다.
+    previous={_issue_key(i):i["dismissed"] for i in ((a["validation_result"] or {}).get("issues") or [])
+              if isinstance(i,dict) and i.get("dismissed")}
+    for issue in problems:
+        kept=previous.get(_issue_key(issue))
+        if kept and issue.get("category") not in UNDISMISSABLE:
+            issue["dismissed"]={**kept,"carried":True}
     h=digest(a)
-    result={"passed":not problems,"issues":problems,"content_hash":h,"checked_at":datetime.now(timezone.utc).isoformat()}
+    result={"passed":_all_cleared(problems),"issues":problems,"content_hash":h,"checked_at":datetime.now(timezone.utc).isoformat()}
     with engine.begin() as conn:
         now=context(conn,id,True)
         if now["status"]!="검토대기" or digest(now)!=h:raise ValueError("검수 도중 근거 또는 본문 변경")
@@ -148,6 +165,29 @@ def validate(engine,id):
             reviewed_at=NULL,review_note=NULL,published_at=NULL WHERE id=:id"""),
             {"passed":result["passed"],"report":json.dumps(result,ensure_ascii=False),"hash":h,"id":id})
     return result
+
+def dismiss(engine,id,index,reviewer,reason="",restore=False):
+    """검수 지적 하나를 사유와 함께 패스(restore=True면 패스 취소). 모든 지적이 패스되면 검수 통과로 바뀐다.
+    본문·근거가 검수 때와 같을 때만 가능하고, 패스 기록(누가·왜·언제)은 검수 결과에 남는다."""
+    reviewer=(reviewer or "").strip(); reason=(reason or "").strip()
+    if not reviewer or len(reviewer)>100:raise ValueError("패스 처리자 이름을 입력하세요.")
+    if not restore and len(reason)<5:raise ValueError("패스 사유를 5자 이상 적어 주세요.")
+    with engine.begin() as conn:
+        a=context(conn,id,True)
+        if a["status"]!="검토대기":raise ValueError("검토대기 기사만 지적을 패스할 수 있습니다.")
+        r=a["validation_result"]
+        if not r or not isinstance(r.get("issues"),list):raise ValueError("검수 결과가 없습니다. 먼저 검수를 실행하세요.")
+        h=digest(a)
+        if h!=a["validated_hash"] or h!=r.get("content_hash"):raise ValueError("검수 이후 기사·근거 변경: 재검수 필요")
+        if not 0<=index<len(r["issues"]):raise ValueError("해당 검수 지적을 찾을 수 없습니다.")
+        issue=r["issues"][index]
+        if issue.get("category") in UNDISMISSABLE:raise ValueError("근거 연결 문제는 패스할 수 없습니다. 통계·출처 연결을 고친 뒤 재검수하세요.")
+        if restore:issue.pop("dismissed",None)
+        else:issue["dismissed"]={"by":reviewer,"reason":reason[:500],"at":datetime.now(timezone.utc).isoformat()}
+        r["passed"]=_all_cleared(r["issues"])
+        conn.execute(text("""UPDATE articles SET validation_passed=:passed,validation_result=:report WHERE id=:id"""),
+            {"passed":r["passed"],"report":json.dumps(r,ensure_ascii=False),"id":id})
+    return r
 
 def editor_password_valid(password):
     try:

@@ -37,6 +37,8 @@ def authenticated(app):
     ("POST", "/api/newsroom/ideas"),
     ("POST", "/api/newsroom/drafts/1/validate"),
     ("POST", "/api/newsroom/drafts/1/decision"),
+    ("POST", "/api/newsroom/drafts/1/issues/0/dismiss"),
+    ("POST", "/api/newsroom/drafts/1/issues/0/restore"),
     ("POST", "/api/newsroom/drafts/1/rag-evidence"),
     ("PUT", "/api/newsroom/drafts/1"),
     ("DELETE", "/api/newsroom/ideas/1"),

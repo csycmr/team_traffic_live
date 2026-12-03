@@ -271,6 +271,12 @@
     .validation-issue {border:1px solid #e5d4b9;background:#fffaf2;border-radius:9px;padding:13px;margin:10px 0}
     .validation-issue strong {font-size:13px;color:#815019}
     .validation-issue p {margin:7px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+    .validation-issue.is-dismissed {opacity:.72;border-style:dashed}
+    .validation-issue .issue-dismiss-note {color:#3f5a4b}
+    .validation-issue .issue-pass-btn {margin:10px 8px 0 0}
+    .issue-pass-form {display:grid;gap:7px;margin-top:10px}
+    .issue-pass-form input, .issue-pass-form textarea {width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #d8c7aa;border-radius:6px;font:inherit;background:#fff;color:#1d2b33}
+    .issue-pass-actions {display:flex;gap:8px}
     .issue-edit-btn {margin-top:10px;padding:8px 13px;font-size:12px}
     .validation-chip {display:inline-block;border-radius:999px;background:#e7f5ed;color:#176b5c;font-size:12px;font-weight:700;padding:6px 10px}
     .validation-chip.fail {background:#fff0df;color:#9e5717}
@@ -1452,8 +1458,10 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
     $('validationStatus').style.color = error ? '#a32d37' : '#536774';
     $('validationStatus').classList.toggle('is-error', !!error);  // 화면에는 오류만 남긴다
   }
-  async function api(url, method='GET') {
-    const response = await fetch(url, {method});
+  async function api(url, method='GET', payload) {
+    const options = {method};
+    if (payload !== undefined) {options.headers = {'Content-Type':'application/json'}; options.body = JSON.stringify(payload);}
+    const response = await fetch(url, options);
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     return data;
@@ -1469,12 +1477,14 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       }
     }
     const passed = result.passed === true;
+    const allIssues = Array.isArray(result.issues) ? result.issues : [];
+    const dismissedCount = allIssues.filter(issue => issue && issue.dismissed).length;
     const chip = document.createElement('span');
     chip.className = 'validation-chip' + (passed ? '' : ' fail');
-    chip.textContent = passed ? 'PASS · 자동 검수 통과' : '확인·수정 필요';
+    chip.textContent = passed ? (dismissedCount ? `PASS · 지적 ${dismissedCount}건 사유 기록 후 패스` : 'PASS · 자동 검수 통과') : '확인·수정 필요';
     target.append(chip);
     const heading = document.createElement('h4');
-    heading.textContent = passed ? '자동 검수에서 지적된 항목이 없습니다.' : '검수 지적 사항';
+    heading.textContent = passed ? (dismissedCount ? '사유를 적고 패스한 검수 지적' : '자동 검수에서 지적된 항목이 없습니다.') : '검수 지적 사항';
     heading.style.marginTop = '14px';
     target.append(heading);
     if (passed) {
@@ -1488,15 +1498,30 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       note.textContent = '검수에 통과하지 못했으나 상세 항목이 없습니다. 근거를 확인하고 다시 실행해 주세요.';
       target.append(note);
     }
-    for (const issue of issues) {
-      const box = document.createElement('div'); box.className = 'validation-issue';
-      const category = document.createElement('strong'); category.textContent = issue.category || '확인 필요';
+    issues.forEach((issue, index) => {
+      const box = document.createElement('div'); box.className = 'validation-issue' + (issue.dismissed ? ' is-dismissed' : '');
+      const category = document.createElement('strong'); category.textContent = (issue.dismissed ? '패스됨 · ' : '') + (issue.category || '확인 필요');
       box.append(category);
       for (const [name, value] of [['문제 구절', issue.excerpt], ['이유', issue.reason], ['수정 제안', issue.suggestion]]) {
         if (!value) continue;
         const p = document.createElement('p'); p.textContent = `${name}: ${value}`; box.append(p);
       }
-      if (issue.excerpt) {
+      if (issue.dismissed) {
+        const d = issue.dismissed;
+        const p = document.createElement('p'); p.className = 'issue-dismiss-note';
+        p.textContent = `패스 사유: ${d.reason || ''}\n처리: ${d.by || ''}${d.at ? ' · ' + d.at : ''}${d.carried ? ' · 재검수에서 같은 지적이라 사유를 이어받음' : ''}`;
+        box.append(p);
+      }
+      const dismissable = !['SOURCE', 'FACT_SHEET'].includes(issue.category) && selectedDraft?.status === '검토대기';
+      if (dismissable) {
+        const passBtn = document.createElement('button');
+        passBtn.type = 'button';
+        passBtn.className = 'validation-button secondary issue-pass-btn';
+        passBtn.textContent = issue.dismissed ? '패스 취소' : '지적 패스';
+        passBtn.addEventListener('click', () => issue.dismissed ? restoreIssue(index) : openPassForm(box, index, passBtn));
+        box.append(passBtn);
+      }
+      if (issue.excerpt && !issue.dismissed) {
         const editBtn = document.createElement('button');
         editBtn.type = 'button';
         editBtn.className = 'validation-button secondary issue-edit-btn';
@@ -1513,13 +1538,58 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
         box.append(editBtn);
       }
       target.append(box);
-    }
+    });
     if (result.checked_at) {
       const stamp = document.createElement('p');
       stamp.className = 'validation-status';
       stamp.textContent = `마지막 검수 시각(UTC): ${result.checked_at}`;
       target.append(stamp);
     }
+  }
+  function openPassForm(box, index, opener) {
+    if (box.querySelector('.issue-pass-form')) return;
+    opener.disabled = true;
+    const form = document.createElement('form'); form.className = 'issue-pass-form';
+    const name = document.createElement('input'); name.type = 'text'; name.maxLength = 100; name.required = true;
+    name.placeholder = '처리자 이름'; name.autocomplete = 'name';
+    try { name.value = localStorage.getItem('newsroomReviewerName') || ''; } catch (_) {}
+    const reason = document.createElement('textarea'); reason.rows = 2; reason.maxLength = 500; reason.required = true; reason.minLength = 5;
+    reason.placeholder = '패스 사유 (예: 서울 전체 합계 2,060건으로 42번 자료와 일치. 동대문구 값과 혼동한 오탐)';
+    const ok = document.createElement('button'); ok.type = 'submit'; ok.className = 'validation-button'; ok.textContent = '사유 기록하고 패스';
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'validation-button secondary'; cancel.textContent = '취소';
+    cancel.addEventListener('click', () => { form.remove(); opener.disabled = false; });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (busy || !selectedDraft) return;
+      busy = true; ok.disabled = true;
+      try {
+        try { localStorage.setItem('newsroomReviewerName', name.value.trim()); } catch (_) {}
+        const result = await api(`/api/newsroom/drafts/${selectedDraft.id}/issues/${index}/dismiss`, 'POST', {reviewer: name.value, reason: reason.value});
+        selectedDraft.validation_result = result;
+        renderResult(result);
+        message(result.passed ? '모든 지적이 해결 또는 패스되어 검수 PASS가 됐습니다. 편집장 승인 단계로 넘어갈 수 있습니다.' : '지적을 패스했습니다. 남은 지적을 확인하세요.');
+      } catch (error) { message(error.message, true); ok.disabled = false; }
+      finally { busy = false; }
+    });
+    const actions = document.createElement('div'); actions.className = 'issue-pass-actions'; actions.append(ok, cancel);
+    form.append(name, reason, actions);
+    box.append(form);
+    reason.focus();
+  }
+  async function restoreIssue(index) {
+    if (busy || !selectedDraft) return;
+    let reviewer = '';
+    try { reviewer = localStorage.getItem('newsroomReviewerName') || ''; } catch (_) {}
+    reviewer = (window.prompt('패스를 취소합니다. 처리자 이름을 입력하세요.', reviewer) || '').trim();
+    if (!reviewer) return;
+    busy = true;
+    try {
+      const result = await api(`/api/newsroom/drafts/${selectedDraft.id}/issues/${index}/restore`, 'POST', {reviewer});
+      selectedDraft.validation_result = result;
+      renderResult(result);
+      message('패스를 취소했습니다.');
+    } catch (error) { message(error.message, true); }
+    finally { busy = false; }
   }
   async function choose(idea) {
     if (busy) return;
@@ -1642,7 +1712,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
       const r=report();$('edValidation').textContent=r ? (r.passed ? 'PASS · 자동 검수 통과' : '검수 미통과 · 보완 필요') : '미검수 또는 수정 후 검수 결과 초기화';
       const issueBox=$('edIssues');issueBox.replaceChildren();
       for(const issue of Array.isArray(r?.issues)?r.issues:[]) {
-        const p=document.createElement('p');p.textContent=`${issue.category||'확인 필요'}: ${issue.reason||''}${issue.excerpt?'\n문제 구절: '+issue.excerpt:''}`;issueBox.append(p);
+        const p=document.createElement('p');p.textContent=`${issue.dismissed?'[패스] ':''}${issue.category||'확인 필요'}: ${issue.reason||''}${issue.excerpt?'\n문제 구절: '+issue.excerpt:''}${issue.dismissed?`\n패스 사유: ${issue.dismissed.reason||''} (${issue.dismissed.by||''})`:''}`;issueBox.append(p);
       }
       checks.forEach(c=>{c.checked=false;c.disabled=draft.status!=='검토대기'});
       $('edPassword').value='';$('edNote').value='';$('edDecision').textContent='';
@@ -2298,7 +2368,7 @@ document.dispatchEvent(new CustomEvent("newsroom:draft-selected", {
         save.textContent = '저장됨 ✓';
         setTimeout(() => { save.textContent = '기사 저장'; }, 1600);
       }
-    } else if (/\/validate$/.test(path)) {
+    } else if (/\/validate$/.test(path) || /\/issues\/\d+\/(dismiss|restore)$/.test(path)) {
       const ed = pick(`.ed-choice[data-id="${ideaId}"]`); if (ed) ed.click();
       refreshStatus();
     } else if (/\/decision$/.test(path)) {

@@ -530,6 +530,32 @@ def newsroom_validate_draft(article_id):
         if engine is not None:
             engine.dispose()
 
+from newsroom.review import dismiss
+
+
+@app.post("/api/newsroom/drafts/<int:article_id>/issues/<int:index>/<any(dismiss, restore):action>")
+def newsroom_dismiss_issue(article_id, index, action):
+    """검수 지적 하나를 사유와 함께 패스하거나(dismiss) 패스를 취소한다(restore)."""
+    from flask import request
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify(error="JSON 입력이 필요합니다."), 400
+    engine = None
+    try:
+        engine = engine_from_env()
+        result = dismiss(engine, article_id, index, payload.get("reviewer", ""),
+                         payload.get("reason", ""), restore=(action == "restore"))
+        return jsonify(article_id=article_id, **result)
+    except ValueError as error:
+        return jsonify(error=str(error)), 409
+    except Exception:
+        app.logger.exception("검수 지적 패스 처리 실패")
+        return jsonify(error="검수 지적 패스 처리 중 오류가 발생했습니다."), 500
+    finally:
+        if engine is not None:
+            engine.dispose()
+
 from newsroom.review import decide, CHECKS
 
 
