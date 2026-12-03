@@ -67,3 +67,68 @@
 .ax-table .ax-dots b { color: var(--mint) }
 .ax-table .ax-dots i { color: #3f5770; font-style: normal }
 .ax-table tr.is-focus td { background: rgba(112, 237, 200, .06) }
+
+/* ── 한 화면 맞춤 ─────────────────────────────────────────────
+   넓은 가로 화면에서는 '자료' 화면 하나가 정확히 한 화면(100svh)을 차지하고,
+   카드가 남은 높이를 나눠 쓴다. 넘치는 긴 목록·표는 카드 안에서만 스크롤한다.
+   좁거나 세로 화면에서는 위의 기본 흐름(세로로 길게)을 그대로 쓴다. */
+@media (min-width: 1041px) and (min-height: 600px) and (orientation: landscape) {
+  .ax-screen { height: 100svh; min-height: 0; overflow: hidden; grid-template-rows: auto minmax(0, 1fr) }
+  .ax-screen > .ax-content { display: flex; flex-direction: column; gap: clamp(8px, 1.3svh, 14px); height: 100%; min-height: 0; padding-top: clamp(4px, 1svh, 10px) }
+  .ax-screen .ax-content > .ax-grid { flex: 1 1 0; min-height: 0; align-items: stretch; gap: clamp(8px, 1.3svh, 14px) }
+  .ax-screen .ax-content > .audit-diagnosis { flex: 1 1 0; min-height: 0 }
+  .ax-screen .ax-content > .ax-note { flex: none; margin: 0 }
+  .ax-screen .audit-diagnosis { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: clamp(10px, 1.6svh, 18px) clamp(12px, 1.3vw, 20px) }
+  .ax-screen .audit-diagnosis > .audit-heading { flex: none; margin-bottom: clamp(2px, .6svh, 6px) }
+  .ax-screen .audit-diagnosis > div[id] { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: auto }
+  .ax-screen .ax-lead { margin: 2px 0 clamp(4px, .9svh, 10px) }
+  .ax-screen .ax-note { margin-top: clamp(4px, .8svh, 8px) }
+
+  /* 많은 항목(25개 구 등)은 남은 높이에 맞춰 줄 간격을 줄인다 */
+  .ax-screen :is(.ax-bars, .ax-dumbbell).is-dense { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(11px, 1fr); align-content: stretch; gap: 1px 0; margin-top: 4px }
+  .ax-screen .ax-bars.is-dense .ax-bar-row, .ax-screen .ax-db-row { font-size: clamp(10px, 1.3svh, 12.5px) }
+  .ax-screen .ax-bars.is-dense .ax-track { height: clamp(6px, 1.05svh, 12px) }
+  .ax-screen .ax-db-track { height: clamp(10px, 1.4svh, 14px) }
+  .ax-screen .ax-db-dot { top: 50%; width: clamp(7px, 1svh, 10px); height: clamp(7px, 1svh, 10px); margin: calc(clamp(7px, 1svh, 10px) / -2) 0 0 calc(clamp(7px, 1svh, 10px) / -2) }
+  .ax-screen .ax-db-line { top: calc(50% - 1px) }
+
+  /* 선그래프는 남은 높이 안에서 비율을 지키며 줄어든다 */
+  .ax-screen .ax-line { flex: 1 1 0; min-height: 0; width: 100%; height: 100% }
+  .ax-screen .ax-tiles { gap: clamp(5px, .9svh, 8px) }
+  .ax-screen .ax-tile { padding: clamp(6px, 1.1svh, 10px) 12px }
+  .ax-screen .ax-tile dd { font-size: clamp(17px, 2.6svh, 22px) }
+
+  /* 표는 카드 높이만큼 차지하고 안에서 스크롤 */
+  .ax-screen .ax-table-wrap { flex: 1 1 0; min-height: 0; max-height: none; margin-top: 4px }
+  .ax-screen .ax-table { font-size: clamp(11px, 1.35svh, 12.5px) }
+  .ax-screen .ax-table :is(th, td) { padding: clamp(3px, .55svh, 6px) 8px }
+
+  /* 화면별 카드 배치 */
+  #ax-age-mortality .ax-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) }
+  #ax-age-mortality :is(#ax-age-share, #ax-age-totals) { flex: none; overflow: visible }
+  #ax-population-zones .ax-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)) }
+  #ax-population-zones section:has(> #ax-pop-trend) { grid-column: 1; grid-row: 1 / 3 }
+  #ax-walking .ax-grid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr) }
+  #ax-zone-inside .ax-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: repeat(2, minmax(0, 1fr)) }
+  #ax-zone-inside section:has(> #ax-inside-top) { grid-column: 2; grid-row: 1 / 3 }
+  #ax-repeat-hotspots .ax-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 2.2fr); grid-template-rows: minmax(0, 1fr) }
+  #ax-repeat-hotspots section:has(> #ax-repeat-table) { grid-column: 2 }
+  #ax-facility-screen .ax-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); grid-template-rows: minmax(0, 1fr) }
+  #ax-new-zones .ax-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 2.6fr); grid-template-rows: minmax(0, 1fr) }
+  #ax-new-zones section:has(> #ax-new-table) { grid-column: 2 }
+  #ax-new-zones #ax-new-by-gu .ax-bar-row { grid-template-columns: minmax(120px, 55%) minmax(0, 1fr) auto }
+  #ax-cameras .ax-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); grid-template-rows: repeat(2, minmax(0, 1fr)) }
+  #ax-cameras section:has(> #ax-camera-gu) { grid-column: 2; grid-row: 1 / 3 }
+  #ax-cameras section:has(> #ax-camera-cctv) { grid-column: 1; grid-row: 2 }
+  #ax-cameras #ax-camera-city .ax-bar-row { grid-template-columns: minmax(120px, 48%) minmax(0, 1fr) auto }
+  #ax-crash-detail-screen .ax-content > section:has(> #ax-crash-counts) { flex: none }
+  #ax-crash-detail-screen #ax-crash-counts { flex: none; overflow: visible }
+  #ax-crash-detail-screen .ax-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  #ax-crash-detail .ax-grid { flex: 1 1 0; min-height: 0; align-items: stretch; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(6px, 1.2svh, 12px) 18px; margin-top: 6px }
+  #ax-crash-detail .ax-grid > div { display: flex; flex-direction: column; min-height: 0; overflow: auto }
+  #ax-crash-detail .ax-grid h4.audit-heading { margin: 0 0 2px; font-size: clamp(13px, 1.8svh, 16px) }
+  #ax-crash-detail .ax-bar-row { font-size: clamp(10px, 1.3svh, 12px) }
+  #ax-crash-detail .ax-track.is-pair { height: clamp(10px, 1.5svh, 16px) }
+  #ax-crash-detail .ax-track.is-pair > span { height: clamp(4px, .65svh, 7px) }
+  #ax-crash-detail .ax-bars { margin-top: 2px; gap: clamp(2px, .5svh, 6px) }
+}

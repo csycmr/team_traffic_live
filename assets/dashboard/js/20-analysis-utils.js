@@ -33,7 +33,7 @@ window.AX = (() => {
   // items: {label, value, display?, tone?, sub?, focus?, parts?:[{value,tone}]}
   function bars(element, items, { max, format = (v) => fmt(v), title } = {}) {
     const top = (max ?? Math.max(...items.map((item) => item.parts ? item.parts.reduce((s, p) => s + p.value, 0) : item.value), 0)) || 1;
-    element.innerHTML = `<div class="ax-bars" role="list"${title ? ` aria-label="${escapeHtml(title)}"` : ""}>${items.map((item) => {
+    element.innerHTML = `<div class="ax-bars${items.length > 8 ? " is-dense" : ""}" role="list"${title ? ` aria-label="${escapeHtml(title)}"` : ""}>${items.map((item) => {
       const parts = item.parts || [{ value: item.value, tone: item.tone || "muted" }];
       let left = 0;
       const fills = parts.map((part) => {
@@ -97,7 +97,7 @@ window.AX = (() => {
   function dumbbell(element, rows, { nameA, nameB, toneA = "zone", toneB = "old", format = (v) => fmt(v, 1) + "%" } = {}) {
     const top = Math.max(...rows.flatMap((row) => [row.a, row.b]), 0) * 1.05 || 1;
     element.innerHTML = `<div class="ax-legend"><span style="--swatch:${TONE_COLOR[toneA]}">${escapeHtml(nameA)}</span><span style="--swatch:${TONE_COLOR[toneB]}">${escapeHtml(nameB)}</span></div>
-      <div class="ax-dumbbell">${rows.map((row) => {
+      <div class="ax-dumbbell is-dense">${rows.map((row) => {
         const pa = row.a / top * 100, pb = row.b / top * 100;
         return `<div class="ax-db-row"><span>${escapeHtml(row.label)}</span>
           <span class="ax-db-track"><span class="ax-db-line" style="left:${Math.min(pa, pb)}%;width:${Math.abs(pa - pb)}%"></span>
