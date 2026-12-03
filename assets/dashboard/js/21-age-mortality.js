@@ -8,11 +8,11 @@
   AX.run("연령집단별 보행사고·사망", [share, rates, deaths, totals], async () => {
     const { years, totals: t } = await AX.api("/api/analysis/age-mortality");
     const last = years[years.length - 1];
-    AX.bars(share, [
+    AX.pies(share, [
       { label: "인구", value: last.elderly_population_share, tone: "muted" },
       { label: "보행사고", value: last.elderly_accident_share, tone: "old" },
       { label: "보행 사망", value: last.elderly_death_share, tone: "death" },
-    ], { max: 100, format: (v) => AX.fmt(v, 1) + "%", title: `${last.year}년 서울에서 65세 이상이 차지하는 비중` });
+    ], { rest: "65세 미만" });
     share.insertAdjacentHTML("afterbegin", `<p class="ax-lead">${last.year}년 서울에서 65세 이상이 차지하는 비중</p>`);
     const series = (old, other) => [
       { name: "65세 이상", tone: "old", points: years.map((y) => ({ x: y.year + "", y: y[old] })) },

@@ -125,6 +125,30 @@ window.AX = (() => {
   }
 
   // 원형 막대: 기준 원(0)에서 양수는 바깥, 음수는 안쪽으로 뻗는다. rows: {label, value}
+  // 비중 원그래프 여러 개를 나란히. items: {label, value(0~100), tone}
+  function pies(element, items, { format = (v) => fmt(v, 1) + "%", rest = "그 외" } = {}) {
+    const r = 46, c = 50;
+    const slice = (pct) => {
+      const p = Math.max(0, Math.min(100, pct));
+      if (p >= 99.95) return `<circle cx="${c}" cy="${c}" r="${r}"/>`;
+      const a = (p / 100) * Math.PI * 2;
+      const x = c + r * Math.sin(a), y = c - r * Math.cos(a);
+      return `<path d="M${c} ${c} L${c} ${c - r} A${r} ${r} 0 ${p > 50 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z"/>`;
+    };
+    element.innerHTML = `<div class="ax-pies">${items.map((item) => {
+      const color = TONE_COLOR[item.tone] || TONE_COLOR.muted;
+      const label = `${item.label} ${format(item.value)}, ${rest} ${format(100 - item.value)}`;
+      return `<figure class="ax-pie">
+        <svg viewBox="0 0 100 100" role="img" aria-label="${escapeHtml(label)}">
+          <circle cx="${c}" cy="${c}" r="${r}" class="ax-pie-rest"/>
+          <g fill="${color}">${slice(item.value)}</g>
+        </svg>
+        <figcaption><strong style="color:${color}">${format(item.value)}</strong><span>${escapeHtml(item.label)}</span></figcaption>
+      </figure>`;
+    }).join("")}</div>
+    <p class="ax-pie-key">색칠한 조각 = 65세 이상 · 어두운 부분 = ${escapeHtml(rest)}</p>`;
+  }
+
   function radial(element, rows, { format = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), 1), label } = {}) {
     const size = 640, c = size / 2, zero = 150, outer = 238, inner = 70;
     const top = Math.max(...rows.map((row) => Math.abs(row.value)), 0.1);
@@ -169,5 +193,5 @@ window.AX = (() => {
     element.innerHTML = `<dl class="ax-tiles">${items.map((item) => `<div class="ax-tile"><dt>${escapeHtml(item.label)}</dt><dd>${escapeHtml(item.value)}${item.unit ? `<small>${escapeHtml(item.unit)}</small>` : ""}</dd></div>`).join("")}</dl>`;
   }
 
-  return { api, num, fmt, escapeHtml, run, status, bars, pairBars, line, dumbbell, diverging, radial, table, tiles };
+  return { api, num, fmt, escapeHtml, run, status, bars, pairBars, line, dumbbell, diverging, radial, pies, table, tiles };
 })();

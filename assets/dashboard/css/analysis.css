@@ -106,6 +106,8 @@
   /* 화면별 카드 배치 */
   #ax-age-mortality .ax-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) }
   #ax-age-mortality :is(#ax-age-share, #ax-age-totals) { flex: none; overflow: visible }
+  #ax-age-mortality .ax-pie svg { max-width: min(150px, 17svh) }
+  #ax-age-mortality .ax-pie figcaption strong { font-size: clamp(14px, 2.1svh, 18px) }
   #ax-population-zones .ax-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)) }
   #ax-population-zones section:has(> #ax-pop-trend) { grid-column: 1; grid-row: 1 / 3 }
   #ax-walking .ax-grid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr) }
@@ -144,6 +146,16 @@
 .ax-div-bar { position: absolute; top: 2px; bottom: 2px; border-radius: 2px }
 
 /* 원형 막대(자료 4-2) */
+/* 비중 원그래프 */
+.ax-pies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 6px }
+.ax-pie { margin: 0; display: grid; justify-items: center; gap: 6px; min-width: 0 }
+.ax-pie svg { display: block; width: 100%; max-width: 150px; height: auto }
+.ax-pie-rest { fill: #22324a }
+.ax-pie-key { margin: 6px 0 0; color: var(--muted); font-size: 12px; text-align: center }
+.ax-pie path, .ax-pie g circle { stroke: #0b1420; stroke-width: .8 }
+.ax-pie figcaption { display: grid; justify-items: center; gap: 1px; font-variant-numeric: tabular-nums }
+.ax-pie figcaption strong { font-size: 18px; line-height: 1.1 }
+.ax-pie figcaption span { color: #d9e3ee; font-size: 12.5px }
 .ax-radial { display: block; width: 100%; max-width: 640px; height: auto; margin: 4px auto 0; overflow: visible }
 .ax-radial text { fill: #d9e3ee; font-size: 12px }
 .ax-radial .ax-radial-num { fill: var(--muted); font-size: 11px }
