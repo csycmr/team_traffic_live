@@ -18,7 +18,7 @@
       const risk = RISK[riskSelect.value], supply = SUPPLY[supplySelect.value];
       const rows = data.districts.map((d) => ({ label: d.district, value: d[risk.key] - d[supply.key] })).sort((p, q) => q.value - p.value);
       AX.radial(chart, rows, { label: `${risk.name} 몫 − ${supply.name} 몫` });
-      summary.textContent = `막대 = ${risk.name} 몫 − ${supply.name} 몫(%p). 12시 방향부터 시계 방향으로 격차가 큰 순. 바깥(초록)은 위험에 비해 보호구역이 부족한 구, 안쪽(파랑)은 보호구역이 더 많은 구.`;
+      summary.textContent = `막대 = ${risk.name} 몫 − ${supply.name} 몫(%p). 왼쪽부터 격차가 큰 순. 0축 위(초록)는 위험에 비해 보호구역이 부족한 구, 아래(파랑)는 보호구역이 더 많은 구.`;
     };
     riskSelect.addEventListener("change", draw);
     supplySelect.addEventListener("change", draw);
