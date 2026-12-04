@@ -1,128 +1,34 @@
-/* Paper light-theme experiment. Loaded only on feature/paper-light-theme. */
-:root {
-  color-scheme: light;
-  background: #eee8dc;
-  color: #252b2d;
-  --muted: #66706f;
-  --line: #c9c0b1;
-  --mint: #087c6b;
-  --paper: #f4efe4;
-  --paper-deep: #e8e0d2;
-  --ink: #252b2d;
-  --panel: rgba(250, 247, 239, .9);
-}
-
-html, body {
-  background-color: var(--paper);
-  color: var(--ink);
-}
+/* Only the browser/page canvas changes. Panels retain the original dark theme. */
+:root { --paper:#eee8dc; --paper-ink:#252b2d }
+html, body { background-color:var(--paper) !important }
 body {
   background-image:
-    radial-gradient(circle at 18% 22%, rgba(105, 87, 58, .055) 0 1px, transparent 1.4px),
-    radial-gradient(circle at 73% 64%, rgba(105, 87, 58, .04) 0 .8px, transparent 1.2px),
-    repeating-linear-gradient(0deg, rgba(108, 89, 62, .018) 0 1px, transparent 1px 4px);
-  background-size: 14px 14px, 19px 19px, 100% 4px;
+    radial-gradient(circle at 18% 22%,rgba(105,87,58,.055) 0 1px,transparent 1.4px),
+    radial-gradient(circle at 73% 64%,rgba(105,87,58,.04) 0 .8px,transparent 1.2px),
+    repeating-linear-gradient(0deg,rgba(108,89,62,.018) 0 1px,transparent 1px 4px) !important;
+  background-size:14px 14px,19px 19px,100% 4px !important;
 }
+body > .story-screen,
+body > .oecd-screen { background:transparent !important }
 
-.story-screen, .oecd-screen, body > section, main, header {
-  background-color: transparent !important;
-  color: var(--ink);
+/* Headers sit on the light browser canvas. */
+body > .story-screen > .story-header,
+body > .oecd-screen > .story-header,
+body > .oecd-screen > .oecd-header,
+body > .traffic-header,
+body > header:first-of-type {
+  background:transparent !important;
+  color:var(--paper-ink) !important;
+  border-color:rgba(80,68,51,.24) !important;
 }
-.story-screen::before, .oecd-screen::before { opacity: .16 }
-.oecd-title, .audit-heading, h1, h2, h3, h4, strong, b { color: #202729 }
-.muted, .eyebrow, .ax-note, .ax-lead, .ax-status, .map-note { color: var(--muted) }
-a, .ax-note a, .panel-source a { color: #087c6b }
+body > .story-screen > .story-header :is(h1,h2,h3,.oecd-title),
+body > .oecd-screen > :is(.story-header,.oecd-header) :is(h1,h2,h3,.oecd-title),
+body > .traffic-header :is(h1,h2,h3),
+body > header:first-of-type :is(h1,h2,h3,.eyebrow) { color:var(--paper-ink) !important }
 
-/* Surfaces */
-aside, .audit-diagnosis, .ax-tile, .ax-picto > section, .ax-allocation-sidebar,
-.ax-seoul-map-chart, .ax-map-list, .ax-map-stage, .ax-table-wrap, .ax-year-card,
-.ax-zone-map-item, .ax-icon-item, .weather, .stat, dialog {
-  background: var(--panel) !important;
-  color: var(--ink) !important;
-  border-color: var(--line) !important;
-  box-shadow: 0 8px 24px rgba(78, 62, 40, .055);
-}
-.audit-diagnosis { backdrop-filter: blur(2px) }
-
-/* Buttons and floating navigation */
-button, select, .traffic-jump, .panel-title button, .layers button, .zoom button,
-.protection-status, .hotspot-control, .page-edges button, .page-outline-toggle {
-  background: rgba(247, 242, 232, .94) !important;
-  color: #176f64 !important;
-  border-color: #8eaa9f !important;
-}
-button:hover, .traffic-jump:hover, .page-edges button:hover { background: #e4eee8 !important }
-.page-outline { color: var(--ink) }
-.page-outline-links {
-  background: rgba(244, 239, 228, .92);
-  border-color: #b9afa0;
-  box-shadow: 0 10px 28px rgba(70, 54, 35, .13);
-}
-.page-outline a { color: #3f4848 }
-.page-outline a:hover, .page-outline a.is-current { background: rgba(8, 124, 107, .1); color: #087c6b }
-
-/* Charts, tables and labels */
-.ax-bar-row > .ax-label, .ax-bar-row > .ax-value, .ax-picto-cap,
-.ax-picto-year, .ax-cube figcaption span, .ax-line .ax-point-label { color: #303839 }
-.ax-track, .ax-track.is-pair > span { background: #ded7ca }
-.ax-table :is(th, td), .ax-picto-row { border-color: #d6cec0 }
-.ax-table thead th { background: #e7dfd1; color: #4e5959 }
-.ax-table tr.is-focus td { background: rgba(8, 124, 107, .08) }
-.ax-line .ax-grid-line, .ax-radial .ax-radial-ring { stroke: #cfc6b8 }
-.ax-line text, .ax-radial text, .ax-radial .ax-radial-center { fill: #4e5959 }
-.ax-radial > rect[fill="#07111d"] { fill: #ddd4c5 }
-.ax-radial > rect[fill="#101d2b"] { fill: #f4efe4; stroke: #9e9383 }
-.ax-dotfield-bg { fill: #eee7da; stroke: #bdb3a4 }
-.ax-cube-glass :is(rect, polygon) { fill: rgba(80, 105, 110, .04); stroke: rgba(57, 79, 82, .5) }
-.ax-cube-back polyline { stroke: rgba(57, 79, 82, .24) }
-.ax-cube-surface { stroke: rgba(35, 52, 54, .7) }
-
-/* Allocation map and diagram */
-.ax-map-district { fill: #e7e1d6; stroke: #8b9695 }
-.ax-map-district:hover { fill: #d8e7e1 }
-.ax-map-label, .ax-map-value { fill: #243032; stroke: #f4efe4 }
-.ax-map-baseline { stroke: #647171 }
-.ax-allocation-source { border-color: var(--line) }
-
-/* First-page panels and map controls */
-.board {
-  background: linear-gradient(145deg, #e7e0d3, #f5f0e6) !important;
-  border-color: #b9afa0 !important;
-  box-shadow: inset 0 0 0 1px rgba(102, 84, 58, .08);
-}
-.board .stat {
-  background-color: rgba(252, 249, 242, .9) !important;
-  background-image: radial-gradient(circle, rgba(47, 93, 88, .12) .6px, transparent .9px) !important;
-  border-color: #c7bdae !important;
-}
-.board .stat dt { color: #44504f }
-.board .stat strong { color: #087c6b; text-shadow: none }
-.map { background: #dfe6df }
-.layers button, .legend, .map-boundary-credit, .protection-status, .hotspot-control {
-  background: rgba(247, 242, 232, .92) !important;
-  color: #344140 !important;
-  border-color: #aaa092 !important;
-  box-shadow: 0 4px 14px rgba(55, 45, 31, .12);
-}
-.layers button[aria-pressed="true"] { background: #dceae5 !important; border-color: #5f8e84 !important }
-.layers button[aria-pressed="false"] { color: #6c7472 !important }
-.pin { background: #faf6ed; box-shadow: 0 0 0 3px color-mix(in srgb, var(--marker) 18%, transparent), 0 2px 8px rgba(55,45,31,.18) }
-
-/* Repeat-hotspot explorer */
-.ax-map-list button { color: #35403f; border-color: #d5ccbd }
-.ax-map-list button:hover, .ax-map-list button.is-active { background: rgba(8, 124, 107, .1); color: #087c6b }
-.ax-map-list small { color: #6a7472 }
-.ax-map-corner { background: rgba(247, 242, 232, .93); color: #293332; border-color: #9d9385 }
-.ax-map-corner .ax-bar-row > .ax-value { color: #293332 }
-.ax-repeat-popup { background: #fffaf0; color: #273130 }
-
-/* Tags and accents */
-.tag { color: #076e60; background: #d9ebe4 }
-.tag.alert { color: #9e3e39; background: #f3ded9 }
-.tag.notice, .demo { color: #74571b; background: #eee4c8; border-color: #c9b885 }
-dialog::backdrop { background: rgba(62, 52, 39, .38) }
-
-@media (prefers-contrast: more) {
-  :root { --muted: #4d5756; --line: #a9a092 }
-  .audit-diagnosis, .ax-tile, .ax-picto > section { background: #f8f3e8 !important }
-}
+/* Cards, sections, maps, tables and charts deliberately inherit the dark originals. */
+.oecd-content > .ax-note,
+.ax-content > .ax-note { color:#59615f }
+.oecd-content > .ax-note a,
+.ax-content > .ax-note a { color:#087c6b }
+.page-edges button { box-shadow:0 5px 16px rgba(54,44,31,.15) }
