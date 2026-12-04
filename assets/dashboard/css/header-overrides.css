@@ -24,7 +24,7 @@
 .page-outline { --outline-top: clamp(108px, 15svh, 148px); position: fixed; z-index: 9998; left: 24px; top: var(--outline-top); width: min(184px, calc(100vw - 88px)); color: #d9e3ee; font: 600 11px/1.28 Pretendard, sans-serif; transition: opacity .18s ease, visibility .18s ease }
 .page-outline-toggle { width: 100%; padding: 9px 11px; border: 1px solid rgba(112,237,200,.82); border-radius: 8px; background: rgba(16,33,51,.76); color: #70edc8; font: inherit; text-align: left; cursor: pointer; backdrop-filter: blur(9px); box-shadow: 0 8px 22px rgba(0,0,0,.16) }
 .page-outline-links { height: clamp(280px, calc(100svh - var(--outline-top) - 178px), 650px); margin-top: 5px; padding: 6px; overflow: auto; border: 1px solid rgba(96,120,145,.72); border-radius: 8px; background: rgba(10,22,34,.78); box-shadow: 0 10px 26px rgba(0,0,0,.22); backdrop-filter: blur(10px) }
-.page-outline.is-collapsed { width: 104px }
+.page-outline.is-collapsed { width: min(184px, calc(100vw - 88px)) }
 .page-outline.is-collapsed .page-outline-links { display: none }
 .page-outline.is-first-page { visibility: hidden; opacity: 0; pointer-events: none }
 .page-outline a { display: block; padding: 5px 6px; border-radius: 5px; color: #d4dee7; text-decoration: none }
@@ -35,4 +35,4 @@
     margin-inline: 232px auto;
   }
 }
-@media (max-width: 768px) { .page-outline { --outline-top: 94px; left: 12px; width: min(174px, calc(100vw - 76px)) } .page-outline.is-collapsed { width: 98px } .page-outline-links { height: clamp(260px, calc(100svh - var(--outline-top) - 166px), 600px) } }
+@media (max-width: 768px) { .page-outline { --outline-top: 94px; left: 12px; width: min(174px, calc(100vw - 76px)) } .page-outline.is-collapsed { width: min(174px, calc(100vw - 76px)) } .page-outline-links { height: clamp(260px, calc(100svh - var(--outline-top) - 166px), 600px) } }
