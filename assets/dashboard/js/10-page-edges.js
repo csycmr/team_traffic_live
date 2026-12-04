@@ -1,4 +1,10 @@
 (() => {
+  document.querySelectorAll("a[href]").forEach((link) => {
+    const href = link.getAttribute("href")?.trim();
+    if (!href || href.startsWith("#") || href.startsWith("/") || /^(?:mailto|tel|javascript):/i.test(href)) return;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  });
   const screens = [...document.querySelectorAll("body > .traffic-screen, body > .story-screen")].filter((screen) => screen.id);
   const edges = document.querySelector(".page-edges");
   const outline = document.querySelector(".page-outline");
