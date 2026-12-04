@@ -18,15 +18,25 @@
     screens.forEach((screen, index) => { if (screen.offsetTop <= center) best = index; });
     return best;
   };
+  const updateOutline = () => {
+    const index = currentIndex();
+    outline.classList.toggle("is-first-page", index === 0);
+    links.querySelectorAll("a").forEach((link, linkIndex) => link.classList.toggle("is-current", linkIndex === index));
+  };
   edges.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-edge]");
     if (!button) return;
     const delta = button.dataset.edge === "previous" ? -1 : 1;
     screens[Math.max(0, Math.min(screens.length - 1, currentIndex() + delta))].scrollIntoView({ behavior: "smooth", block: "start" });
   });
-  const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
-    if (!entry.isIntersecting) return;
-    links.querySelectorAll("a").forEach((link) => link.classList.toggle("is-current", link.hash === `#${entry.target.id}`));
-  }), { threshold: .45 });
-  screens.forEach((screen) => observer.observe(screen));
+  let ticking = false;
+  window.addEventListener("scroll", () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      updateOutline();
+      ticking = false;
+    });
+  }, { passive: true });
+  updateOutline();
 })();
