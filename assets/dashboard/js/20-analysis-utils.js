@@ -231,33 +231,27 @@ window.AX = (() => {
   }
 
   function radial(element, rows, { format = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), 1), label } = {}) {
-    const size = 640, c = size / 2, zero = 150, outer = 238, inner = 70;
+    const width = 1200, height = 560, axisY = 260, left = 58, right = 58, topY = 54, bottomY = 470;
     const top = Math.max(...rows.map((row) => Math.abs(row.value)), 0.1);
-    const step = (Math.PI * 2) / rows.length;
-    const point = (r, a) => [c + r * Math.sin(a), c - r * Math.cos(a)];
-    const rings = [-1, -0.5, 0.5, 1].map((t) => zero + (t > 0 ? (outer - zero) : (zero - inner)) * t);
+    const step = (width - left - right) / rows.length;
+    const scale = Math.min(axisY - topY, bottomY - axisY) / top;
+    const guides = [-1, -0.5, 0.5, 1].map((t) => axisY - t * top * scale);
     const parts = rows.map((row, i) => {
-      const mid = (i + 0.5) * step;
-      const r = row.value >= 0 ? zero + (outer - zero) * row.value / top : zero - (zero - inner) * Math.abs(row.value) / top;
+      const x = left + (i + 0.5) * step;
+      const endY = axisY - row.value * scale;
       const color = row.value >= 0 ? TONE_COLOR.old : TONE_COLOR.zone;
-      const [x0, y0] = point(zero, mid), [x1, y1] = point(r, mid);
-      const deg = mid * 180 / Math.PI, flip = deg > 180;
-      const [lx, ly] = point(outer + 12, mid);
-      const rot = flip ? deg + 90 : deg - 90;
-      return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${color}" stroke-width="16" stroke-linecap="round" class="ax-radial-bar ${row.value >= 0 ? "is-positive" : "is-negative"}"><title>${escapeHtml(row.label)} ${format(row.value)}%p</title></line>
-        <circle cx="${x1}" cy="${y1}" r="5" fill="${color}" stroke="#f3f7fb" stroke-width="1.5" class="ax-radial-tip"/>
-        <text x="${lx}" y="${ly}" transform="rotate(${rot} ${lx} ${ly})" text-anchor="${flip ? "end" : "start"}" dominant-baseline="middle">${escapeHtml(row.label)} <tspan class="ax-radial-num" style="fill:${color};font-weight:800">${format(row.value)}</tspan></text>`;
+      const labelY = row.value >= 0 ? endY - 10 : endY + 12;
+      return `<line x1="${x}" y1="${axisY}" x2="${x}" y2="${endY}" stroke="${color}" stroke-width="18" stroke-linecap="round" class="ax-radial-bar ${row.value >= 0 ? "is-positive" : "is-negative"}"><title>${escapeHtml(row.label)} ${format(row.value)}%p</title></line>
+        <circle cx="${x}" cy="${endY}" r="5" fill="${color}" stroke="#f3f7fb" stroke-width="1.5" class="ax-radial-tip"/>
+        <text x="${x + 6}" y="${labelY}" transform="rotate(38 ${x + 6} ${labelY})" text-anchor="start" dominant-baseline="middle" class="ax-radial-end-label">${escapeHtml(row.label)} <tspan class="ax-radial-num" style="fill:${color};font-weight:800">${format(row.value)}</tspan></text>`;
     }).join("");
-    element.innerHTML = `<svg class="ax-radial" viewBox="0 0 ${size} ${size}" role="img" aria-label="${escapeHtml(label || "")}">
-      ${rings.map((r) => `<circle cx="${c}" cy="${c}" r="${r}" class="ax-radial-ring"/>`).join("")}
-      <circle cx="${c}" cy="${c}" r="${zero + 10}" fill="none" stroke="${TONE_COLOR.old}" stroke-width="12" opacity=".10"/>
-      <circle cx="${c}" cy="${c}" r="${zero - 10}" fill="none" stroke="${TONE_COLOR.zone}" stroke-width="12" opacity=".10"/>
-      <circle cx="${c}" cy="${c}" r="${zero}" fill="none" stroke="#07111d" stroke-width="24" opacity=".96"/>
-      <circle cx="${c}" cy="${c}" r="${zero}" class="ax-radial-zero" style="stroke:#7f93a8;stroke-width:6"/>
+    element.innerHTML = `<svg class="ax-radial" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(label || "")}">
+      ${guides.map((y) => `<line x1="${left}" x2="${width - right}" y1="${y}" y2="${y}" class="ax-radial-ring"/>`).join("")}
+      <rect x="${left - 10}" y="${axisY - 11}" width="${width - left - right + 20}" height="22" rx="11" fill="#07111d" opacity=".96"/>
+      <line x1="${left}" x2="${width - right}" y1="${axisY}" y2="${axisY}" class="ax-radial-zero" style="stroke:#7f93a8;stroke-width:5;stroke-linecap:round"/>
       ${parts}
-      <rect x="${c - 76}" y="${c - 24}" width="152" height="48" rx="24" fill="#101d2b" stroke="#607891" stroke-width="1"/>
-      <text x="${c}" y="${c - 5}" text-anchor="middle" class="ax-radial-center">0 기준 고리</text>
-      <text x="${c}" y="${c + 13}" text-anchor="middle" class="ax-radial-center">안쪽 −  ·  바깥 +</text>
+      <rect x="${left}" y="${axisY - 17}" width="118" height="34" rx="17" fill="#101d2b" stroke="#607891" stroke-width="1"/>
+      <text x="${left + 59}" y="${axisY + 4}" text-anchor="middle" class="ax-radial-center">아래 − · 위 +</text>
     </svg>`;
   }
 
