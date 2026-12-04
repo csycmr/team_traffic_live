@@ -4,6 +4,9 @@
   max-width: min(36ch, 100%); white-space: normal; line-height: 1.25;
   word-break: keep-all; overflow-wrap: anywhere;
 }
+body > .story-screen .story-header .header-meta > a.traffic-jump {
+  width: 166px; max-width: 166px; justify-content: center; text-align: center;
+}
 .background-video-toggle { display: none !important }
 .page-edges {
   --edge-size: 48px;
@@ -36,3 +39,4 @@
   }
 }
 @media (max-width: 768px) { .page-outline { --outline-top: 94px; left: 12px; width: min(174px, calc(100vw - 76px)) } .page-outline.is-collapsed { width: min(174px, calc(100vw - 76px)) } .page-outline-links { height: clamp(260px, calc(100svh - var(--outline-top) - 166px), 600px) } }
+@media (max-width: 760px) { body > .story-screen .story-header .header-meta > a.traffic-jump { width: 138px; max-width: 138px } }
