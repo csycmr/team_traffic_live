@@ -32,8 +32,10 @@
   edges.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-edge]");
     if (!button) return;
-    const delta = button.dataset.edge === "previous" ? -1 : 1;
-    screens[Math.max(0, Math.min(screens.length - 1, currentIndex() + delta))].scrollIntoView({ behavior: "smooth", block: "start" });
+    window.scrollTo({
+      top: button.dataset.edge === "top" ? 0 : document.documentElement.scrollHeight,
+      behavior: "smooth"
+    });
   });
   let ticking = false;
   window.addEventListener("scroll", () => {
