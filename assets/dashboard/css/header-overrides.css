@@ -20,6 +20,7 @@ body > .story-screen .story-header .header-meta > a.traffic-jump {
 }
 .page-edges button:hover { background: #193348 }
 .page-edges button:focus-visible { outline: 2px solid white; outline-offset: 2px }
+.page-edges svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 @media (max-width: 768px) {
   .page-edges { --edge-size: 48px; left: 16px; bottom: 16px }
 }
