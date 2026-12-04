@@ -29,4 +29,10 @@
 .page-outline.is-first-page { visibility: hidden; opacity: 0; pointer-events: none }
 .page-outline a { display: block; padding: 5px 6px; border-radius: 5px; color: #d4dee7; text-decoration: none }
 .page-outline a:hover, .page-outline a.is-current { background: rgba(112,237,200,.12); color: #70edc8 }
+@media (min-width: 1041px) {
+  body > .story-screen > .oecd-content {
+    width: min(calc(100% - 292px), 1280px);
+    margin-inline: 232px auto;
+  }
+}
 @media (max-width: 768px) { .page-outline { --outline-top: 94px; left: 12px; width: min(174px, calc(100vw - 76px)) } .page-outline.is-collapsed { width: 98px } .page-outline-links { height: clamp(260px, calc(100svh - var(--outline-top) - 166px), 600px) } }
