@@ -413,6 +413,8 @@ class ZoneAccidentFacility(BaseModel):
     designated_year: int | None
     inside: int = Field(ge=0)
     outside: int = Field(ge=0)
+    lat: float | None = None
+    lng: float | None = None
 
 
 class ZoneAccidents(BaseModel):
@@ -442,6 +444,8 @@ class RepeatHotspot(BaseModel):
     overlap: bool
     distance_m: float
     nearest: str
+    lat: float
+    lng: float
 
 
 class RepeatHotspots(BaseModel):

@@ -1,8 +1,32 @@
-  document.querySelector(".page-edges").addEventListener("click", event => {
+(() => {
+  const screens = [...document.querySelectorAll("body > .traffic-screen, body > .story-screen")].filter((screen) => screen.id);
+  const edges = document.querySelector(".page-edges");
+  const outline = document.querySelector(".page-outline");
+  if (!edges || !outline || !screens.length) return;
+  const links = outline.querySelector(".page-outline-links");
+  const toggle = outline.querySelector(".page-outline-toggle");
+  const titleOf = (screen, index) => screen.querySelector("h1, h2")?.textContent.trim() || `화면 ${index + 1}`;
+  links.innerHTML = screens.map((screen, index) => `<a href="#${screen.id}">${index + 1}. ${titleOf(screen, index)}</a>`).join("");
+  toggle.addEventListener("click", () => {
+    const collapsed = outline.classList.toggle("is-collapsed");
+    toggle.setAttribute("aria-expanded", String(!collapsed));
+    toggle.textContent = collapsed ? "목차 펼치기" : "목차 접기";
+  });
+  const currentIndex = () => {
+    const center = window.scrollY + window.innerHeight * .48;
+    let best = 0;
+    screens.forEach((screen, index) => { if (screen.offsetTop <= center) best = index; });
+    return best;
+  };
+  edges.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-edge]");
     if (!button) return;
-    window.scrollTo({
-      top: button.dataset.edge === "top" ? 0 : document.scrollingElement.scrollHeight,
-      behavior: "instant"
-    });
+    const delta = button.dataset.edge === "previous" ? -1 : 1;
+    screens[Math.max(0, Math.min(screens.length - 1, currentIndex() + delta))].scrollIntoView({ behavior: "smooth", block: "start" });
   });
+  const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+    if (!entry.isIntersecting) return;
+    links.querySelectorAll("a").forEach((link) => link.classList.toggle("is-current", link.hash === `#${entry.target.id}`));
+  }), { threshold: .45 });
+  screens.forEach((screen) => observer.observe(screen));
+})();

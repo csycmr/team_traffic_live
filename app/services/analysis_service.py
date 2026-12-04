@@ -27,6 +27,7 @@ from app.services.data_files import (
     FACILITY_TYPE_SUMMARY_FILE,
     NEW_ZONE_FILE,
     NEW_ZONE_ROAD_FILE,
+    PROTECTION_BOUNDARY_FILE,
     REPEAT_HOTSPOT_FILE,
     WALK_AGE_FILE,
     WALK_DISTRICT_FILE,
@@ -51,6 +52,10 @@ def _load(name: str, columns: list[str], data_dir) -> pd.DataFrame:
 
 def _optional_int(value) -> int | None:
     return None if pd.isna(value) else int(value)
+
+
+def _optional_float(value) -> float | None:
+    return None if value is None or pd.isna(value) else float(value)
 
 
 def _optional_text(value) -> str | None:
@@ -186,12 +191,15 @@ def zone_accidents(data_dir: Path | str | None = None, top: int = 15) -> ZoneAcc
     years = sorted(({"year": int(t["year"]), "inside": int(t["inside"]), "outside": int(t["outside"])} for t in totals),
                    key=lambda t: t["year"])
     facility = rows.groupby("관리번호").agg(
-        name=("시설명", "first"), designated_year=("지정연도", "first"),
+        facility_id=("시설ID", "first"), name=("시설명", "first"), designated_year=("지정연도", "first"),
         inside=("내부_사고건수", "sum"), outside=("인접외부_사고건수", "sum"),
         inside_years=("내부_사고건수", lambda s: int((s > 0).sum())),
     )
     ranked = facility.assign(total=facility.inside + facility.outside).sort_values(
         ["total", "inside"], ascending=False).head(top)
+    boundaries = _load(PROTECTION_BOUNDARY_FILE, ["시설ID", "위도", "경도"], data_dir)
+    coordinates = (boundaries.dropna(subset=["위도", "경도"])
+                   .drop_duplicates("시설ID").set_index("시설ID")[["위도", "경도"]].to_dict("index"))
     return ZoneAccidents(
         facilities=len(facility), years=years,
         inside_total=sum(t["inside"] for t in years), outside_total=sum(t["outside"] for t in years),
@@ -199,7 +207,9 @@ def zone_accidents(data_dir: Path | str | None = None, top: int = 15) -> ZoneAcc
         outside_only=int(((facility.inside == 0) & (facility.outside > 0)).sum()),
         none=int(((facility.inside == 0) & (facility.outside == 0)).sum()),
         top=[{"name": r["name"], "designated_year": _optional_int(r.designated_year),
-              "inside": int(r.inside), "outside": int(r.outside)} for _, r in ranked.iterrows()],
+              "inside": int(r.inside), "outside": int(r.outside),
+              "lat": _optional_float(coordinates.get(r.facility_id, {}).get("위도")),
+              "lng": _optional_float(coordinates.get(r.facility_id, {}).get("경도"))} for _, r in ranked.iterrows()],
     )
 
 
@@ -208,7 +218,7 @@ HOTSPOT_YEARS = [2021, 2022, 2023, 2024, 2025]
 
 
 def repeat_hotspots(data_dir: Path | str | None = None) -> RepeatHotspots:
-    columns = ["자치구", "지점명", "최근연속확인횟수", "누적확인횟수", "최신보호구역_경계중첩", "최단거리_m", "최근접시설명",
+    columns = ["자치구", "지점명", "경도", "위도", "최근연속확인횟수", "누적확인횟수", "최신보호구역_경계중첩", "최단거리_m", "최근접시설명",
                *[f"{year}_확인" for year in HOTSPOT_YEARS]]
     data = _load(REPEAT_HOTSPOT_FILE, columns, data_dir)
     sites = [{
@@ -216,6 +226,7 @@ def repeat_hotspots(data_dir: Path | str | None = None) -> RepeatHotspots:
         "selected": [bool(r[f"{year}_확인"]) for year in HOTSPOT_YEARS],
         "streak": int(r.최근연속확인횟수), "total": int(r.누적확인횟수),
         "overlap": bool(r.최신보호구역_경계중첩), "distance_m": float(r.최단거리_m), "nearest": str(r.최근접시설명),
+        "lat": float(r.위도), "lng": float(r.경도),
     } for _, r in data.iterrows()]
     sites.sort(key=lambda s: (-s["streak"], -s["total"], s["distance_m"]))
     streaks = []

@@ -1307,7 +1307,7 @@
   각 섹션 = HTML 블록 1개 + assets/dashboard/js/2x-*.js 1개, 공통 도구는 20-analysis-utils.js. -->
 <section class="oecd-screen story-screen ax-screen" id="ax-age-mortality" aria-labelledby="ax-age-mortality-title">
   <header class="traffic-header story-header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-age-mortality-title">자료 1 · 연령집단별 보행사고와 사망</h2></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-age-mortality-title">자료 1 · 고령 보행자는 얼마나 더 위험한가?</h2></div>
     <nav class="header-meta" aria-label="분석 자료 이동">
       <a class="traffic-jump" href="#policy-alternatives"><span aria-hidden="true">▲</span> 서울시 안전 대안</a>
       <a class="traffic-jump" href="#ax-population-zones">어린이·고령 인구 <span aria-hidden="true">▼</span></a>
@@ -1325,7 +1325,7 @@
 </section>
 <section class="oecd-screen story-screen ax-screen" id="ax-population-zones" aria-labelledby="ax-population-zones-title">
   <header class="traffic-header story-header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-population-zones-title">자료 2 · 어린이·고령 인구와 보호구역 수</h2></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-population-zones-title">자료 2 · 보호구역은 인구 변화만큼 늘었나?</h2></div>
     <nav class="header-meta" aria-label="분석 자료 이동">
       <a class="traffic-jump" href="#ax-age-mortality"><span aria-hidden="true">▲</span> 연령별 사고·사망</a>
       <a class="traffic-jump" href="#ax-walking">고령층 도보 이동 <span aria-hidden="true">▼</span></a>
@@ -1343,7 +1343,7 @@
 </section>
 <section class="oecd-screen story-screen ax-screen" id="ax-walking" aria-labelledby="ax-walking-title">
   <header class="traffic-header story-header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-walking-title">자료 3 · 고령층 도보 이동과 노인보호구역</h2></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-walking-title">자료 3 · 어르신이 많이 걷는 곳에 보호구역이 충분한가?</h2></div>
     <nav class="header-meta" aria-label="분석 자료 이동">
       <a class="traffic-jump" href="#ax-population-zones"><span aria-hidden="true">▲</span> 어린이·고령 인구</a>
       <a class="traffic-jump" href="#ax-allocation">위험과 보호구역 배분 <span aria-hidden="true">▼</span></a>
@@ -1360,7 +1360,7 @@
 </section>
 <section class="oecd-screen story-screen ax-screen" id="ax-allocation" aria-labelledby="ax-allocation-title">
   <header class="traffic-header story-header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-allocation-title">자료 4 · 자치구별 고령 보행 위험과 노인보호구역 배분 (격차 막대)</h2></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-allocation-title">자료 4 · 위험한 자치구에 보호구역이 더 배분됐나?</h2></div>
     <nav class="header-meta" aria-label="분석 자료 이동">
       <a class="traffic-jump" href="#ax-walking"><span aria-hidden="true">▲</span> 고령층 도보 이동</a>
       <a class="traffic-jump" href="#ax-allocation-radial">원형 막대로 보기 <span aria-hidden="true">▼</span></a>
@@ -1382,7 +1382,7 @@
           <option value="area">노인보호구역 경계 면적(2026 경계)</option>
         </select></label>
       </div>
-      <div id="ax-allocation-chart"></div>
+      <div id="ax-allocation-chart" class="ax-seoul-map-chart"></div>
       <p class="ax-note" id="ax-allocation-summary"></p>
     </section>
     <p class="ax-note">다발지역 0곳은 사고 0건이 아닙니다. 경계 면적은 경찰청 2026년 경계 190곳의 평면 근사 합으로 도로 연장이 아닙니다. 자료: <a href="./data/41_서울_자치구별_고령보행위험_보호구역배분.csv">41번 CSV</a> (01·29·36번 결합)</p>
@@ -1420,7 +1420,7 @@
 </section>
 <section class="oecd-screen story-screen ax-screen" id="ax-zone-inside" aria-labelledby="ax-zone-inside-title">
   <header class="traffic-header story-header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-zone-inside-title">자료 5 · 노인보호구역 경계 안과 주변 100m의 사고</h2></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-zone-inside-title">자료 5 · 노인보호구역 안과 주변에서는 사고가 얼마나 났나?</h2></div>
     <nav class="header-meta" aria-label="분석 자료 이동">
       <a class="traffic-jump" href="#ax-allocation-radial"><span aria-hidden="true">▲</span> 원형 막대로 보기</a>
       <a class="traffic-jump" href="#ax-repeat-hotspots">반복 사고다발지역 <span aria-hidden="true">▼</span></a>
@@ -1431,14 +1431,14 @@
     <div class="ax-grid">
       <section class="audit-diagnosis" aria-labelledby="ax-inside-yearly-title"><h3 class="audit-heading" id="ax-inside-yearly-title">연도별 고령 보행사고</h3><div id="ax-inside-yearly"></div></section>
       <section class="audit-diagnosis" aria-labelledby="ax-inside-counts-title"><h3 class="audit-heading" id="ax-inside-counts-title">190곳 시설별 4년 사고 유무</h3><div id="ax-inside-counts"></div></section>
-      <section class="audit-diagnosis ax-wide" aria-labelledby="ax-inside-top-title"><h3 class="audit-heading" id="ax-inside-top-title">4년 합계 사고가 많은 노인보호구역 15곳 (안 · 밖 100m)</h3><div id="ax-inside-top"></div></section>
+      <section class="audit-diagnosis ax-wide" aria-labelledby="ax-inside-top-title"><h3 class="audit-heading" id="ax-inside-top-title">4년 합계 사고가 많은 노인보호구역 15곳 (안 · 밖 100m)</h3><div id="ax-inside-top" class="ax-zone-map-graphic"></div></section>
     </div>
     <p class="ax-note">2026년 경찰청 경계를 2022~2025년에 똑같이 적용해 TAAS 노인 보행자 사고를 조회한 결과입니다. 경계 안은 좁은 도로 면이고 100m 고리는 그보다 훨씬 넓어, 안팎 건수로 위험도를 비교할 수 없습니다. 시설별 합계에는 이웃 구역과 겹치는 사고가 중복될 수 있습니다. 자료: <a href="./data/38_서울_노인보호구역_내외부_사고현황.csv">38번</a> · <a href="./data/39_서울_노인보호구역_내외부_사고_중복제거집계.json">39번</a></p>
   </div>
 </section>
 <section class="oecd-screen story-screen ax-screen" id="ax-repeat-hotspots" aria-labelledby="ax-repeat-hotspots-title">
   <header class="traffic-header story-header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-repeat-hotspots-title">자료 6 · 반복 선정된 고령 보행 사고다발지역</h2></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-repeat-hotspots-title">자료 6 · 사고다발지역은 왜 해마다 반복해서 선정되나?</h2></div>
     <nav class="header-meta" aria-label="분석 자료 이동">
       <a class="traffic-jump" href="#ax-zone-inside"><span aria-hidden="true">▲</span> 보호구역 안팎 사고</a>
       <a class="traffic-jump" href="#ax-facility-screen">지정 시설 유형 <span aria-hidden="true">▼</span></a>
@@ -1446,16 +1446,16 @@
     </nav>
   </header>
   <div class="oecd-content ax-content">
-    <div class="ax-grid">
-      <section class="audit-diagnosis" aria-labelledby="ax-repeat-streak-title"><h3 class="audit-heading" id="ax-repeat-streak-title">2025년 다발지역 71곳의 최근 연속 선정 횟수</h3><div id="ax-repeat-streak"></div></section>
-      <section class="audit-diagnosis ax-wide" aria-labelledby="ax-repeat-table-title"><h3 class="audit-heading" id="ax-repeat-table-title">71곳 전체 목록 (강조: 3회 이상 연속·보호구역과 겹치지 않음)</h3><div id="ax-repeat-table"></div></section>
-    </div>
+    <section class="audit-diagnosis ax-hotspot-explorer" aria-labelledby="ax-repeat-table-title">
+      <h3 class="audit-heading" id="ax-repeat-table-title">71곳 전체 지도 (목록에서 장소를 선택하세요)</h3>
+      <div class="ax-map-layout"><div id="ax-repeat-table" class="ax-map-list"></div><div class="ax-map-stage"><div id="ax-repeat-map"></div><aside id="ax-repeat-streak" class="ax-map-corner" aria-labelledby="ax-repeat-streak-title"><h4 id="ax-repeat-streak-title">2025년 다발지역 71곳의 최근 연속 선정 횟수</h4></aside></div></div>
+    </section>
     <p class="ax-note">2021년 이후 사고다발지역은 최근 3년 사고를 기준으로 선정돼 이웃한 연도가 같은 사고를 공유할 수 있습니다. 연속 선정은 매년 새 사고가 났다는 뜻이 아니며, 선정 횟수의 사고 건수를 합산하지 않습니다. 보호구역과 겹치지 않는 것만으로 지정 의무 위반이나 미조치를 뜻하지 않습니다. 자료: <a href="./data/40_서울_반복사고다발지역_보호구역_연결.csv">40번 CSV</a> (03번 TAAS 다발지역, 36번 최신 경계)</p>
   </div>
 </section>
 <section class="oecd-screen story-screen ax-screen" id="ax-facility-screen" aria-labelledby="ax-facility-types-title">
   <header class="traffic-header story-header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-facility-types-title">자료 7 · 노인보호구역은 어떤 시설에 지정됐나</h2></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-facility-types-title">자료 7 · 노인보호구역은 어떤 시설에 집중됐나?</h2></div>
     <nav class="header-meta" aria-label="분석 자료 이동">
       <a class="traffic-jump" href="#ax-repeat-hotspots"><span aria-hidden="true">▲</span> 반복 사고다발지역</a>
       <a class="traffic-jump" href="#ax-new-zones">신규 지정 <span aria-hidden="true">▼</span></a>
@@ -1472,7 +1472,7 @@
 </section>
 <section class="oecd-screen story-screen ax-screen" id="ax-new-zones" aria-labelledby="ax-new-zones-title">
   <header class="traffic-header story-header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-new-zones-title">자료 8 · 2023~2025년 새로 지정된 노인보호구역</h2></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-new-zones-title">자료 8 · 최근 새 보호구역은 어디에 지정됐나?</h2></div>
     <nav class="header-meta" aria-label="분석 자료 이동">
       <a class="traffic-jump" href="#ax-facility-screen"><span aria-hidden="true">▲</span> 지정 시설 유형</a>
       <a class="traffic-jump" href="#ax-cameras">단속카메라·CCTV <span aria-hidden="true">▼</span></a>
@@ -1481,7 +1481,7 @@
   </header>
   <div class="oecd-content ax-content">
     <div class="ax-grid">
-      <section class="audit-diagnosis" aria-labelledby="ax-new-by-gu-title"><h3 class="audit-heading" id="ax-new-by-gu-title">자치구별 신규 등재</h3><div id="ax-new-by-gu"></div></section>
+      <section class="audit-diagnosis" aria-labelledby="ax-new-by-gu-title"><div class="ax-heading-row"><h3 class="audit-heading" id="ax-new-by-gu-title">자치구별 신규 등재</h3><label>표시 연도 <select id="ax-new-year"><option value="all">전체</option><option value="2023">2023년</option><option value="2024">2024년</option><option value="2025">2025년</option></select></label></div><div id="ax-new-by-gu"></div></section>
       <section class="audit-diagnosis ax-wide" aria-labelledby="ax-new-table-title"><h3 class="audit-heading" id="ax-new-table-title">신규 등재 시설과 공개 자료로 확인한 지정 근거</h3><div id="ax-new-table"></div></section>
     </div>
     <p class="ax-note">명단 최초 등재 연도 기준이며 실제 지정일·시설 개선 완료일과 다를 수 있습니다. '미확보'는 공개 자료에서 사유를 찾지 못했다는 뜻으로, 사유가 없었다는 뜻이 아닙니다. 자료: <a href="./data/23_노인보호구역_신규지정이력.csv">23번</a> · <a href="./data/24_노인보호구역_지정도로구간.csv">24번</a> (서울시 지정통보·구청 자료)</p>
@@ -1489,7 +1489,7 @@
 </section>
 <section class="oecd-screen story-screen ax-screen" id="ax-cameras" aria-labelledby="ax-cameras-title">
   <header class="traffic-header story-header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-cameras-title">자료 9 · 보호구역 무인단속카메라와 CCTV</h2></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-cameras-title">자료 9 · 노인보호구역에는 단속카메라가 충분한가?</h2></div>
     <nav class="header-meta" aria-label="분석 자료 이동">
       <a class="traffic-jump" href="#ax-new-zones"><span aria-hidden="true">▲</span> 신규 지정</a>
       <a class="traffic-jump" href="#ax-crash-detail-screen">사고 상세 <span aria-hidden="true">▼</span></a>
@@ -1507,7 +1507,7 @@
 </section>
 <section class="oecd-screen story-screen ax-screen" id="ax-crash-detail-screen" aria-labelledby="ax-crash-detail-title">
   <header class="traffic-header story-header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-crash-detail-title">자료 10 · 동대문구·도봉구 고령 보행사고의 특성</h2></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">↗</span><h2 class="oecd-title" id="ax-crash-detail-title">자료 10 · 동대문구와 도봉구의 사고는 어떻게 다른가?</h2></div>
     <nav class="header-meta" aria-label="분석 자료 이동">
       <a class="traffic-jump" href="#ax-cameras"><span aria-hidden="true">▲</span> 단속카메라·CCTV</a>
       <button class="traffic-jump background-video-toggle" type="button" aria-label="배경 영상" aria-pressed="false"><span aria-hidden="true">배경 영상 꺼짐</span></button>
@@ -1600,9 +1600,13 @@
 <script src="./assets/dashboard/js/09-rag-chat.js?v=20261203"></script>
 
 
-<nav class="page-edges" aria-label="문서 처음과 끝으로 이동">
-  <button type="button" data-edge="top">맨 위로</button>
-  <button type="button" data-edge="bottom">맨 아래로</button>
+<nav class="page-outline is-collapsed" aria-label="페이지 목차">
+  <button class="page-outline-toggle" type="button" aria-expanded="false">목차 펼치기</button>
+  <div class="page-outline-links"></div>
+</nav>
+<nav class="page-edges" aria-label="이전·다음 화면으로 이동">
+  <button type="button" data-edge="previous" aria-label="이전 화면">▲</button>
+  <button type="button" data-edge="next" aria-label="다음 화면">▼</button>
 </nav>
 <script src="./assets/dashboard/js/10-page-edges.js?v=20261203"></script>
 
