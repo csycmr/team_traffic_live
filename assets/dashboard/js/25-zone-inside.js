@@ -41,7 +41,7 @@
     const popup=top.querySelector(".ax-zone-hover");
     const show=(event,marker)=>{
       const x=d.top[Number(marker.dataset.zoneIndex)];
-      popup.innerHTML=`<table style="border-collapse:collapse;text-align:left">${[["시설명",x.name],["지정연도",x.designated_year?x.designated_year+"년":"미상"],["경계 안",x.inside+"건"],["경계 밖 100m",x.outside+"건"],["합계",(x.inside+x.outside)+"건"]].map(([k,v])=>`<tr><th style="padding:5px 12px 5px 0;border-bottom:1px solid #34475b;color:#9eb2c6;white-space:nowrap">${k}</th><td style="padding:5px 0;border-bottom:1px solid #34475b">${AX.escapeHtml(v)}</td></tr>`).join("")}</table>`;
+      popup.innerHTML=`<table style="border-collapse:collapse;text-align:left">${[["시설명",x.name],["지정연도",x.designated_year?x.designated_year+"년":"미상"],["경계 안",x.inside+"건"],["경계 밖 100m",x.outside+"건"]].map(([k,v])=>`<tr><th style="padding:5px 12px 5px 0;border-bottom:1px solid #34475b;color:#9eb2c6;white-space:nowrap">${k}</th><td style="padding:5px 0;border-bottom:1px solid #34475b">${AX.escapeHtml(v)}</td></tr>`).join("")}</table>`;
       popup.hidden=false;
       const bounds=top.getBoundingClientRect();
       popup.style.left=Math.max(0,Math.min(event.clientX-bounds.left+14,bounds.width-popup.offsetWidth))+"px";
