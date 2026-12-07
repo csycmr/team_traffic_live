@@ -5,7 +5,7 @@
   AX.run("노인보호구역 안팎 사고",[yearly,counts,top],async()=>{
     const d=await AX.api("/api/analysis/zone-accidents");
     const maxTotal=Math.max(...d.years.map(y=>y.inside+y.outside),1);
-    yearly.innerHTML=`<div class="ax-legend"><span style="--swatch:#70edc8">경계 안</span><span style="--swatch:#3f5770">밖 100m</span></div><div class="ax-info-timeline">${d.years.map(y=>`<article class="ax-year-card"><strong style="color:#fff">${y.year}</strong><svg viewBox="0 0 120 120" style="width:100%;max-height:120px" role="img" aria-label="안 ${y.inside}, 밖 ${y.outside}"><circle cx="60" cy="60" r="${55*Math.sqrt((y.inside+y.outside)/maxTotal)}" fill="#3f5770"/><circle cx="60" cy="60" r="${55*Math.sqrt(y.inside/maxTotal)}" fill="#70edc8"/><text x="60" y="64" text-anchor="middle" fill="#07131e" font-size="12" font-weight="700">${y.inside}</text><text x="60" y="88" text-anchor="middle" fill="#fff" font-size="12">${y.outside}</text></svg></article>`).join("")}</div><p class="ax-note">원과 고리 면적은 사고 건수에 비례. 합계 안 ${AX.fmt(d.inside_total)}건 · 밖 ${AX.fmt(d.outside_total)}건.</p>`;
+    yearly.innerHTML=`<div class="ax-legend"><span style="--swatch:#70edc8">경계 안</span><span style="--swatch:#3f5770">밖 100m</span></div><div class="ax-info-timeline">${d.years.map(y=>`<article class="ax-year-card"><strong style="color:#fff">${y.year}</strong><svg viewBox="0 0 120 120" style="width:100%;max-height:120px" role="img" aria-label="안 ${y.inside}, 밖 ${y.outside}"><circle cx="60" cy="60" r="${55*Math.sqrt((y.inside+y.outside)/maxTotal)}" fill="#3f5770"/><circle cx="60" cy="60" r="${55*Math.sqrt(y.inside/maxTotal)}" fill="#70edc8"/><text x="60" y="64" text-anchor="middle" fill="#07131e" font-size="12" font-weight="700">${y.inside}</text><text x="60" y="${60+(55*Math.sqrt(y.inside/maxTotal)+55*Math.sqrt((y.inside+y.outside)/maxTotal))/2+4}" text-anchor="middle" fill="#fff" font-size="12">${y.outside}</text></svg></article>`).join("")}</div><p class="ax-note">원과 고리 면적은 사고 건수에 비례. 합계 안 ${AX.fmt(d.inside_total)}건 · 밖 ${AX.fmt(d.outside_total)}건.</p>`;
     const states=[["경계 안 사고",d.inside_any,"●","#70edc8"],["2개년 이상",d.inside_two_years,"↻","#f2b46d"],["밖에서만",d.outside_only,"◎","#8fb8ff"],["안팎 0건",d.none,"○","#607891"]];
     counts.innerHTML=`<div class="ax-facility-state">${states.map(([label,value,icon,color])=>`<article class="ax-state-card" style="--state:${color}"><span class="ax-state-icon">${icon}</span><div><strong>${value}곳</strong><small style="margin-left:8px">${label}</small></div></article>`).join("")}</div>`;
     const response = await fetch("./data/08_서울_자치구_경계.geojson");
@@ -15,10 +15,26 @@
     const points = polygons.flat(2);
     const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
     const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
-    const scale=84/Math.max((maxX-minX)*0.79,maxY-minY);
+    const scale=94/Math.max((maxX-minX)*0.79,maxY-minY);
     const px=x=>50+(x-(minX+maxX)/2)*0.79*scale;
     const py=y=>50-(y-(minY+maxY)/2)*scale;
     const paths=polygons.map(poly=>poly.map(ring=>ring.map((p,i)=>`${i?"L":"M"}${px(p[0])} ${py(p[1])}`).join(" ")+"Z").join(" "));
-    top.innerHTML=`<svg class="ax-mini-seoul-map" viewBox="0 0 100 100" role="img" aria-label="사고가 많은 보호구역 15곳 위치">${paths.map(p=>`<path d="${p}" fill="#142638" stroke="#607891" stroke-width=".25" fill-rule="evenodd"/>`).join("")}${d.top.map((x,i)=>({x,i})).filter(({x})=>x.lat&&x.lng).sort((a,b)=>(b.x.inside+b.x.outside)-(a.x.inside+a.x.outside)).map(({x,i})=>`<g tabindex="0" transform="translate(${px(x.lng)} ${py(x.lat)})"><title>${AX.escapeHtml(x.name)} · ${AX.escapeHtml(x.designated_year||"지정연도 미상")} · 안 ${x.inside}건 · 밖 ${x.outside}건</title><circle r="${1.5+Math.sqrt(x.inside+x.outside)*.65}" fill="${x.inside?"#70edc8":"#8fb8ff"}" opacity=".85"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" style="font-size:5.5px;fill:#07131e;font-weight:700;pointer-events:none">${i+1}</text></g>`).join("")}</svg>`;
+    top.style.position="relative";
+    top.innerHTML=`<svg style="height:100%;min-height:0;max-height:none;width:100%;outline:none" class="ax-mini-seoul-map" viewBox="0 0 100 100" role="img" aria-label="사고가 많은 보호구역 15곳 위치">${paths.map(p=>`<path d="${p}" fill="#142638" stroke="#607891" stroke-width=".25" fill-rule="evenodd"/>`).join("")}${d.top.map((x,i)=>({x,i})).filter(({x})=>x.lat&&x.lng).sort((a,b)=>(b.x.inside+b.x.outside)-(a.x.inside+a.x.outside)).map(({x,i})=>`<g data-zone-index="${i}" style="cursor:pointer;outline:none" transform="translate(${px(x.lng)} ${py(x.lat)})"><circle r="${1.5+Math.sqrt(x.inside+x.outside)*.65}" fill="${x.inside?"#70edc8":"#8fb8ff"}" opacity=".85"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" style="font-size:3.5px;fill:#07131e;font-weight:700;pointer-events:none">${i+1}</text></g>`).join("")}</svg><div class="ax-zone-hover" hidden style="position:absolute;z-index:20;pointer-events:none;background:#101d2b;border:1px solid #607891;border-radius:8px;padding:12px;color:#eef6fb;box-shadow:0 4px 16px #0008;max-width:95%;font-size:13px"></div>`;
+    const popup=top.querySelector(".ax-zone-hover");
+    const show=(event,marker)=>{
+      const x=d.top[Number(marker.dataset.zoneIndex)];
+      popup.innerHTML=`<table style="border-collapse:collapse;text-align:left">${[["시설명",x.name],["지정연도",x.designated_year?x.designated_year+"년":"미상"],["경계 안",x.inside+"건"],["경계 밖 100m",x.outside+"건"]].map(([k,v])=>`<tr><th style="padding:5px 12px 5px 0;border-bottom:1px solid #34475b;color:#9eb2c6;white-space:nowrap">${k}</th><td style="padding:5px 0;border-bottom:1px solid #34475b">${AX.escapeHtml(v)}</td></tr>`).join("")}</table>`;
+      popup.hidden=false;
+      const bounds=top.getBoundingClientRect();
+      popup.style.left=Math.max(0,Math.min(event.clientX-bounds.left+14,bounds.width-popup.offsetWidth))+"px";
+      popup.style.top=Math.max(0,Math.min(event.clientY-bounds.top+14,bounds.height-popup.offsetHeight))+"px";
+    };
+    top.querySelectorAll("[data-zone-index]").forEach(marker=>{
+      marker.addEventListener("pointerenter",e=>show(e,marker));
+      marker.addEventListener("pointermove",e=>show(e,marker));
+      marker.addEventListener("pointerleave",()=>{popup.hidden=true;});
+      marker.addEventListener("click",e=>show(e,marker));
+    });
   });
 })();
