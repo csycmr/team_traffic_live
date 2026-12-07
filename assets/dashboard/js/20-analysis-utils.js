@@ -231,7 +231,7 @@ window.AX = (() => {
   }
 
   function radial(element, rows, { format = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), 1), label } = {}) {
-    const width = 1200, height = 560, axisY = 260, left = 58, right = 58, topY = 54, bottomY = 470;
+    const width = 1200, height = 560, axisY = 260, left = 155, right = 85, topY = 54, bottomY = 470;
     const top = Math.max(...rows.map((row) => Math.abs(row.value)), 0.1);
     const step = (width - left - right) / rows.length;
     const scale = Math.min(axisY - topY, bottomY - axisY) / top;
@@ -240,18 +240,18 @@ window.AX = (() => {
       const x = left + (i + 0.5) * step;
       const endY = axisY - row.value * scale;
       const color = row.value >= 0 ? TONE_COLOR.old : TONE_COLOR.zone;
-      const labelY = row.value >= 0 ? endY - 10 : endY + 12;
+      const labelY = row.value >= 0 ? axisY + 64 : axisY - 20;
       return `<line x1="${x}" y1="${axisY}" x2="${x}" y2="${endY}" stroke="${color}" stroke-width="18" stroke-linecap="round" class="ax-radial-bar ${row.value >= 0 ? "is-positive" : "is-negative"}"><title>${escapeHtml(row.label)} ${format(row.value)}%p</title></line>
         <circle cx="${x}" cy="${endY}" r="5" fill="${color}" stroke="#f3f7fb" stroke-width="1.5" class="ax-radial-tip"/>
-        <text x="${x + 6}" y="${labelY}" transform="rotate(38 ${x + 6} ${labelY})" text-anchor="start" dominant-baseline="middle" class="ax-radial-end-label">${escapeHtml(row.label)} <tspan class="ax-radial-num" style="fill:${color};font-weight:800">${format(row.value)}</tspan></text>`;
+        <text x="${x + 6}" y="${labelY}" transform="rotate(-30 ${x + 6} ${labelY})" text-anchor="start" dominant-baseline="middle" class="ax-radial-end-label">${escapeHtml(row.label)} <tspan class="ax-radial-num" style="fill:${color};font-weight:800">${format(row.value)}</tspan></text>`;
     }).join("");
     element.innerHTML = `<svg class="ax-radial" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(label || "")}">
       ${guides.map((y) => `<line x1="${left}" x2="${width - right}" y1="${y}" y2="${y}" class="ax-radial-ring"/>`).join("")}
       <rect x="${left - 10}" y="${axisY - 11}" width="${width - left - right + 20}" height="22" rx="11" fill="#07111d" opacity=".96"/>
       <line x1="${left}" x2="${width - right}" y1="${axisY}" y2="${axisY}" class="ax-radial-zero" style="stroke:#7f93a8;stroke-width:5;stroke-linecap:round"/>
       ${parts}
-      <rect x="${left}" y="${axisY - 17}" width="118" height="34" rx="17" fill="#101d2b" stroke="#607891" stroke-width="1"/>
-      <text x="${left + 59}" y="${axisY + 4}" text-anchor="middle" class="ax-radial-center">아래 − · 위 +</text>
+      <rect x="8" y="${axisY - 17}" width="118" height="34" rx="17" fill="#101d2b" stroke="#607891" stroke-width="1"/>
+      <text x="67" y="${axisY + 4}" text-anchor="middle" class="ax-radial-center">아래 − · 위 +</text>
     </svg>`;
   }
 
