@@ -200,6 +200,13 @@ def zone_accidents(data_dir: Path | str | None = None, top: int = 15) -> ZoneAcc
     boundaries = _load(PROTECTION_BOUNDARY_FILE, ["시설ID", "위도", "경도"], data_dir)
     coordinates = (boundaries.dropna(subset=["위도", "경도"])
                    .drop_duplicates("시설ID").set_index("시설ID")[["위도", "경도"]].to_dict("index"))
+    police_path = resolve_data_dir(data_dir) / "36_서울_노인보호구역_경찰청_경계.geojson"
+    police_coordinates = {}
+    if police_path.exists():
+        police = json.loads(police_path.read_text(encoding="utf-8-sig"))
+        police_coordinates = {str(f["properties"]["관리번호"]): {"위도": f["properties"].get("시설위도"), "경도": f["properties"].get("시설경도")} for f in police["features"]}
+    def location(key, row):
+        return police_coordinates.get(str(key), coordinates.get(row.facility_id, {}))
     return ZoneAccidents(
         facilities=len(facility), years=years,
         inside_total=sum(t["inside"] for t in years), outside_total=sum(t["outside"] for t in years),
@@ -208,8 +215,8 @@ def zone_accidents(data_dir: Path | str | None = None, top: int = 15) -> ZoneAcc
         none=int(((facility.inside == 0) & (facility.outside == 0)).sum()),
         top=[{"name": r["name"], "designated_year": _optional_int(r.designated_year),
               "inside": int(r.inside), "outside": int(r.outside),
-              "lat": _optional_float(coordinates.get(r.facility_id, {}).get("위도")),
-              "lng": _optional_float(coordinates.get(r.facility_id, {}).get("경도"))} for _, r in ranked.iterrows()],
+              "lat": _optional_float(location(key, r).get("위도")),
+              "lng": _optional_float(location(key, r).get("경도"))} for key, r in ranked.iterrows()],
     )
 
 
