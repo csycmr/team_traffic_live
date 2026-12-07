@@ -19,8 +19,25 @@
     const px=x=>50+(x-(minX+maxX)/2)*0.79*scale;
     const py=y=>50-(y-(minY+maxY)/2)*scale;
     const paths=polygons.map(poly=>poly.map(ring=>ring.map((p,i)=>`${i?"L":"M"}${px(p[0])} ${py(p[1])}`).join(" ")+"Z").join(" "));
+    // 동일 크기 마커를 실제 좌표에 최대한 가깝게 배치하고 겹침은 연결선으로 보정한다.
+    const radius=3.2, gap=radius*2+0.8;
+    const markers=d.top.map((x,i)=>({x,i})).filter(({x})=>Number.isFinite(x.lat)&&Number.isFinite(x.lng)).map(m=>({...m,ax:px(m.x.lng),ay:py(m.x.lat)}));
+    const placed=[];
+    for(const m of markers){
+      let best=null;
+      for(let distance=0;distance<=100&&!best;distance+=0.5){
+        const steps=distance===0?1:Math.max(24,Math.ceil(distance*8));
+        for(let j=0;j<steps;j++){
+          const angle=j*2*Math.PI/steps;
+          const cx=m.ax+distance*Math.cos(angle),cy=m.ay+distance*Math.sin(angle);
+          if(cx<radius||cx>100-radius||cy<radius||cy>100-radius)continue;
+          if(placed.every(p=>Math.hypot(p.cx-cx,p.cy-cy)>=gap)){best={...m,cx,cy};break;}
+        }
+      }
+      if(best)placed.push(best);
+    }
     top.style.position="relative";
-    top.innerHTML=`<svg style="height:100%;min-height:0;max-height:none;width:100%;outline:none" class="ax-mini-seoul-map" viewBox="0 0 100 100" role="img" aria-label="사고가 많은 보호구역 15곳 위치">${paths.map(p=>`<path d="${p}" fill="#142638" stroke="#607891" stroke-width=".25" fill-rule="evenodd"/>`).join("")}${d.top.map((x,i)=>({x,i})).filter(({x})=>x.lat&&x.lng).sort((a,b)=>(b.x.inside+b.x.outside)-(a.x.inside+a.x.outside)).map(({x,i})=>`<g data-zone-index="${i}" style="cursor:pointer;outline:none" transform="translate(${px(x.lng)} ${py(x.lat)})"><circle r="${1.5+Math.sqrt(x.inside+x.outside)*.65}" fill="${x.inside?"#70edc8":"#8fb8ff"}" opacity=".85"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" style="font-size:3px;user-select:none;fill:#07131e;font-weight:700;pointer-events:none">${x.inside+x.outside}</text></g>`).join("")}</svg><div class="ax-zone-hover" hidden style="position:absolute;z-index:20;pointer-events:none;background:#101d2b;border:1px solid #607891;border-radius:8px;padding:12px;color:#eef6fb;box-shadow:0 4px 16px #0008;max-width:95%;font-size:13px"></div>`;
+    top.innerHTML=`<svg style="height:100%;min-height:0;max-height:none;width:100%;outline:none" class="ax-mini-seoul-map" viewBox="0 0 100 100" role="img" aria-label="사고가 많은 보호구역 15곳 위치">${paths.map(p=>`<path d="${p}" fill="#142638" stroke="#607891" stroke-width=".25" fill-rule="evenodd"/>`).join("")}${placed.filter(m=>Math.hypot(m.cx-m.ax,m.cy-m.ay)>.5).map(m=>`<line x1="${m.ax}" y1="${m.ay}" x2="${m.cx}" y2="${m.cy}" stroke="#9eb2c6" stroke-width=".25" pointer-events="none"/><circle cx="${m.ax}" cy="${m.ay}" r=".45" fill="#9eb2c6" pointer-events="none"/>`).join("")}${placed.map(({x,i,cx,cy})=>`<g data-zone-index="${i}" style="cursor:pointer;outline:none" transform="translate(${cx} ${cy})"><circle r="${radius}" fill="${x.inside?"#70edc8":"#8fb8ff"}" opacity="1"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" style="font-size:3px;user-select:none;fill:#07131e;font-weight:700;pointer-events:none">${x.inside+x.outside}</text></g>`).join("")}</svg><p class="ax-note" style="position:absolute;bottom:0;left:0;margin:0;pointer-events:none">원 크기 동일 · 숫자 = 사고 합계(건) · 연결선 = 실제 위치</p><div class="ax-zone-hover" hidden style="position:absolute;z-index:20;pointer-events:none;background:#101d2b;border:1px solid #607891;border-radius:8px;padding:12px;color:#eef6fb;box-shadow:0 4px 16px #0008;max-width:95%;font-size:13px"></div>`;
     const popup=top.querySelector(".ax-zone-hover");
     const show=(event,marker)=>{
       const x=d.top[Number(marker.dataset.zoneIndex)];
