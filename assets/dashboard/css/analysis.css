@@ -346,3 +346,6 @@
 #ax-new-zones #ax-new-table .ax-table th:nth-child(6) { width: 8%; }
 #ax-new-zones #ax-new-table .ax-table th:nth-child(7) { width: 22%; }
 #ax-new-zones #ax-new-table .ax-table td { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 자료 8: 표 외곽선은 마지막 데이터 행에서 끝나도록 한다. */
+#ax-new-zones #ax-new-table .ax-table-wrap { flex: 0 1 auto; height: auto; min-height: 0; }
