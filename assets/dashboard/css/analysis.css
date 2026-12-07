@@ -349,3 +349,15 @@
 
 /* 자료 8: 표 외곽선은 마지막 데이터 행에서 끝나도록 한다. */
 #ax-new-zones #ax-new-table .ax-table-wrap { flex: 0 1 auto; height: auto; min-height: 0; }
+
+/* 자료 8: 본문 그리드 위에 제목과 표를 직접 배치 */
+#ax-new-zones section:has(> #ax-new-table) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+#ax-new-zones #ax-new-table .ax-table-wrap { margin-top: 8px; }
