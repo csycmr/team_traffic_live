@@ -1,12 +1,11 @@
 """Flask 대시보드와 기존 API. 통계·CCTV·도시데이터 계산은 app.services를 함께 쓴다."""
 
 import os
-import hmac
 import re
 from pathlib import Path
 from urllib.parse import quote
 
-from flask import Flask, Response, g, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, request, send_from_directory
 
 from app.config import load_settings
 from app.errors import ServiceError
@@ -35,55 +34,6 @@ app.register_blueprint(media_bp)
 _PUBLIC_NEWSROOM = re.compile(r"^/api/newsroom/articles(?:/\d+(?:/photos/\d+)?)?$")
 # 게시판 기사 삭제는 로그인 세션 대신 요청마다 비밀번호를 직접 확인한다.
 _BOARD_DELETE = re.compile(r"^/api/newsroom/articles/\d+/delete$")
-
-
-@app.before_request
-def require_experiment_auth():
-    if os.getenv("EXPERIMENT_AUTH_REQUIRED") != "1":
-        return None
-    username = os.getenv("EXPERIMENT_AUTH_USER", "")
-    password = os.getenv("EXPERIMENT_AUTH_PASSWORD", "")
-    if not username or not password:
-        return Response("Experiment authentication is not configured.", status=503)
-    auth = request.authorization
-    if (
-        auth is not None
-        and auth.type == "basic"
-        and hmac.compare_digest((auth.username or "").encode(), username.encode())
-        and hmac.compare_digest((auth.password or "").encode(), password.encode())
-    ):
-        g.experiment_authenticated = True
-        return None
-    return Response(
-        "Authentication required.",
-        status=401,
-        headers={"WWW-Authenticate": 'Basic realm="BERT experiment", charset="UTF-8"'},
-    )
-
-
-@app.after_request
-def issue_experiment_workspace_session(response):
-    # Only a successfully authenticated Basic request may receive a workspace cookie.
-    if (
-        getattr(g, "experiment_authenticated", False)
-        and request.method == "GET"
-        and request.path in {"/newsroom", "/newsroom/", "/newsroom/media"}
-        and response.status_code == 200
-        and os.getenv("EDITOR_PASSWORD_HASH")
-    ):
-        from newsroom import media
-
-        if not media.token_valid(request.cookies.get(media.COOKIE)):
-            response.set_cookie(
-                media.COOKIE,
-                media.issue_token(),
-                max_age=media.TOKEN_TTL,
-                httponly=True,
-                samesite="Strict",
-                secure=True,
-            )
-            response.headers["Cache-Control"] = "no-store"
-    return response
 
 
 @app.before_request
