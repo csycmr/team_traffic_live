@@ -21,6 +21,7 @@ from newsroom.recommendation import fact_sheet
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+from newsroom.semantic import semantic_scores, hybrid_scores
 
 
 
@@ -77,23 +78,26 @@ def search_documents(question: str, limit: int = 3) -> list[dict]:
         question_vector, matrix
     )[0]
 
+    semantic = semantic_scores(question, texts)
+    fused = hybrid_scores(scores, semantic)
     results = []
 
-    for doc, score in zip(documents, scores):
+    for index, (doc, score) in enumerate(zip(documents, scores)):
         score = float(score)
 
         # 관련성이 지나치게 낮은 결과 제외
         # 임시 기준이며 실제 질문으로 조정할 예정
-        if score < 0.10:
+        if score < 0.10 and (semantic is None or semantic[index] < 0.80):
             continue
 
         results.append({
             **doc,
             "score": round(score, 4),
+            **({"semantic_score": round(semantic[index], 4), "hybrid_score": fused[index]} if fused is not None else {}),
         })
 
     results.sort(
-        key=lambda item: item["score"],
+        key=lambda item: item.get("hybrid_score", item["score"]),
         reverse=True,
     )
 
