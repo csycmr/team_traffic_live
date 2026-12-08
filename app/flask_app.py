@@ -338,6 +338,22 @@ def newsroom_recommend():
         search = search_sources(days, categories, keyword)
         ideas = recommend(facts, search, keyword, url, memo)
 
+        from newsroom.semantic import enabled
+        if enabled():
+            from newsroom.duplicate_detection import annotate_duplicates
+            duplicate_engine = None
+            try:
+                duplicate_engine = engine_from_env()
+                saved = recent_saved_ideas(duplicate_engine, limit=50)
+                ideas = annotate_duplicates(ideas, saved)
+            except Exception:
+                app.logger.exception("기사거리 중복 검토 실패")
+                for idea in ideas:
+                    idea["duplicate_check"] = {"status": "NOT_EVALUATED", "matches": []}
+            finally:
+                if duplicate_engine is not None:
+                    duplicate_engine.dispose()
+
         return jsonify(
             facts=facts,
             search=search,
