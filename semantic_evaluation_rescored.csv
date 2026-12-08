@@ -1,0 +1,121 @@
+﻿mode,number,question,expected,retrieved,any_hit,all_hit,first_correct_rank,unsupported_hits,median_ms,coverage_any_hit,coverage_all_hit,coverage_first_rank,coverage_missing,corpus
+tfidf,1,노인복지시설은 노인보호구역 지정 대상인가?,LAW-001,LAW-001 LAW-002 RULE-001,1,1,1,,1.926,1,1,1,,before_expansion
+tfidf,2,지정 전 연간 교통사고 발생현황을 조사하나?,RULE-001,RULE-001,1,1,1,,1.929,1,1,1,,before_expansion
+tfidf,3,생활체육시설도 노인보호구역 지정 대상인가?,LAW-002,LAW-002 LAW-001 RULE-001,1,1,1,,1.943,1,1,1,,before_expansion
+tfidf,4,노인이 자주 왕래하는 장소는 조례로 지정할 수 있나?,LAW-003,LAW-003 RULE-004,1,1,1,,1.94,1,1,1,,before_expansion
+tfidf,5,보호구역 지정 시 경찰서장과 협의하나?,RULE-002,RULE-002,1,1,1,,1.938,1,1,1,,before_expansion
+tfidf,6,보호구역 지정 범위는 반경 300미터인가?,RULE-003,RULE-003 RULE-004,1,1,1,,1.983,1,1,1,,before_expansion
+tfidf,7,보호구역 교통환경 실태조사는 연 몇 회인가?,LAW-004,LAW-004,1,1,1,,1.831,1,1,1,,before_expansion
+tfidf,8,보호구역을 반경 500미터까지 지정할 수 있나?,RULE-004,RULE-004 RULE-003,1,1,1,,1.843,1,1,1,,before_expansion
+tfidf,9,어르신들이 복지 서비스를 받는 기관도 안전구역 후보가 될까?,LAW-001,,0,0,,,1.906,0,0,,LAW-001,before_expansion
+tfidf,10,새로 안전구역을 만들기 전에 주변에서 얼마나 많이 충돌이 일어났는지 살펴보나?,RULE-001,,0,0,,,1.853,0,0,,RULE-001,before_expansion
+tfidf,11,어르신들이 운동하러 가는 공공 운동 공간도 후보가 될까?,LAW-002,,0,0,,,1.959,0,0,,LAW-002,before_expansion
+tfidf,12,어르신들이 즐겨 찾는 곳을 지방자치단체 규정으로 대상에 넣을 수 있을까?,LAW-003,RULE-004 LAW-003,1,1,2,,2.016,1,1,2,,before_expansion
+tfidf,13,새 안전구역을 정할 때 치안 당국과 상의해야 하나?,RULE-002,,0,0,,,1.903,0,0,,RULE-002,before_expansion
+tfidf,14,시설에서 어느 정도 떨어진 길까지 통상 안전구역으로 묶나?,RULE-003,RULE-004 RULE-003,1,1,2,,1.924,1,1,2,,before_expansion
+tfidf,15,한번 정한 안전구역도 해마다 주변 환경을 다시 살펴보나?,LAW-004,RULE-001,0,0,,,1.984,0,0,,LAW-004,before_expansion
+tfidf,16,통상적인 거리보다 더 멀리까지 안전구역을 넓힐 여지가 있나?,RULE-004,RULE-003,0,0,,,1.971,0,0,,RULE-004,before_expansion
+tfidf,17,복지시설 주변 사고 기록은 신규 보호구역 검토에 어떤 근거가 되나?,LAW-001 RULE-001,LAW-001 RULE-001,1,1,1,,1.928,1,1,1,,before_expansion
+tfidf,18,운동시설과 노인이 자주 찾는 장소는 어떤 근거로 후보가 되나?,LAW-002 LAW-003,LAW-003,1,0,1,,2.046,1,0,1,LAW-002,before_expansion
+tfidf,19,신규 지정 시 경찰 협의와 주변 사고 조사가 모두 필요한가?,RULE-001 RULE-002,RULE-002 RULE-001,1,1,1,,2.365,1,1,1,,before_expansion
+tfidf,20,300미터와 500미터 지정 범위의 차이는 무엇인가?,RULE-003 RULE-004,RULE-003 RULE-004,1,1,1,,2.287,1,1,1,,before_expansion
+tfidf,21,지정 이후 환경을 다시 조사하고 해제에 반영할 수 있나?,LAW-004,RULE-004 LAW-004,1,1,2,,1.891,1,1,2,,before_expansion
+tfidf,22,복지시설과 생활체육시설 모두 법정 지정 대상인지 비교해줘.,LAW-001 LAW-002,LAW-002 LAW-001,1,1,1,,1.875,1,1,1,,before_expansion
+tfidf,23,전통시장을 후보로 검토할 때 조례와 사고현황을 확인해야 할까?,LAW-003 RULE-001,RULE-001,1,0,1,,1.858,1,0,1,LAW-003,before_expansion
+tfidf,24,보호구역 범위와 지정 후 정기 점검 의무를 함께 설명해줘.,RULE-003 LAW-004,RULE-003 RULE-004 RULE-001,1,0,1,,1.86,1,0,1,LAW-004,before_expansion
+tfidf,25,노인보호구역의 과태료는 정확히 얼마인가?,,RULE-001 LAW-003 RULE-002,,,,1,1.895,,,,,before_expansion
+tfidf,26,서울의 모든 전통시장은 자동으로 노인보호구역이 되는가?,,LAW-003 LAW-001 RULE-001,,,,1,1.906,,,,,before_expansion
+tfidf,27,보호구역을 설치하면 사고가 반드시 절반으로 줄어드나?,,RULE-003 RULE-001,,,,1,1.97,,,,,before_expansion
+tfidf,28,노인보호구역의 단속카메라 설치비는 얼마인가?,,LAW-002 RULE-001 RULE-004,,,,1,1.923,,,,,before_expansion
+tfidf,29,보호구역 지정 신청의 법정 처리기한은 며칠인가?,,RULE-003 RULE-001 RULE-004,,,,1,1.895,,,,,before_expansion
+tfidf,30,노인보호구역의 제한속도는 전국 어디서나 동일한가?,,LAW-001 RULE-001 LAW-003,,,,1,1.862,,,,,before_expansion
+hybrid,1,노인복지시설은 노인보호구역 지정 대상인가?,LAW-001,LAW-001 LAW-002 RULE-001,1,1,1,,13.579,1,1,1,,before_expansion
+hybrid,2,지정 전 연간 교통사고 발생현황을 조사하나?,RULE-001,RULE-001 LAW-004 RULE-004,1,1,1,,13.882,1,1,1,,before_expansion
+hybrid,3,생활체육시설도 노인보호구역 지정 대상인가?,LAW-002,LAW-002 LAW-001 RULE-001,1,1,1,,19.674,1,1,1,,before_expansion
+hybrid,4,노인이 자주 왕래하는 장소는 조례로 지정할 수 있나?,LAW-003,LAW-003 RULE-001 RULE-004,1,1,1,,20.461,1,1,1,,before_expansion
+hybrid,5,보호구역 지정 시 경찰서장과 협의하나?,RULE-002,RULE-002 RULE-001 RULE-004,1,1,1,,19.893,1,1,1,,before_expansion
+hybrid,6,보호구역 지정 범위는 반경 300미터인가?,RULE-003,RULE-003 RULE-004 RULE-001,1,1,1,,14.117,1,1,1,,before_expansion
+hybrid,7,보호구역 교통환경 실태조사는 연 몇 회인가?,LAW-004,LAW-004 RULE-001 RULE-004,1,1,1,,20.367,1,1,1,,before_expansion
+hybrid,8,보호구역을 반경 500미터까지 지정할 수 있나?,RULE-004,RULE-004 RULE-003 RULE-002,1,1,1,,13.042,1,1,1,,before_expansion
+hybrid,9,어르신들이 복지 서비스를 받는 기관도 안전구역 후보가 될까?,LAW-001,LAW-001 LAW-003 RULE-001,1,1,1,,20.996,1,1,1,,before_expansion
+hybrid,10,새로 안전구역을 만들기 전에 주변에서 얼마나 많이 충돌이 일어났는지 살펴보나?,RULE-001,RULE-001 RULE-003 RULE-004,1,1,1,,20.293,1,1,1,,before_expansion
+hybrid,11,어르신들이 운동하러 가는 공공 운동 공간도 후보가 될까?,LAW-002,LAW-003 LAW-002 LAW-001,1,1,2,,20.775,1,1,2,,before_expansion
+hybrid,12,어르신들이 즐겨 찾는 곳을 지방자치단체 규정으로 대상에 넣을 수 있을까?,LAW-003,LAW-003 LAW-001 RULE-004,1,1,1,,20.454,1,1,1,,before_expansion
+hybrid,13,새 안전구역을 정할 때 치안 당국과 상의해야 하나?,RULE-002,RULE-004 RULE-002 RULE-001,1,1,2,,20.817,1,1,2,,before_expansion
+hybrid,14,시설에서 어느 정도 떨어진 길까지 통상 안전구역으로 묶나?,RULE-003,RULE-003 RULE-004 LAW-003,1,1,1,,20.923,1,1,1,,before_expansion
+hybrid,15,한번 정한 안전구역도 해마다 주변 환경을 다시 살펴보나?,LAW-004,RULE-001 RULE-003 LAW-004,1,1,3,,15.647,1,1,3,,before_expansion
+hybrid,16,통상적인 거리보다 더 멀리까지 안전구역을 넓힐 여지가 있나?,RULE-004,RULE-003 RULE-004 LAW-003,1,1,2,,14.603,1,1,2,,before_expansion
+hybrid,17,복지시설 주변 사고 기록은 신규 보호구역 검토에 어떤 근거가 되나?,LAW-001 RULE-001,RULE-001 RULE-004 LAW-001,1,1,1,,19.325,1,1,1,,before_expansion
+hybrid,18,운동시설과 노인이 자주 찾는 장소는 어떤 근거로 후보가 되나?,LAW-002 LAW-003,LAW-003 RULE-001 LAW-001,1,0,1,,20.961,1,0,1,LAW-002,before_expansion
+hybrid,19,신규 지정 시 경찰 협의와 주변 사고 조사가 모두 필요한가?,RULE-001 RULE-002,RULE-002 RULE-001 RULE-003,1,1,1,,15.135,1,1,1,,before_expansion
+hybrid,20,300미터와 500미터 지정 범위의 차이는 무엇인가?,RULE-003 RULE-004,RULE-003 RULE-004,1,1,1,,18.173,1,1,1,,before_expansion
+hybrid,21,지정 이후 환경을 다시 조사하고 해제에 반영할 수 있나?,LAW-004,LAW-004 RULE-001 RULE-004,1,1,1,,16.785,1,1,1,,before_expansion
+hybrid,22,복지시설과 생활체육시설 모두 법정 지정 대상인지 비교해줘.,LAW-001 LAW-002,LAW-002 LAW-001 RULE-001,1,1,1,,22.074,1,1,1,,before_expansion
+hybrid,23,전통시장을 후보로 검토할 때 조례와 사고현황을 확인해야 할까?,LAW-003 RULE-001,RULE-001 LAW-003 LAW-004,1,1,1,,14.29,1,1,1,,before_expansion
+hybrid,24,보호구역 범위와 지정 후 정기 점검 의무를 함께 설명해줘.,RULE-003 LAW-004,RULE-003 RULE-002 RULE-001,1,0,1,,21.296,1,0,1,LAW-004,before_expansion
+hybrid,25,노인보호구역의 과태료는 정확히 얼마인가?,,RULE-001 LAW-003 LAW-001,,,,1,14.608,,,,,before_expansion
+hybrid,26,서울의 모든 전통시장은 자동으로 노인보호구역이 되는가?,,LAW-001 LAW-003 RULE-001,,,,1,21.343,,,,,before_expansion
+hybrid,27,보호구역을 설치하면 사고가 반드시 절반으로 줄어드나?,,RULE-001 RULE-003 RULE-004,,,,1,20.995,,,,,before_expansion
+hybrid,28,노인보호구역의 단속카메라 설치비는 얼마인가?,,LAW-002 LAW-003 RULE-001,,,,1,20.84,,,,,before_expansion
+hybrid,29,보호구역 지정 신청의 법정 처리기한은 며칠인가?,,RULE-003 RULE-004 RULE-001,,,,1,16.128,,,,,before_expansion
+hybrid,30,노인보호구역의 제한속도는 전국 어디서나 동일한가?,,LAW-001 RULE-001 LAW-003,,,,1,21.23,,,,,before_expansion
+tfidf,1,노인복지시설은 노인보호구역 지정 대상인가?,LAW-001,LAW-001 LAW-006 LAW-002,1,1,1,,3.679,1,1,1,,after_expansion
+tfidf,2,지정 전 연간 교통사고 발생현황을 조사하나?,RULE-001,RULE-001,1,1,1,,3.714,1,1,1,,after_expansion
+tfidf,3,생활체육시설도 노인보호구역 지정 대상인가?,LAW-002,LAW-002 LAW-006 LAW-001,1,1,1,,3.739,1,1,1,,after_expansion
+tfidf,4,노인이 자주 왕래하는 장소는 조례로 지정할 수 있나?,LAW-003,LAW-003 LAW-006 RULE-003,1,1,1,,4.035,1,1,1,,after_expansion
+tfidf,5,보호구역 지정 시 경찰서장과 협의하나?,RULE-002,RULE-002 RULE-003 RULE-004,1,1,1,,3.93,1,1,1,,after_expansion
+tfidf,6,보호구역 지정 범위는 반경 300미터인가?,RULE-003,RULE-003 RULE-004 RULE-002,1,1,1,,3.835,1,1,1,,after_expansion
+tfidf,7,보호구역 교통환경 실태조사는 연 몇 회인가?,LAW-004,LAW-004,1,1,1,,3.736,1,1,1,,after_expansion
+tfidf,8,보호구역을 반경 500미터까지 지정할 수 있나?,RULE-004,RULE-004 RULE-003 RULE-002,1,1,1,,3.798,1,1,1,,after_expansion
+tfidf,9,어르신들이 복지 서비스를 받는 기관도 안전구역 후보가 될까?,LAW-001,,0,0,,,3.727,0,0,,LAW-001,after_expansion
+tfidf,10,새로 안전구역을 만들기 전에 주변에서 얼마나 많이 충돌이 일어났는지 살펴보나?,RULE-001,LAW-003,0,0,,,3.863,0,0,,RULE-001,after_expansion
+tfidf,11,어르신들이 운동하러 가는 공공 운동 공간도 후보가 될까?,LAW-002,,0,0,,,3.805,0,0,,LAW-002,after_expansion
+tfidf,12,어르신들이 즐겨 찾는 곳을 지방자치단체 규정으로 대상에 넣을 수 있을까?,LAW-003,LAW-006 LAW-003,1,1,2,,3.751,1,1,2,,after_expansion
+tfidf,13,새 안전구역을 정할 때 치안 당국과 상의해야 하나?,RULE-002,,0,0,,,3.804,0,0,,RULE-002,after_expansion
+tfidf,14,시설에서 어느 정도 떨어진 길까지 통상 안전구역으로 묶나?,RULE-003,LAW-003 LAW-001 LAW-006,0,0,,,3.849,0,0,,RULE-003,after_expansion
+tfidf,15,한번 정한 안전구역도 해마다 주변 환경을 다시 살펴보나?,LAW-004,RULE-001,0,0,,,3.723,0,0,,LAW-004,after_expansion
+tfidf,16,통상적인 거리보다 더 멀리까지 안전구역을 넓힐 여지가 있나?,RULE-004,,0,0,,,3.842,0,0,,RULE-004,after_expansion
+tfidf,17,복지시설 주변 사고 기록은 신규 보호구역 검토에 어떤 근거가 되나?,LAW-001 RULE-001,LAW-001 RULE-001 LAW-006,1,1,1,,3.829,1,1,1,,after_expansion
+tfidf,18,운동시설과 노인이 자주 찾는 장소는 어떤 근거로 후보가 되나?,LAW-002 LAW-003,LAW-003 LAW-006,1,0,1,,3.885,1,0,1,LAW-002,after_expansion
+tfidf,19,신규 지정 시 경찰 협의와 주변 사고 조사가 모두 필요한가?,RULE-001 RULE-002,RULE-002 RULE-001,1,1,1,,3.938,1,1,1,,after_expansion
+tfidf,20,300미터와 500미터 지정 범위의 차이는 무엇인가?,RULE-003 RULE-004,RULE-003 RULE-004 RULE-002,1,1,1,,3.83,1,1,1,,after_expansion
+tfidf,21,지정 이후 환경을 다시 조사하고 해제에 반영할 수 있나?,LAW-004,LAW-004 RULE-003,1,1,1,,3.888,1,1,1,,after_expansion
+tfidf,22,복지시설과 생활체육시설 모두 법정 지정 대상인지 비교해줘.,LAW-001 LAW-002,LAW-002 LAW-006 LAW-001,1,1,1,,3.742,1,1,1,,after_expansion
+tfidf,23,전통시장을 후보로 검토할 때 조례와 사고현황을 확인해야 할까?,LAW-003 RULE-001,RULE-001,1,0,1,,3.864,1,0,1,LAW-003,after_expansion
+tfidf,24,보호구역 범위와 지정 후 정기 점검 의무를 함께 설명해줘.,RULE-003 LAW-004,RULE-003 RULE-004 LAW-003,1,0,1,,3.943,1,0,1,LAW-004,after_expansion
+tfidf,25,노인보호구역의 과태료는 정확히 얼마인가?,,LAW-003 RULE-002 RULE-003,,,,1,3.925,,,,,after_expansion
+tfidf,26,서울의 모든 전통시장은 자동으로 노인보호구역이 되는가?,,LAW-003 LAW-001 LAW-005,,,,1,3.857,,,,,after_expansion
+tfidf,27,보호구역을 설치하면 사고가 반드시 절반으로 줄어드나?,,RULE-002 LAW-002 RULE-001,,,,1,3.891,,,,,after_expansion
+tfidf,28,노인보호구역의 단속카메라 설치비는 얼마인가?,,RULE-001 LAW-002 RULE-004,,,,1,3.821,,,,,after_expansion
+tfidf,29,보호구역 지정 신청의 법정 처리기한은 며칠인가?,,RULE-001 RULE-003 RULE-002,,,,1,3.848,,,,,after_expansion
+tfidf,30,노인보호구역의 제한속도는 전국 어디서나 동일한가?,,LAW-001 LAW-006 LAW-003,,,,1,3.887,,,,,after_expansion
+hybrid,1,노인복지시설은 노인보호구역 지정 대상인가?,LAW-001,LAW-001 LAW-006 LAW-002,1,1,1,,18.891,1,1,1,,after_expansion
+hybrid,2,지정 전 연간 교통사고 발생현황을 조사하나?,RULE-001,RULE-001 LAW-001 LAW-003,1,1,1,,25.694,1,1,1,,after_expansion
+hybrid,3,생활체육시설도 노인보호구역 지정 대상인가?,LAW-002,LAW-002 LAW-006 LAW-001,1,1,1,,19.478,1,1,1,,after_expansion
+hybrid,4,노인이 자주 왕래하는 장소는 조례로 지정할 수 있나?,LAW-003,LAW-003 LAW-006 LAW-001,1,1,1,,29.814,1,1,1,,after_expansion
+hybrid,5,보호구역 지정 시 경찰서장과 협의하나?,RULE-002,RULE-002 RULE-003 RULE-004,1,1,1,,24.259,1,1,1,,after_expansion
+hybrid,6,보호구역 지정 범위는 반경 300미터인가?,RULE-003,RULE-003 RULE-004 RULE-002,1,1,1,,28.384,1,1,1,,after_expansion
+hybrid,7,보호구역 교통환경 실태조사는 연 몇 회인가?,LAW-004,LAW-004 RULE-004 RULE-001,1,1,1,,27.2,1,1,1,,after_expansion
+hybrid,8,보호구역을 반경 500미터까지 지정할 수 있나?,RULE-004,RULE-004 RULE-003 RULE-002,1,1,1,,21.512,1,1,1,,after_expansion
+hybrid,9,어르신들이 복지 서비스를 받는 기관도 안전구역 후보가 될까?,LAW-001,LAW-001 LAW-006 RULE-002,1,1,1,,21.18,1,1,1,,after_expansion
+hybrid,10,새로 안전구역을 만들기 전에 주변에서 얼마나 많이 충돌이 일어났는지 살펴보나?,RULE-001,RULE-001 LAW-006 LAW-003,1,1,1,,25.171,1,1,1,,after_expansion
+hybrid,11,어르신들이 운동하러 가는 공공 운동 공간도 후보가 될까?,LAW-002,LAW-005 LAW-006 LAW-002,1,1,3,,26.294,1,1,3,,after_expansion
+hybrid,12,어르신들이 즐겨 찾는 곳을 지방자치단체 규정으로 대상에 넣을 수 있을까?,LAW-003,LAW-006 LAW-003 LAW-001,1,1,2,,23.866,1,1,2,,after_expansion
+hybrid,13,새 안전구역을 정할 때 치안 당국과 상의해야 하나?,RULE-002,RULE-001 RULE-002 RULE-003,1,1,2,,26.051,1,1,2,,after_expansion
+hybrid,14,시설에서 어느 정도 떨어진 길까지 통상 안전구역으로 묶나?,RULE-003,LAW-003 LAW-002 LAW-001,0,0,,,26.516,0,0,,RULE-003,after_expansion
+hybrid,15,한번 정한 안전구역도 해마다 주변 환경을 다시 살펴보나?,LAW-004,RULE-001 RULE-003 RULE-002,0,0,,,26.081,0,0,,LAW-004,after_expansion
+hybrid,16,통상적인 거리보다 더 멀리까지 안전구역을 넓힐 여지가 있나?,RULE-004,RULE-003 LAW-003 RULE-001,0,0,,,19.352,1,1,1,,after_expansion
+hybrid,17,복지시설 주변 사고 기록은 신규 보호구역 검토에 어떤 근거가 되나?,LAW-001 RULE-001,LAW-001 RULE-001 LAW-006,1,1,1,,22.368,1,1,1,,after_expansion
+hybrid,18,운동시설과 노인이 자주 찾는 장소는 어떤 근거로 후보가 되나?,LAW-002 LAW-003,LAW-003 LAW-006 LAW-001,1,0,1,,22.496,1,0,1,LAW-002,after_expansion
+hybrid,19,신규 지정 시 경찰 협의와 주변 사고 조사가 모두 필요한가?,RULE-001 RULE-002,RULE-001 RULE-002 RULE-003,1,1,1,,19.85,1,1,1,,after_expansion
+hybrid,20,300미터와 500미터 지정 범위의 차이는 무엇인가?,RULE-003 RULE-004,RULE-003 RULE-004 RULE-002,1,1,1,,26.092,1,1,1,,after_expansion
+hybrid,21,지정 이후 환경을 다시 조사하고 해제에 반영할 수 있나?,LAW-004,LAW-004 RULE-002 RULE-003,1,1,1,,24.988,1,1,1,,after_expansion
+hybrid,22,복지시설과 생활체육시설 모두 법정 지정 대상인지 비교해줘.,LAW-001 LAW-002,LAW-002 LAW-006 LAW-001,1,1,1,,26.191,1,1,1,,after_expansion
+hybrid,23,전통시장을 후보로 검토할 때 조례와 사고현황을 확인해야 할까?,LAW-003 RULE-001,RULE-001 LAW-003 RULE-003,1,1,1,,24.947,1,1,1,,after_expansion
+hybrid,24,보호구역 범위와 지정 후 정기 점검 의무를 함께 설명해줘.,RULE-003 LAW-004,RULE-003 RULE-004 RULE-001,1,0,1,,20.435,1,0,1,LAW-004,after_expansion
+hybrid,25,노인보호구역의 과태료는 정확히 얼마인가?,,LAW-003 LAW-001 RULE-003,,,,1,21.993,,,,,after_expansion
+hybrid,26,서울의 모든 전통시장은 자동으로 노인보호구역이 되는가?,,LAW-003 LAW-001 LAW-006,,,,1,19.809,,,,,after_expansion
+hybrid,27,보호구역을 설치하면 사고가 반드시 절반으로 줄어드나?,,RULE-002 RULE-001 RULE-003,,,,1,26.321,,,,,after_expansion
+hybrid,28,노인보호구역의 단속카메라 설치비는 얼마인가?,,RULE-001 LAW-002 LAW-006,,,,1,26.404,,,,,after_expansion
+hybrid,29,보호구역 지정 신청의 법정 처리기한은 며칠인가?,,RULE-001 RULE-002 RULE-003,,,,1,24.068,,,,,after_expansion
+hybrid,30,노인보호구역의 제한속도는 전국 어디서나 동일한가?,,LAW-001 LAW-006 LAW-003,,,,1,19.774,,,,,after_expansion
