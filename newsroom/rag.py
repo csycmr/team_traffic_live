@@ -11,6 +11,7 @@ import re
 import pandas as pd
 
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -168,6 +169,12 @@ def rewrite_followup(question: str, previous_question: str = "") -> str:
     return parsed.question.strip()[:2000]
 
 class RagAnswer(BaseModel):
+    support: Literal["FULL", "PARTIAL", "NONE"] = Field(
+        description="질문 전체, 일부 또는 어느 부분도 직접 뒷받침하지 못하는지 판단"
+    )
+    supporting_quotes: list[str] = Field(
+        description="사용한 각 근거 ID와 같은 순서의 원문 발췌 인용문"
+    )
     answer: str = Field(description="검색 근거로 확인되는 답변")
     evidence_ids: list[str] = Field(
         description="답변에 실제 사용한 근거 ID"
@@ -196,6 +203,9 @@ RAG_INSTRUCTIONS = """
 9. 질문에 직접 필요한 내용만 답한다.
 10. 같은 조항에 원칙과 예외가 함께 제공되면 둘을 구분한다.
 11. 지정 전 조사와 지정 이후의 정기 실태조사를 혼동하지 않는다.
+12. support는 FULL, PARTIAL, NONE 중 하나로 판단한다. NONE이면 근거 ID와 인용문을 비운다.
+13. 각 evidence_ids 항목에 대응하는 supporting_quotes에는 해당 excerpt의 연속된 원문을 그대로 복사한다. 제목이나 검색 키워드는 근거가 아니다.
+14. PARTIAL이면 확인되지 않은 질문 부분을 명시한다. 질문의 전제 자체가 확인되지 않으면 추정하지 않는다.
 """
 
 
@@ -778,6 +788,25 @@ def answer_question(question: str) -> dict:
             "evidence": [],
         }
 
+    if result.support == "NONE" or not result.answer.strip():
+        return {
+            "status": "INSUFFICIENT_EVIDENCE",
+            "answer": "제공된 근거만으로는 질문에 답할 수 없습니다.",
+            "evidence": [],
+        }
+
+    # 인용문이 실제 발췌문에 존재하는지 기계적으로 확인한다.
+    if len(result.supporting_quotes) != len(result.evidence_ids) or any(
+        not quote.strip()
+        or quote.strip() not in source_by_id[evidence_id]["excerpt"]
+        for evidence_id, quote in zip(result.evidence_ids, result.supporting_quotes)
+    ):
+        return {
+            "status": "INSUFFICIENT_EVIDENCE",
+            "answer": "답변을 뒷받침하는 원문 인용을 확인할 수 없습니다.",
+            "evidence": [],
+        }
+
     selected_ids = list(dict.fromkeys(result.evidence_ids))
 
     if not selected_ids:
@@ -791,7 +820,8 @@ def answer_question(question: str) -> dict:
 
     return {
         "status": "ANSWERED",
-        "answer": result.answer,
+        "answer": result.answer if result.support == "FULL" else "일부 근거만 확인됐습니다. " + result.answer,
+        "support": result.support,
         "evidence": [
             source_by_id[evidence_id]
             for evidence_id in selected_ids
