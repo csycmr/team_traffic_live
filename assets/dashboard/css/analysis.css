@@ -361,3 +361,19 @@
   min-width: 0;
 }
 #ax-new-zones #ax-new-table .ax-table-wrap { margin-top: 8px; }
+
+/* 자료 10: 사고 특성 카드의 제목 및 행간 압축 */
+#ax-crash-detail .ax-icon-blocks { gap: 6px; margin-top: 4px; }
+#ax-crash-detail .ax-icon-panel { padding: 6px 10px; }
+#ax-crash-detail .ax-icon-panel h4.audit-heading { margin: 0 0 5px; padding: 0; font-size: clamp(13px, 1.8svh, 17px); line-height: 1.2; }
+#ax-crash-detail .ax-icon-panel h4 span { font-size: 17px; line-height: 1; }
+#ax-crash-detail .ax-icon-item { margin-top: 2px; gap: 4px; grid-template-columns: 22px minmax(0,1fr) auto; line-height: 1.2; }
+#ax-crash-detail .ax-icon-item .icon { font-size: 14px; line-height: 1.15; }
+#ax-crash-detail .ax-crash-values { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#ax-crash-detail .ax-crash-separator { color: var(--muted); }
+#ax-crash-detail > .ax-note { margin: 4px 0 0; }
+@media (min-width: 901px) {
+  #ax-crash-detail .ax-icon-blocks { flex: 0 0 auto; align-content: start; }
+  #ax-crash-detail-screen section:has(> #ax-crash-counts) { padding-top: 8px; padding-bottom: 8px; }
+  #ax-crash-detail-screen #ax-crash-counts .ax-tile { padding-top: 6px; padding-bottom: 6px; }
+}
