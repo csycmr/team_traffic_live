@@ -73,10 +73,10 @@
     }
   }
 
-  function saveExchange(question, answer, evidence = []) {
+  function saveExchange(question, answer, evidence = [], resolvedQuestion = question) {
     try {
       const history = readHistory();
-      history.push({ question, answer, evidence });
+      history.push({ question, answer, evidence, resolvedQuestion });
       sessionStorage.setItem(
         historyKey,
         JSON.stringify(history.slice(-30))
@@ -118,7 +118,7 @@
       const response = await fetch("/api/rag/ask", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({question})
+        body: JSON.stringify({ question, history: readHistory().slice(-3).map(({ question, resolvedQuestion }) => ({ question, resolvedQuestion })) })
       });
 
       const data = await response.json();
@@ -133,7 +133,8 @@
       saveExchange(
         question,
         data.answer || "답변이 없습니다.",
-        data.evidence
+        data.evidence,
+        data.resolved_question || question
       );
 
     } catch (error) {

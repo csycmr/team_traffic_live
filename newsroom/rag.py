@@ -170,23 +170,21 @@ def rewrite_followup(question: str, previous_question: str = "") -> str:
     if not previous_question:
         return question
 
-    # 연도와 통계 대상이 명시된 질문은 기존 경로로 바로 처리
-    has_year = bool(re.search(r"20\d{2}", question))
-    has_subject = bool(re.search(
-        r"교통사고|보행자|노인|고령|인구|사망|부상|보호구역",
-        question
-    ))
+    # 연도만 답하는 경우에는 이전 질문의 지역·대상을 보존한다.
+    year_only = re.fullmatch(r"(20\d{2})\s*년?\s*[.!?]?", question)
+    if year_only:
+        year = year_only.group(1)
+        subject = re.sub(r"20\d{2}\s*년?", "", previous_question).strip()
+        if subject and re.search(r"사고|보행|인구|사망|부상|보호구역|다발지역", subject):
+            return f"{year}년 {subject}"[:2000]
+
+    # 독립적인 새 질문에는 이전 대화의 연도나 지역을 임의로 덧붙이지 않는다.
     has_followup = bool(re.search(
         r"그럼|그러면|그렇다면|그중|그때|아까|앞서|"
         r"방금|그건|그것|같은|전년|작년|올해",
         question
     ))
-
-    if has_year and has_subject and not has_followup:
-        return question
-
-    # 명백한 후속 표현이거나 연도 등을 생략한 통계 질문
-    if not has_followup and (has_year or not has_subject):
+    if not has_followup:
         return question
 
     client = OpenAI(
@@ -295,6 +293,9 @@ def search_statistics(question: str) -> dict | None:
     if any(word in question for word in policy_words):
         return None
 
+    # 보행 교통사고는 운전자 포함 전체 교통사고와 구분한다.
+    question = re.sub(r"보행\s*(?=교통사고|사고)", "보행자 ", question)
+
     # 숫자 조회 질문만 통계 검색으로 처리한다.
     metric_words = (
         "사고", "사망", "인구",
@@ -304,13 +305,16 @@ def search_statistics(question: str) -> dict | None:
         "몇", "건수", "수는", "얼마",
         "비율", "차이", "비교", "중첩",
         "겹치", "많", "적", "1만 명당",
-        "1만명당", "인구", "규모",
+        "1만명당", "인구", "규모", "개수", "갯수", "곳수", "수량", "비교해",
     )
 
 
     if not (
         any(w in question for w in metric_words)
-        and any(w in question for w in number_words)
+        and (
+            any(w in question for w in number_words)
+            or re.search(r"(?:다발지역|보호구역|사망자|부상자)\s*수(?:\s|$|[?.!])", question)
+        )
     ):
         return None
 
@@ -505,6 +509,10 @@ def search_statistics(question: str) -> dict | None:
     elif not districts and re.search(r"서울(?:특별시|시)?", question):
         districts.append("서울 전체")
 
+    # 뉴스룸의 범위는 서울이다. 지역을 생략한 고령 보행사고는 서울 전체로 명시한다.
+    if not districts and asks_elderly and "보행자" in question and not re.search(r"전국|부산|대구|인천|광주|대전|울산|세종|경기|강원|충청|전라|경상|제주", question):
+        districts = ["서울 전체"]
+
     # 노인 인구는 사고 여부와 별개의 인구 통계다.
     asks_population = (
         any(w in question for w in (
@@ -519,6 +527,36 @@ def search_statistics(question: str) -> dict | None:
     # 노인 인구 질문에 연도가 없으면 보유한 최신 연도를 사용
     if asks_population and not years:
         years = [int(panel["사고연도"].max())]
+
+    # 서울 시내 고령 보행사고 다발지역은 패널의 25개 자치구를 합산한다.
+    # 반복 선정 지역, 사고 건수, 순위, 중첩은 서로 다른 지표이므로 여기서 합산하지 않는다.
+    if (
+        "다발지역" in question
+        and districts == ["서울 전체"]
+        and not re.search(r"반복|연속|겹치|중첩|비율|순위|가장|제일|최다|비교|차이|사고\s*건수|사망|부상", question)
+    ):
+        if len(years) != 1:
+            return {"status": "NEEDS_CLARIFICATION", "answer": "어느 연도의 사고다발지역 개수를 조회할까요?", "evidence": []}
+        year = years[0]
+        rows = panel[(panel["사고연도"] == year) & (panel["자치구명"] != "서울 전체")]
+        column = "다발지역_수"
+        values = pd.to_numeric(rows[column], errors="coerce")
+        if len(rows) != 25 or rows["자치구명"].nunique() != 25 or values.isna().any():
+            return unavailable("서울 25개 자치구의 사고다발지역 자료가 완전하지 않습니다.")
+        return {
+            "status": "ANSWERED",
+            "answer": f"{year}년 서울 전체의 고령 보행자 사고다발지역은 {int(values.sum()):,}곳입니다. 선정 지역 수이며, 해당 연도의 사고 발생 건수와는 다릅니다.",
+            "evidence": [{
+                "id": f"DATA-PANEL-{year}-SEOUL-HOTSPOTS",
+                "title": "자치구·연도별 보행자 안전 통계",
+                "source_type": "STATISTIC",
+                "source_file": "data/01_자치구연도_패널.csv",
+                "year": year,
+                "district": "서울 전체",
+                "metric": "hotspots",
+                "column": column,
+            }],
+        }
 
     # 전체 보행자 사고와 고령 보행자 사고 구분
     asks_all_pedestrians = (
@@ -641,6 +679,13 @@ def search_statistics(question: str) -> dict | None:
             "evidence": evidence,
         }
 
+
+    if not years and districts:
+        return {
+            "status": "NEEDS_CLARIFICATION",
+            "answer": "조회할 연도를 명시해 주세요.",
+            "evidence": [],
+        }
 
     if len(years) != 1 or len(districts) not in (1, 2):
         return {
