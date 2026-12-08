@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+EVALUATION_DIR = ROOT / "docs" / "evaluation"
 sys.path.insert(0, str(ROOT))
 
 from newsroom.rag import search_documents
@@ -38,6 +39,7 @@ QUESTIONS = [
 
 
 def main():
+    EVALUATION_DIR.mkdir(parents=True, exist_ok=True)
     coverage = coverage_map()
     rows = []
     for flag, mode in (("0", "tfidf"), ("1", "hybrid")):
@@ -88,7 +90,7 @@ def main():
             "unsupported_hits:", sum(row["unsupported_hits"] for row in unsupported), "/", len(unsupported),
             "median_ms:", statistics.median(row["median_ms"] for row in batch),
         )
-    destination = ROOT / "semantic_evaluation_unseen.csv"
+    destination = EVALUATION_DIR / "semantic_evaluation_unseen.csv"
     with destination.open("w", encoding="utf-8-sig", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=list(rows[0]))
         writer.writeheader()

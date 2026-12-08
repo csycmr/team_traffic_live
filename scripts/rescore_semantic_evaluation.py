@@ -5,6 +5,7 @@ import statistics
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+EVALUATION_DIR = ROOT / "docs" / "evaluation"
 
 
 def load_rows(path):
@@ -47,8 +48,9 @@ def score(row, coverage):
 
 
 def main():
-    before = load_rows(ROOT / "semantic_evaluation_before_expansion.csv")
-    after = load_rows(ROOT / "semantic_evaluation_results.csv")
+    EVALUATION_DIR.mkdir(parents=True, exist_ok=True)
+    before = load_rows(EVALUATION_DIR / "semantic_evaluation_before_expansion.csv")
+    after = load_rows(EVALUATION_DIR / "semantic_evaluation_results.csv")
     keys = lambda rows: [(r["mode"], r["number"], r["question"], r["expected"]) for r in rows]
     if keys(before) != keys(after) or len(before) != 60:
         raise ValueError("Evaluation runs do not match")
@@ -71,7 +73,7 @@ def main():
                 "rank1:", sum(r["coverage_first_rank"] == 1 for r in supported),
                 "median_ms:", statistics.median(float(r["median_ms"]) for r in batch),
             )
-    destination = ROOT / "semantic_evaluation_rescored.csv"
+    destination = EVALUATION_DIR / "semantic_evaluation_rescored.csv"
     with destination.open("w", encoding="utf-8-sig", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=list(output[0]))
         writer.writeheader()
