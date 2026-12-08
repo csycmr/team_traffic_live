@@ -336,6 +336,9 @@ def newsroom_recommend():
             return jsonify(error="Fact Sheet를 확인할 수 없습니다."), 422
 
         search = search_sources(days, categories, keyword)
+        # 자체 학습 BERT: RSS 제목에 낚시성 의심 표시 (ARTICLE_RISK_ENABLED=1일 때만)
+        from newsroom.article_risk import annotate_sources, summary as risk_summary
+        search["sources"] = annotate_sources(search["sources"])
         ideas = recommend(facts, search, keyword, url, memo)
 
         from newsroom.semantic import enabled
@@ -359,6 +362,7 @@ def newsroom_recommend():
             search=search,
             ideas=ideas,
             count=len(ideas),
+            article_risk=risk_summary(search["sources"]),
         )
 
     except (ValueError, TypeError) as error:
