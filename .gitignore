@@ -24,3 +24,6 @@ media_import.sql
 /docs/references/20261125_서울시_노인장애인보호구역_신규지정_보완제출.hwpx
 /docs/references/결재문서본문_어린이·노인 보호구역 신규 지정 통보(강남구).hwpx
 /docs/references/인천시_실버존_진단_및_개선방안.pdf
+
+# BERT 전용 가상환경
+.venv-bert/
