@@ -131,7 +131,7 @@ $env:ARTICLE_RISK_MODEL_PATH = "models\klue-bert-risk-20261208"   # 실제 폴�
 
 ## 보고서에 적을 것 (가이드 체크리스트)
 
-- 학습 라벨은 GPT가 만들었고(`gpt_label.py`, 프롬프트 risk-v1), 평가 라벨은 사람이 확인했다(검수자 수, kappa).
+- 학습 라벨은 GPT가 만들었고(`gpt_label.py`, 프롬프트 risk-v2), 평가 라벨은 사람이 확인했다(검수자 수, kappa).
 - 데이터 출처: Google News RSS 제목 메타데이터, 수집 기간, 건수, 중복 제거 후 건수.
 - 정확도, Precision, Recall, F1, macro-F1, 혼동행렬, 그리고 TF-IDF 비교 기준 점수.
 - 오탐·미탐 사례 몇 건.

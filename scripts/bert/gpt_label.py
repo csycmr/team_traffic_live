@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from common import LABELED_CSV, RAW_CSV, read_rows, write_rows
 
 KST = timezone(timedelta(hours=9))
-PROMPT_VERSION = "risk-v1"
+PROMPT_VERSION = "risk-v2"
 VALID = {"NORMAL", "SUSPECT", "UNCERTAIN"}
 
 INSTRUCTIONS = """너는 한국어 뉴스 제목의 '낚시성·과장 표현 위험'을 분류하는 라벨러다.
@@ -32,6 +32,14 @@ SUSPECT (낚시성·과장 의심) — 아래 중 하나라도 뚜렷하면:
 
 NORMAL — 누가/무엇을/어디서 같은 사실 정보를 담담하게 전달. 큰 수치나 심각한 사건을 다뤄도 표현이 절제되면 NORMAL.
   예: "서울시, 노인보호구역 20곳 추가 지정", "횡단보도 건너던 80대 차에 치여 숨져"
+
+다음은 그것만으로 SUSPECT가 아니다(다른 SUSPECT 신호가 없으면 NORMAL):
+- 통계·비율·증감 수치: "사고다발지역 80%가 전통시장 주변", "2년새 7배 증가"
+- 출처가 있는 발언·문구의 따옴표 인용: "“실버존 늘려야”", "“이곳은 사고 다발구간 조심하세요”"
+- 사실·제도 비교: "음주운전보다 측정 거부 처벌이 더 가볍다"
+- 기사 제목에서 흔히 쓰는 관용 표현: "몸살", "비상", "여전", "급증"
+- 정책·사건 보도의 말줄임표(…, ...) 한두 개
+SUSPECT로 판단할 때는 위 1~5번 중 어떤 것인지와 해당 표현을 reason에 적는다.
 
 UNCERTAIN — 제목이 너무 짧거나 맥락이 없어 판단이 어렵거나, 기준 사이에서 갈리면.
 
@@ -83,7 +91,8 @@ def main() -> None:
             r[key] = old.get(key, "")
         rows.append(r)
 
-    todo = [r for r in rows if not r["gpt_label"]]
+    # 라벨이 없거나 이전 프롬프트 버전으로 붙은 행은 다시 라벨링한다
+    todo = [r for r in rows if not r["gpt_label"] or r["prompt_version"] != PROMPT_VERSION]
     if args.limit:  # 파일 앞쪽(같은 검색어)에 몰리지 않게 무작위로 뽑는다
         todo = random.Random(42).sample(todo, min(args.limit, len(todo)))
     print(f"전체 {len(rows)}건 중 라벨링 대상 {len(todo)}건 · 모델 {model} · 프롬프트 {PROMPT_VERSION}")
