@@ -11,6 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
+from newsroom.semantic import semantic_scores, hybrid_scores
 
 from newsroom.paths import processed_data_dir
 
@@ -150,6 +151,10 @@ def select_catalog(keyword: str, memo: str, district: str, year: int, limit: int
         if str(year) in searchable:
             score += 2
         ranked.append((score, item["size_bytes"] < 2_000_000, item))
+    semantic = semantic_scores(query, [" ".join([item["filename"], *item["topics"], *item["key_fields"]]) for _, _, item in ranked])
+    fused = hybrid_scores([row[0] for row in ranked], semantic)
+    if fused is not None:
+        ranked = [(fused[i], row[1], row[2]) for i, row in enumerate(ranked)]
     ranked.sort(key=lambda row: (row[0], row[1], row[2]["filename"]), reverse=True)
 
     selected, duplicate_groups = [], set()
