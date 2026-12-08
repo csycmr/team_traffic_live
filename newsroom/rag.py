@@ -221,7 +221,18 @@ def search_statistics(question: str) -> dict | None:
         "법령", "법적 근거", "절차",
         "조사하", "실태조사", "정책", "시행",
         "경찰", "몇 미터", "예산",
+        "보조금", "지원금", "지원액", "지급 의무", "의무적으로",
+        "법적 근거", "지정 조건", "지정 요건", "지정 절차",
     )
+
+    # 정책 효과나 인과관계는 단순 통계 조회로 확정하지 않는다.
+    policy_effect = bool(re.search(
+        r"(?:보호구역|정책|단속|시설).*(?:효과|영향|원인|때문|덕분|기여|효과적)"
+        r"|(?:효과|영향|원인).*(?:보호구역|정책|단속|시설)",
+        question,
+    ))
+    if policy_effect:
+        return None
 
     if any(word in question for word in policy_words):
         return None
