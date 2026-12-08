@@ -11,6 +11,7 @@ import re
 import pandas as pd
 
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -21,6 +22,7 @@ from newsroom.recommendation import fact_sheet
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+from newsroom.semantic import semantic_scores, hybrid_scores
 
 
 
@@ -40,7 +42,42 @@ DATA_FILE = (
 
 
 
+def policy_subqueries(question: str) -> list[str]:
+    """Recognize distinct policy topics without an additional LLM call."""
+    patterns = (
+        (r"범위|반경|300\s*(?:미터|m)|500\s*(?:미터|m)",
+         "노인보호구역 지정 범위 반경 300미터 500미터"),
+        (r"(?:지정\s*(?:후|이후)|정기|연례|해마다|매년).{0,24}(?:조사|점검)|실태조사",
+         "보호구역 지정 이후 교통환경 정기 실태조사 연 1회 이상 의무"),
+        (r"지정\s*전.{0,30}(?:조사|사고)|사고\s*(?:현황|기록|조사)|사전\s*조사",
+         "보호구역 지정 전 연간 교통사고 발생현황 조사 항목"),
+        (r"경찰.{0,12}(?:협의|상의)|치안\s*당국.{0,12}(?:협의|상의)",
+         "보호구역 지정 시 관할 경찰청장 경찰서장 협의"),
+    )
+    if not re.search(r"보호구역|안전구역|지정", question):
+        return []
+    return [query for pattern, query in patterns if re.search(pattern, question)]
+
+
 def search_documents(question: str, limit: int = 3) -> list[dict]:
+    """Reserve evidence slots for recognized independent policy topics."""
+    if limit <= 0:
+        return []
+    queries = policy_subqueries(question)
+    if len(queries) < 2:
+        return _search_single_query(question, limit)
+
+    batches = [_search_single_query(query, limit) for query in queries[:limit]]
+    original = _search_single_query(question, limit)
+    # Each recognized topic gets a first choice before general results.
+    first_choices = [batch[0] for batch in batches if batch]
+    return distinct_evidence(
+        first_choices + original + [doc for batch in batches for doc in batch],
+        limit,
+    )
+
+
+def _search_single_query(question: str, limit: int = 3) -> list[dict]:
     """공식 문서의 실제 내용과 검색 키워드를 TF-IDF로 비교한다."""
 
     if not question.strip():
@@ -77,27 +114,47 @@ def search_documents(question: str, limit: int = 3) -> list[dict]:
         question_vector, matrix
     )[0]
 
+    semantic = semantic_scores(question, texts)
+    fused = hybrid_scores(scores, semantic)
     results = []
 
-    for doc, score in zip(documents, scores):
+    for index, (doc, score) in enumerate(zip(documents, scores)):
         score = float(score)
 
         # 관련성이 지나치게 낮은 결과 제외
         # 임시 기준이며 실제 질문으로 조정할 예정
-        if score < 0.10:
+        if score < 0.10 and (semantic is None or semantic[index] < 0.80):
             continue
 
         results.append({
             **doc,
             "score": round(score, 4),
+            **({"semantic_score": round(semantic[index], 4), "hybrid_score": fused[index]} if fused is not None else {}),
         })
 
     results.sort(
-        key=lambda item: item["score"],
+        key=lambda item: item.get("hybrid_score", item["score"]),
         reverse=True,
     )
 
-    return results[:limit]
+    return distinct_evidence(results, limit)
+
+def distinct_evidence(results: list[dict], limit: int = 3) -> list[dict]:
+    """Keep the highest-ranked copy of each identical excerpt."""
+    if limit <= 0:
+        return []
+    selected = []
+    seen = set()
+    for item in results:
+        key = " ".join(item["excerpt"].split())
+        if key in seen:
+            continue
+        seen.add(key)
+        selected.append(item)
+        if len(selected) >= limit:
+            break
+    return selected
+
 
 class RewrittenQuestion(BaseModel):
     question: str = Field(
@@ -164,6 +221,12 @@ def rewrite_followup(question: str, previous_question: str = "") -> str:
     return parsed.question.strip()[:2000]
 
 class RagAnswer(BaseModel):
+    support: Literal["FULL", "PARTIAL", "NONE"] = Field(
+        description="질문 전체, 일부 또는 어느 부분도 직접 뒷받침하지 못하는지 판단"
+    )
+    supporting_quotes: list[str] = Field(
+        description="사용한 각 근거 ID와 같은 순서의 원문 발췌 인용문"
+    )
     answer: str = Field(description="검색 근거로 확인되는 답변")
     evidence_ids: list[str] = Field(
         description="답변에 실제 사용한 근거 ID"
@@ -192,6 +255,12 @@ RAG_INSTRUCTIONS = """
 9. 질문에 직접 필요한 내용만 답한다.
 10. 같은 조항에 원칙과 예외가 함께 제공되면 둘을 구분한다.
 11. 지정 전 조사와 지정 이후의 정기 실태조사를 혼동하지 않는다.
+12. support는 FULL, PARTIAL, NONE 중 하나로 판단한다. NONE이면 근거 ID와 인용문을 비운다.
+13. 각 evidence_ids 항목에 대응하는 supporting_quotes에는 해당 excerpt의 연속된 원문을 그대로 복사한다. 제목이나 검색 키워드는 근거가 아니다.
+14. PARTIAL이면 확인되지 않은 질문 부분을 명시한다. 질문의 전제 자체가 확인되지 않으면 추정하지 않는다.
+15. 인용문은 반드시 해당 excerpt 안에 연속해서 존재하는 문자열이어야 한다. 중간 조항을 생략하거나 떨어진 문장을 이어 붙이지 않는다.
+16. 여러 부분이 필요하면 같은 근거 ID를 반복하고 각 부분을 별도 supporting_quotes 항목으로 반환한다. ID와 인용문은 일대일로 대응한다.
+17. 동일한 사실을 충분히 뒷받침하는 근거가 여러 개라면 가장 직접적인 근거 하나를 우선 사용하고 불필요한 중복 인용은 피한다.
 """
 
 
@@ -207,7 +276,21 @@ def search_statistics(question: str) -> dict | None:
         "법령", "법적 근거", "절차",
         "조사하", "실태조사", "정책", "시행",
         "경찰", "몇 미터", "예산",
+        "보조금", "지원금", "지원액", "지급 의무", "의무적으로",
+        "법적 근거", "지정 조건", "지정 요건", "지정 절차",
+        "과태료", "범칙금", "벌금", "벌칙", "형사처벌", "행정처분",
+        "설치비", "설치 비용", "설치하는 데 드는 비용",
+        "설치하는데 드는 비용", "구축비", "유지관리비", "유지보수 비용", "단가",
     )
+
+    # 정책 효과나 인과관계는 단순 통계 조회로 확정하지 않는다.
+    policy_effect = bool(re.search(
+        r"(?:보호구역|정책|단속|시설).*(?:효과|영향|원인|때문|덕분|기여|효과적)"
+        r"|(?:효과|영향|원인).*(?:보호구역|정책|단속|시설)",
+        question,
+    ))
+    if policy_effect:
+        return None
 
     if any(word in question for word in policy_words):
         return None
@@ -774,6 +857,39 @@ def answer_question(question: str) -> dict:
             "evidence": [],
         }
 
+    if result.support == "NONE" or not result.answer.strip():
+        return {
+            "status": "INSUFFICIENT_EVIDENCE",
+            "answer": "제공된 근거만으로는 질문에 답할 수 없습니다.",
+            "evidence": [],
+        }
+
+    # 로컬 진단용: 기본 비활성화, API 키나 환경변수는 출력하지 않는다.
+    if os.getenv("RAG_DEBUG_QUOTES", "0") == "1":
+        import sys
+
+        print(json.dumps({
+            "support": result.support,
+            "evidence_ids": result.evidence_ids,
+            "supporting_quotes": result.supporting_quotes,
+            "excerpts": {
+                evidence_id: source_by_id[evidence_id]["excerpt"]
+                for evidence_id in result.evidence_ids
+            },
+        }, ensure_ascii=False, indent=2), file=sys.stderr)
+
+    # 인용문이 실제 발췌문에 존재하는지 기계적으로 확인한다.
+    if len(result.supporting_quotes) != len(result.evidence_ids) or any(
+        not quote.strip()
+        or quote.strip() not in source_by_id[evidence_id]["excerpt"]
+        for evidence_id, quote in zip(result.evidence_ids, result.supporting_quotes)
+    ):
+        return {
+            "status": "INSUFFICIENT_EVIDENCE",
+            "answer": "답변을 뒷받침하는 원문 인용을 확인할 수 없습니다.",
+            "evidence": [],
+        }
+
     selected_ids = list(dict.fromkeys(result.evidence_ids))
 
     if not selected_ids:
@@ -787,7 +903,8 @@ def answer_question(question: str) -> dict:
 
     return {
         "status": "ANSWERED",
-        "answer": result.answer,
+        "answer": result.answer if result.support == "FULL" else "일부 근거만 확인됐습니다. " + result.answer,
+        "support": result.support,
         "evidence": [
             source_by_id[evidence_id]
             for evidence_id in selected_ids
