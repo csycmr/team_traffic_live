@@ -151,14 +151,30 @@ def select_catalog(keyword: str, memo: str, district: str, year: int, limit: int
         if str(year) in searchable:
             score += 2
         ranked.append((score, item["size_bytes"] < 2_000_000, item))
+    lexical_ranked = sorted(ranked, key=lambda row: (row[0], row[1], row[2]["filename"]), reverse=True)
     semantic = semantic_scores(query, [" ".join([item["filename"], *item["topics"], *item["key_fields"]]) for _, _, item in ranked])
     fused = hybrid_scores([row[0] for row in ranked], semantic)
     if fused is not None:
         ranked = [(fused[i], row[1], row[2]) for i, row in enumerate(ranked)]
     ranked.sort(key=lambda row: (row[0], row[1], row[2]["filename"]), reverse=True)
 
-    selected, duplicate_groups = [], set()
-    for _, _, item in ranked:
+    # Reserve one directly matching source per explicit reporting topic.
+    focus_terms = sorted(_terms(f"{keyword} {memo}") - {"서울", "자치구별", "비교", "격차", "현황", "분석", "설치", "교통안전", "시설"})
+    core = []
+    if fused is not None:
+        for term in focus_terms:
+            matches = [row for row in lexical_ranked if term in " ".join(
+                [row[2]["filename"], *row[2]["topics"]]
+            ).lower()]
+            if matches:
+                core.append(matches[0])
+        core = list({row[2]["filename"]: row for row in core}.values())
+        core = core[:max(2, min(int(limit), 8) // 2)]
+    selected, duplicate_groups, seen = [], set(), set()
+    for _, _, item in core + ranked:
+        if item["filename"] in seen:
+            continue
+        seen.add(item["filename"])
         group = item["duplicate_group"]
         if group and group in duplicate_groups:
             continue
@@ -204,6 +220,11 @@ def dataset_preview(item: dict, district: str, year: int) -> dict:
     path = processed_data_dir() / item["filename"]
     frame = pd.read_csv(path, encoding="utf-8-sig", low_memory=False)
     rows, filters = _matching_rows(frame, district, year)
+    scope_notes = []
+    if not any(note.split("=")[0] in YEAR_COLUMNS for note in filters):
+        scope_notes.append(f"요청 연도 {year} 일치 미확인: 비교·참고 자료로만 사용합니다.")
+    if district != "서울 전체" and not any(note.split("=")[0] in DISTRICT_COLUMNS for note in filters):
+        scope_notes.append(f"요청 지역 {district} 일치 미확인: 지역 수치로 단정하지 않습니다.")
     fields = [column for column in item["key_fields"] if column in rows][:8]
     records = [
         {column: _json_value(value) for column, value in record.items()}
@@ -213,6 +234,7 @@ def dataset_preview(item: dict, district: str, year: int) -> dict:
         **{key: item[key] for key in (
             "id", "filename", "title", "status", "topics", "key_fields", "limitations", "duplicate_group"
         )},
+        "limitations": [*item["limitations"], *scope_notes],
         "total_rows": int(len(frame)),
         "matched_rows": int(len(rows)),
         "record_scope": " · ".join(filters) if filters else "자료 전체",
