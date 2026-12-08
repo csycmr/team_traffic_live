@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from urllib.parse import quote
 
-from flask import Flask, Response, jsonify, request, send_from_directory
+from flask import Flask, Response, g, jsonify, request, send_from_directory
 
 from app.config import load_settings
 from app.errors import ServiceError
@@ -52,12 +52,38 @@ def require_experiment_auth():
         and hmac.compare_digest((auth.username or "").encode(), username.encode())
         and hmac.compare_digest((auth.password or "").encode(), password.encode())
     ):
+        g.experiment_authenticated = True
         return None
     return Response(
         "Authentication required.",
         status=401,
         headers={"WWW-Authenticate": 'Basic realm="BERT experiment", charset="UTF-8"'},
     )
+
+
+@app.after_request
+def issue_experiment_workspace_session(response):
+    # Only a successfully authenticated Basic request may receive a workspace cookie.
+    if (
+        getattr(g, "experiment_authenticated", False)
+        and request.method == "GET"
+        and request.path in {"/newsroom", "/newsroom/", "/newsroom/media"}
+        and response.status_code == 200
+        and os.getenv("EDITOR_PASSWORD_HASH")
+    ):
+        from newsroom import media
+
+        if not media.token_valid(request.cookies.get(media.COOKIE)):
+            response.set_cookie(
+                media.COOKIE,
+                media.issue_token(),
+                max_age=media.TOKEN_TTL,
+                httponly=True,
+                samesite="Strict",
+                secure=True,
+            )
+            response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.before_request
