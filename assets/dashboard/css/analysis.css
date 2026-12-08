@@ -377,3 +377,14 @@
   #ax-crash-detail-screen section:has(> #ax-crash-counts) { padding-top: 8px; padding-bottom: 8px; }
   #ax-crash-detail-screen #ax-crash-counts .ax-tile { padding-top: 6px; padding-bottom: 6px; }
 }
+
+/* 자료 10: 남은 높이를 두 카드 행에 균등 배분 */
+@media (min-width: 901px) {
+  #ax-crash-detail .ax-icon-blocks { flex: 1 1 0; min-height: 0; grid-template-rows: repeat(2,minmax(min-content,1fr)); align-content: stretch; gap: 8px; }
+  #ax-crash-detail .ax-icon-panel { padding: clamp(8px,1.2svh,14px) 12px; display: flex; flex-direction: column; }
+  #ax-crash-detail .ax-icon-panel h4.audit-heading { font-size: clamp(16px,2.2svh,22px); margin-bottom: clamp(5px,1svh,10px); }
+  #ax-crash-detail .ax-icon-panel h4 span { font-size: clamp(17px,2.3svh,23px); }
+  #ax-crash-detail .ax-icon-item { font-size: clamp(12px,1.65svh,16px); line-height: 1.3; margin-top: clamp(2px,.55svh,6px); gap: 6px; grid-template-columns: 26px minmax(0,1fr) auto; }
+  #ax-crash-detail .ax-icon-item .icon { font-size: clamp(15px,1.9svh,19px); }
+  #ax-crash-detail > .ax-note { flex: none; margin-top: 6px; }
+}
