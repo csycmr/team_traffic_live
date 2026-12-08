@@ -42,7 +42,42 @@ DATA_FILE = (
 
 
 
+def policy_subqueries(question: str) -> list[str]:
+    """Recognize distinct policy topics without an additional LLM call."""
+    patterns = (
+        (r"범위|반경|300\s*(?:미터|m)|500\s*(?:미터|m)",
+         "노인보호구역 지정 범위 반경 300미터 500미터"),
+        (r"(?:지정\s*(?:후|이후)|정기|연례|해마다|매년).{0,24}(?:조사|점검)|실태조사",
+         "보호구역 지정 이후 교통환경 정기 실태조사 연 1회 이상 의무"),
+        (r"지정\s*전.{0,30}(?:조사|사고)|사고\s*(?:현황|기록|조사)|사전\s*조사",
+         "보호구역 지정 전 연간 교통사고 발생현황 조사 항목"),
+        (r"경찰.{0,12}(?:협의|상의)|치안\s*당국.{0,12}(?:협의|상의)",
+         "보호구역 지정 시 관할 경찰청장 경찰서장 협의"),
+    )
+    if not re.search(r"보호구역|안전구역|지정", question):
+        return []
+    return [query for pattern, query in patterns if re.search(pattern, question)]
+
+
 def search_documents(question: str, limit: int = 3) -> list[dict]:
+    """Reserve evidence slots for recognized independent policy topics."""
+    if limit <= 0:
+        return []
+    queries = policy_subqueries(question)
+    if len(queries) < 2:
+        return _search_single_query(question, limit)
+
+    batches = [_search_single_query(query, limit) for query in queries[:limit]]
+    original = _search_single_query(question, limit)
+    # Each recognized topic gets a first choice before general results.
+    first_choices = [batch[0] for batch in batches if batch]
+    return distinct_evidence(
+        first_choices + original + [doc for batch in batches for doc in batch],
+        limit,
+    )
+
+
+def _search_single_query(question: str, limit: int = 3) -> list[dict]:
     """공식 문서의 실제 내용과 검색 키워드를 TF-IDF로 비교한다."""
 
     if not question.strip():
