@@ -71,6 +71,12 @@ def main() -> None:
     args = parser.parse_args()
 
     rows = read_rows(RAW_CSV)
+    # 초기 버전이 뉴스룸 search_sources()로 모은 정책·보도자료 항목은 기사 제목이 아니라
+    # 기관 웹페이지 이름(예: '교통사고통계', '> 보도자료 | 서울특별시')이 섞여 있어 제외한다.
+    before = len(rows)
+    rows = [r for r in rows if r.get("source_type") == "언론" and "|" not in r.get("query", "")]
+    if before != len(rows):
+        print(f"초기 수집분(정책·보도자료 등) {before - len(rows)}건 제외")
     known = {r["record_id"] for r in rows}
     collected_at = datetime.now(KST).isoformat(timespec="seconds")
     added, errors = 0, []

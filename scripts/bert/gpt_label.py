@@ -10,6 +10,7 @@
 import argparse
 import json
 import os
+import random
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
@@ -59,7 +60,7 @@ def label_batch(client, model: str, batch: list[dict]) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--batch", type=int, default=20)
-    parser.add_argument("--limit", type=int, default=0, help="시험 삼아 앞 N건만 (0=전체)")
+    parser.add_argument("--limit", type=int, default=0, help="시험 삼아 무작위 N건만 (0=전체)")
     args = parser.parse_args()
 
     from dotenv import load_dotenv
@@ -83,8 +84,8 @@ def main() -> None:
         rows.append(r)
 
     todo = [r for r in rows if not r["gpt_label"]]
-    if args.limit:
-        todo = todo[:args.limit]
+    if args.limit:  # 파일 앞쪽(같은 검색어)에 몰리지 않게 무작위로 뽑는다
+        todo = random.Random(42).sample(todo, min(args.limit, len(todo)))
     print(f"전체 {len(rows)}건 중 라벨링 대상 {len(todo)}건 · 모델 {model} · 프롬프트 {PROMPT_VERSION}")
 
     for start in range(0, len(todo), args.batch):
