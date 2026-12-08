@@ -806,6 +806,20 @@ def answer_question(question: str) -> dict:
             "evidence": [],
         }
 
+    # 로컬 진단용: 기본 비활성화, API 키나 환경변수는 출력하지 않는다.
+    if os.getenv("RAG_DEBUG_QUOTES", "0") == "1":
+        import sys
+
+        print(json.dumps({
+            "support": result.support,
+            "evidence_ids": result.evidence_ids,
+            "supporting_quotes": result.supporting_quotes,
+            "excerpts": {
+                evidence_id: source_by_id[evidence_id]["excerpt"]
+                for evidence_id in result.evidence_ids
+            },
+        }, ensure_ascii=False, indent=2), file=sys.stderr)
+
     # 인용문이 실제 발췌문에 존재하는지 기계적으로 확인한다.
     if len(result.supporting_quotes) != len(result.evidence_ids) or any(
         not quote.strip()
