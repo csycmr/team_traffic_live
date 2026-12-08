@@ -102,7 +102,24 @@ def search_documents(question: str, limit: int = 3) -> list[dict]:
         reverse=True,
     )
 
-    return results[:limit]
+    return distinct_evidence(results, limit)
+
+def distinct_evidence(results: list[dict], limit: int = 3) -> list[dict]:
+    """Keep the highest-ranked copy of each identical excerpt."""
+    if limit <= 0:
+        return []
+    selected = []
+    seen = set()
+    for item in results:
+        key = " ".join(item["excerpt"].split())
+        if key in seen:
+            continue
+        seen.add(key)
+        selected.append(item)
+        if len(selected) >= limit:
+            break
+    return selected
+
 
 class RewrittenQuestion(BaseModel):
     question: str = Field(
