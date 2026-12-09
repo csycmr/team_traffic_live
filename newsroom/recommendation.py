@@ -183,10 +183,7 @@ finding_ids, dataset_ids, chart_ids도 입력에 실제 존재하는 ID만 사�
         "fact_sheet": facts,
         "search_status": {"retrieved_at": search["retrieved_at"],
                           "errors": search["errors"], "days": search["days"]},
-        # BERT 위험 표시(risk_check)는 편집자용이라 GPT 입력에서는 뺀다
-        "source_metadata_only": [
-            {k: v for k, v in s.items() if k != "risk_check"} for s in search["sources"]
-        ],
+        "source_metadata_only": search["sources"],
         "reporter_unverified_hints": {"keyword": keyword[:80], "url": url, "memo": memo[:3000]},
     }
     client = OpenAI(api_key=api_key, timeout=35, max_retries=0)

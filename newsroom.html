@@ -142,9 +142,6 @@
     .rec-detail a { color:#126e8a; text-decoration:underline; word-break:break-all; }
     .rec-footnote { background:#f1f6f5; padding:12px 14px; border-radius:8px; color:#526b6b; font-size:12px; line-height:1.6; }
     .rec-pill { display:inline-block; padding:4px 8px; border-radius:99px; background:#e8f4ef; color:#176b5c; font-size:11px; font-weight:700; }
-    .risk-badge { display:inline-block; margin-left:6px; padding:2px 7px; border-radius:99px; font-size:11px; font-weight:700; border:1px solid #cbd7d8; color:#4b5d68; background:#f4f7f8; }
-    .risk-badge.suspect { border-color:#e3b2b7; color:#a22d37; background:#fbeef0; }
-    .risk-badge.normal { border-color:#b9dccf; color:#176b5c; background:#edf7f3; }
     .rec-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:18px; }
     .rec-metric { background:#eff5f3; border:1px solid #dce7e2; border-radius:9px; padding:12px; }
     .rec-metric small { display:block; color:#5e7178; font-size:11px; }
@@ -1106,18 +1103,6 @@
         }
       } catch (_) { /* invalid URL: display as plain title */ }
       p.append(a, el("span", ` · ${source.source_org || "발행처 미확인"} · 원문 미검증`, "rec-muted"));
-      const risk = source.risk_check;
-      if (risk) {
-        // 자체 학습 BERT 표시: 제목 기준 보조 정보일 뿐 사실 검증 결과가 아니다
-        const evaluated = risk.status === "EVALUATED";
-        const suspect = evaluated && risk.label === "SUSPECT";
-        const text = !evaluated ? "BERT 미평가"
-          : suspect ? `낚시성 의심(제목 기준) · 점수 ${Number(risk.score).toFixed(2)}`
-          : "BERT 특이 징후 미탐지";
-        const badge = el("span", text, `risk-badge${suspect ? " suspect" : evaluated ? " normal" : ""}`);
-        badge.title = "자체 학습 KLUE-BERT의 제목 분류 결과입니다. 기사 진위 판정이 아니며, 원문과 출처는 기자·편집장이 확인해야 합니다.";
-        p.append(badge);
-      }
       links.append(p);
     });
     detail.append(links);
@@ -1170,12 +1155,6 @@
       const own = data.facts?.first_party_analysis || {};
       const selectedCount = own.selected_datasets?.length || 0;
       status.textContent = `전체 CSV ${own.catalog_count || 0}종 중 ${selectedCount}종 자동 선별 · 자체 데이터 발견 ${(own.findings || []).length}건 · 외부 보도 단서 ${data.search.sources.length}건 · 추천 ${data.count}건 (외부 검색 제목은 검증된 사실이 아닙니다)`;
-      const risk = data.article_risk;
-      if (risk && risk.enabled) {
-        status.textContent += risk.evaluated
-          ? `\nBERT 제목 분류: ${risk.evaluated}건 평가 · 낚시성 의심 ${risk.suspect}건 (모델 ${risk.model_version}, 편집자 검토 보조)`
-          : `\nBERT 제목 분류: 미평가 ${risk.not_evaluated}건 (모델을 불러오지 못했습니다. 추천은 정상 진행)`;
-      }
       showResults(data);
     } catch (err) {
       status.classList.add("error");
