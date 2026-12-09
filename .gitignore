@@ -34,6 +34,5 @@ __pycache__/
 
 # 테스트 캐시
 .pytest_cache/
-# (철회된) BERT 기사 제목 분류 실험의 로컬 데이터·모델 — 실수로 공개 저장소에 올라가지 않게 유지
-bert_data/
+
 models/
