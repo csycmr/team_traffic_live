@@ -11,7 +11,6 @@ from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
-from newsroom.semantic import semantic_scores, hybrid_scores
 
 from newsroom.paths import processed_data_dir
 
@@ -151,27 +150,10 @@ def select_catalog(keyword: str, memo: str, district: str, year: int, limit: int
         if str(year) in searchable:
             score += 2
         ranked.append((score, item["size_bytes"] < 2_000_000, item))
-    lexical_ranked = sorted(ranked, key=lambda row: (row[0], row[1], row[2]["filename"]), reverse=True)
-    semantic = semantic_scores(query, [" ".join([item["filename"], *item["topics"], *item["key_fields"]]) for _, _, item in ranked])
-    fused = hybrid_scores([row[0] for row in ranked], semantic)
-    if fused is not None:
-        ranked = [(fused[i], row[1], row[2]) for i, row in enumerate(ranked)]
+    # E5 의미 검색은 챗봇 근거 검색에만 쓰기로 해서, 데이터셋 선별은 키워드 점수 순위만 사용한다.
     ranked.sort(key=lambda row: (row[0], row[1], row[2]["filename"]), reverse=True)
-
-    # Reserve one directly matching source per explicit reporting topic.
-    focus_terms = sorted(_terms(f"{keyword} {memo}") - {"서울", "자치구별", "비교", "격차", "현황", "분석", "설치", "교통안전", "시설"})
-    core = []
-    if fused is not None:
-        for term in focus_terms:
-            matches = [row for row in lexical_ranked if term in " ".join(
-                [row[2]["filename"], *row[2]["topics"]]
-            ).lower()]
-            if matches:
-                core.append(matches[0])
-        core = list({row[2]["filename"]: row for row in core}.values())
-        core = core[:max(2, min(int(limit), 8) // 2)]
     selected, duplicate_groups, seen = [], set(), set()
-    for _, _, item in core + ranked:
+    for _, _, item in ranked:
         if item["filename"] in seen:
             continue
         seen.add(item["filename"])
