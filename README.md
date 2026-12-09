@@ -1,5 +1,17 @@
 # 서울 교통안전 라이브
 
+![Python](https://img.shields.io/badge/Python-technology-23659b?style=flat-square) ![Flask](https://img.shields.io/badge/Flask-technology-23659b?style=flat-square) ![FastAPI](https://img.shields.io/badge/FastAPI-technology-23659b?style=flat-square) ![MySQL](https://img.shields.io/badge/MySQL-technology-23659b?style=flat-square) ![OpenAI](https://img.shields.io/badge/OpenAI-technology-23659b?style=flat-square) ![Railway](https://img.shields.io/badge/Railway-technology-23659b?style=flat-square)
+
+> 고령 보행 위험과 보호정책의 공간적 불일치를 추적하는 데이터 뉴스룸
+
+| 서울 고령 보행사고 다발지역 (2025) | 보호구역 비중첩 | 3회 이상 연속 확인 |
+|:---:|:---:|:---:|
+| **71곳** | **59곳** | **18곳** |
+
+![대표 화면](assets/readme/zone-overlap-live.jpg)
+
+---
+
 **서울은 고령 보행자의 사고 위험에 맞게 노인보호구역을 배분하고 있는가?**
 
 교통안전 라이브는 서울의 보행사고·인구·이동량·보호구역 경계를 수집·결합하고, 지도와 차트로 취재 대상을 좁히는 데이터 저널리즘 팀 프로젝트입니다. 교통 현황 대시보드와 근거 검색·기사 제작 뉴스룸을 함께 제공합니다.
@@ -10,6 +22,28 @@
 
 - [대시보드](https://flask-production-343483a0.up.railway.app/)
 - [기자용 뉴스룸](https://flask-production-343483a0.up.railway.app/newsroom)
+
+## 목차
+
+1. [핵심 데이터 분석 및 발견](#핵심-데이터-분석-및-발견)
+2. [csy04x2의 담당 역할 및 기여](#csy04x2의-담당-역할-및-기여)
+3. [후속 취재 방향](#후속-취재-방향)
+4. [탐사 분석 및 시각화 인계](#탐사-분석-및-시각화-인계)
+5. [화면 구성](#화면-구성)
+6. [기자용 뉴스룸 (Flask · MySQL · AI)](#기자용-뉴스룸-flask--mysql--ai)
+7. [데이터와 기준](#데이터와-기준)
+8. [🛠 시스템 아키텍처와 배포 구조](#-시스템-아키텍처와-배포-구조)
+9. [📐 UI 가이드](#-ui-가이드)
+10. [🔑 데이터 식별자 규칙](#-데이터-식별자-규칙)
+11. [📂 프로그램 및 폴더 구조](#-프로그램-및-폴더-구조)
+12. [기술 스택](#기술-스택)
+13. [Windows에서 로컬 실행](#windows에서-로컬-실행)
+14. [주요 파일](#주요-파일)
+15. [테스트](#테스트)
+16. [비공개 사진 라이브러리](#비공개-사진-라이브러리)
+17. [저작권 및 이용 정책](#저작권-및-이용-정책)
+
+---
 
 ## 핵심 데이터 분석 및 발견
 
@@ -138,6 +172,96 @@ DB 이전은 **현 단계의 개발을 중단시키는 선행 작업이 아니�
 | 전국 사망자·인구·OECD | [전국 사망자와 65세 이상 상태별 사망자](data/17_전국사망자_막대도넛.csv) · [전국 65세 이상 인구](data/18_전국_65세이상_주민등록인구.csv) · [OECD 고령자 사망률](data/13_OECD_고령지표_wide.csv) |
 
 실시간 장소별 도시데이터와 연간 통계·기준일별 지정 현황은 집계 시점과 단위가 다릅니다. 화면의 출처·기준 시각을 함께 읽어주세요.
+
+## 🛠 시스템 아키텍처와 배포 구조
+
+```mermaid
+flowchart LR
+  SRC["공공데이터 / TAAS / 서울시"] --> ETL["수집·정제·공간 분석 스크립트"]
+  ETL --> CSV["CSV / JSON / GeoJSON"]
+  U["브라우저"] --> F["Flask: 대시보드·뉴스룸"]
+  F --> CSV
+  F --> N["뉴스룸: 추천·RAG·초안·검수·승인"]
+  N --> DB["MySQL"]
+  N --> AI["OpenAI API"]
+  N --> B["비공개 사진 버킷"]
+  U --> K["Kakao Maps"]
+  CSV --> API["FastAPI 통계 API / 로컬 별도 실행"]
+```
+
+```mermaid
+flowchart LR
+  U["브라우저"] --> R["Railway / Flask 서비스"]
+  R --> DB["MySQL"]
+  R --> AI["OpenAI"]
+  R --> B["비공개 Bucket"]
+  V["Railway Variables"] --> R
+```
+
+배포 구성은 기존 README 기록 기준입니다. 로컬 FastAPI 통계 API와 Railway의 Flask 서비스 역할을 구분하며, 배포 DB의 실제 설정값은 공개하지 않습니다.
+
+### 기술적 의사결정
+
+| 구현 | 설계 효과 |
+|---|---|
+| CSV·GeoJSON 분석 결과와 기사 DB 분리 | 데이터 계산과 편집 과정의 상태를 구분 |
+| TF-IDF 원문 발췌 검색 + 통계 Fact Sheet | 출처가 있는 맥락과 계산 수치를 별도로 확인 |
+| 폴리곤 중첩·거리 비교 | 행정구역 집계를 넘어 구체적인 취재 공간 선정 |
+| 편집장 인증 및 승인 조건 | 자동 검수와 사람의 공개 결정을 분리 |
+
+## 📐 UI 가이드
+
+| 구분 | 구현 기준 (뉴스룸) |
+|---|---|
+| 화면·반응형 | 1499px, 1099px, 640px 등 viewport 분기; 고정 해상도 지정 없음 |
+| 레이아웃 | 추천·작성·기사 미리보기 3열, 최소 열 폭 320/560/420px인 데스크톱 구성 |
+| 색상 | 헤더 `#0e1723`, 단계 버튼 `#2f4863`, 주요 액션 `#0d7f6a`, 흰색 본문 |
+| 글꼴 | Pretendard, Noto Sans KR; Paperlogy 제목용 선언 |
+| 버튼·입력 | 로그인 버튼 padding 11px 20px/radius 8px; 입력 padding 12px/radius 8px |
+| 간격 | 작업 영역 열 구분 1px; 추천·검수 패널 gap 16px |
+| 상태 | 추천·기사 작성·팩트체크·편집장 승인 단계, 검수 PASS와 승인·보류 구분 |
+
+기준 코드: [newsroom.html](newsroom.html). 공개 대시보드는 별도 화면 규칙을 사용합니다.
+
+## 🔑 데이터 식별자 규칙
+
+| 식별자 | 실제 규칙 |
+|---|---|
+| `analysis_snapshots.id`, `source_documents.id`, `story_ideas.id`, `articles.id`, `article_evidence.id` | BIGINT UNSIGNED AUTO_INCREMENT |
+| `story_ideas.analysis_id` | 분석 스냅샷 참조 |
+| `articles.story_idea_id` | 기사거리 참조 |
+| `article_evidence` | 기사·분석·원문 문서 참조 |
+| `source_documents.content_hash` | UNIQUE 중복 방지 |
+
+[기존 SQL 스키마](newsroom_mysql_schema.sql) 기준이며 별도 접두어 ID를 만들지 않습니다.
+
+```mermaid
+erDiagram
+    ANALYSIS_SNAPSHOTS ||--o{ STORY_IDEAS : analysis_id
+    STORY_IDEAS ||--o{ ARTICLES : story_idea_id
+    ARTICLES ||--o{ ARTICLE_EVIDENCE : article_id
+    ANALYSIS_SNAPSHOTS o|--o{ ARTICLE_EVIDENCE : analysis_id
+    SOURCE_DOCUMENTS o|--o{ ARTICLE_EVIDENCE : source_document_id
+```
+
+## 📂 프로그램 및 폴더 구조
+
+```text
+app/
+  flask_app.py            # 대시보드·뉴스룸 웹 서버
+  main.py                 # FastAPI 통계 서버
+  adapters/               # 외부 도시데이터·CCTV
+  services/               # 사고·인구·경계·보호구역 집계
+newsroom/                 # 추천·RAG·기사·검수·공개
+scripts/                  # 데이터 수집·정제·분석
+taas_capture/             # TAAS 조회 자동화
+data/                     # 원자료·분석 결과
+docs/INVESTIGATION.md     # 탐사 분석·취재 방향
+newsroom.html             # 기사 제작 UI
+seoul-traffic-demo.html   # 공개 대시보드
+newsroom_mysql_schema.sql # 핵심 DB 스키마
+tests/                    # 자동 테스트
+```
 
 ## 기술 스택
 
