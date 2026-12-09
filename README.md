@@ -20,8 +20,8 @@
 
 **배포 사이트 (Railway)**
 
-- [대시보드](https://flask-production-343483a0.up.railway.app/)
-- [기자용 뉴스룸](https://flask-production-343483a0.up.railway.app/newsroom)
+- [대시보드](https://elder-safety-newsroom-production.up.railway.app/)
+- [기자용 뉴스룸](https://elder-safety-newsroom-production.up.railway.app/newsroom)
 
 ## 목차
 
@@ -143,7 +143,7 @@
 
 ### Railway 배포
 
-Flask 앱(대시보드 + 뉴스룸)은 Railway에 배포되어 있습니다: [https://flask-production-343483a0.up.railway.app/](https://flask-production-343483a0.up.railway.app/)
+Flask 앱(대시보드 + 뉴스룸)은 Railway에 배포되어 있습니다: [https://elder-safety-newsroom-production.up.railway.app/](https://elder-safety-newsroom-production.up.railway.app/)
 
 - 배포 환경의 `DATABASE_URL`, `OPENAI_API_KEY`, `EDITOR_PASSWORD_HASH` 등은 Railway 서비스의 Variables에서 설정합니다. 값은 Git·README·로그에 남기지 않습니다.
 - `DATABASE_URL`은 `mysql+pymysql://` 형식이어야 합니다.
