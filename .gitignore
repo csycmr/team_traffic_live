@@ -36,3 +36,6 @@ __pycache__/
 .pytest_cache/
 
 models/
+
+# 보행신호 대용량 원본은 로컬 보존하고 정제 결과만 공유한다.
+/data/raw/traffic_signals/20261209_서울_신호제어기_신호및잔여시간.csv
