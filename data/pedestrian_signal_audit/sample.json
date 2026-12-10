@@ -1,0 +1,103 @@
+{
+  "rows": 10000,
+  "scope": "file prefix only; not representative of all intersections",
+  "columns": [
+    "ITST_ID",
+    "EQMN_ID",
+    "REG_DT",
+    "TRSM_UTC_TIME",
+    "NT_PDSG_STAT_NM",
+    "ET_PDSG_STAT_NM",
+    "ST_PDSG_STAT_NM",
+    "WT_PDSG_STAT_NM",
+    "NE_PDSG_STAT_NM",
+    "SE_PDSG_STAT_NM",
+    "SW_PDSG_STAT_NM",
+    "NW_PDSG_STAT_NM",
+    "NT_PDSG_RMDR_CS",
+    "ET_PDSG_RMDR_CS",
+    "ST_PDSG_RMDR_CS",
+    "WT_PDSG_RMDR_CS",
+    "NE_PDSG_RMDR_CS",
+    "SE_PDSG_RMDR_CS",
+    "SW_PDSG_RMDR_CS",
+    "NW_PDSG_RMDR_CS"
+  ],
+  "missing": {
+    "TRSM_UTC_TIME": 0,
+    "ITST_ID": 0,
+    "EQMN_ID": 0,
+    "NT_PDSG_RMDR_CS": 10000,
+    "ET_PDSG_RMDR_CS": 0,
+    "ST_PDSG_RMDR_CS": 10000,
+    "WT_PDSG_RMDR_CS": 0,
+    "NE_PDSG_RMDR_CS": 10000,
+    "SE_PDSG_RMDR_CS": 10000,
+    "SW_PDSG_RMDR_CS": 10000,
+    "NW_PDSG_RMDR_CS": 10000,
+    "NT_PDSG_STAT_NM": 10000,
+    "ET_PDSG_STAT_NM": 0,
+    "ST_PDSG_STAT_NM": 10000,
+    "WT_PDSG_STAT_NM": 0,
+    "NE_PDSG_STAT_NM": 10000,
+    "SE_PDSG_STAT_NM": 10000,
+    "SW_PDSG_STAT_NM": 10000,
+    "NW_PDSG_STAT_NM": 10000,
+    "REG_DT": 0
+  },
+  "states": {
+    "NT_PDSG_STAT_NM": {
+      "<NA>": 10000
+    },
+    "ET_PDSG_STAT_NM": {
+      "stop-And-Remain": 6548,
+      "protected-Movement-Allowed": 2102,
+      "permissive-Movement-Allowed": 1350
+    },
+    "ST_PDSG_STAT_NM": {
+      "<NA>": 10000
+    },
+    "WT_PDSG_STAT_NM": {
+      "stop-And-Remain": 5921,
+      "protected-Movement-Allowed": 2350,
+      "permissive-Movement-Allowed": 1729
+    },
+    "NE_PDSG_STAT_NM": {
+      "<NA>": 10000
+    },
+    "SE_PDSG_STAT_NM": {
+      "<NA>": 10000
+    },
+    "SW_PDSG_STAT_NM": {
+      "<NA>": 10000
+    },
+    "NW_PDSG_STAT_NM": {
+      "<NA>": 10000
+    }
+  },
+  "countdown_unit_evidence": [
+    {
+      "ITST_ID": "2691",
+      "EQMN_ID": "CIB1000014500",
+      "direction": "ET",
+      "pairs": 8788,
+      "median_raw_units_per_second": 10.0,
+      "median_interval_seconds": 1.0,
+      "median_abs_error_seconds_at_0_1": 0.015000000000000013
+    },
+    {
+      "ITST_ID": "2691",
+      "EQMN_ID": "CIB1000014500",
+      "direction": "WT",
+      "pairs": 8783,
+      "median_raw_units_per_second": 10.0,
+      "median_interval_seconds": 1.0,
+      "median_abs_error_seconds_at_0_1": 0.015000000000000013
+    }
+  ],
+  "unit_definition": {
+    "seconds_per_unit": 0.1,
+    "source": "https://t-data.seoul.go.kr/dataprovide/trafficdataviewopenapi.do?data_id=10381",
+    "note": "field label says centiseconds, value description explicitly says 1/10 second"
+  }
+}
