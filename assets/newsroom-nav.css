@@ -63,3 +63,65 @@
   }
   .newsroom-fab-label { display: none; }
 }
+
+/* 대시보드 고정 버튼은 같은 크기로 쌓아 화면과 기기 크기에 관계없이 겹치지 않게 한다. */
+.newsroom-fab {
+  right: 31px;
+  width: 44px;
+  height: 44px;
+}
+
+.newsroom-fab svg {
+  width: 21px;
+  height: 21px;
+  flex-basis: 21px;
+}
+
+.newsroom-fab-label {
+  right: 54px;
+  font-family: Pretendard, sans-serif;
+}
+
+#openNewsroom {
+  bottom: 24px;
+}
+
+#openInteractiveFeature {
+  bottom: 78px;
+}
+
+#rag-launcher {
+  right: 31px;
+  bottom: 132px;
+  width: 44px;
+  height: 44px;
+}
+
+#rag-launcher svg {
+  width: 21px;
+  height: 21px;
+  flex-basis: 21px;
+}
+
+@media (max-width: 768px) {
+  .newsroom-fab {
+    right: 21px;
+    width: 42px;
+    height: 42px;
+  }
+
+  #openNewsroom {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  #openInteractiveFeature {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+
+  #rag-launcher {
+    right: 21px;
+    bottom: calc(120px + env(safe-area-inset-bottom));
+    width: 42px;
+    height: 42px;
+  }
+}

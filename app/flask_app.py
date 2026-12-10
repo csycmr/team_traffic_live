@@ -371,6 +371,18 @@ def dashboard():
     return Response(html, mimetype="text/html")
 
 
+@app.get("/elder-road/")
+def elder_road_page():
+    """인터랙티브 특집 《노인의 길》을 독립 페이지로 제공한다."""
+    return send_from_directory(ROOT / "elder-road", "index.html")
+
+
+@app.get("/elder-road/<path:filename>")
+def elder_road_asset(filename):
+    """특집 페이지 전용 CSS·JavaScript·미디어 파일을 제공한다."""
+    return send_from_directory(ROOT / "elder-road", filename)
+
+
 @app.get("/data/<path:filename>")
 def dashboard_data(filename):
     return send_from_directory(DATA, filename)
