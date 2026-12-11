@@ -8,3 +8,17 @@
 :root{--paper:#F3F0E5;--ink:#343632;--clay:#DF6043;--blue:#5479A7;--green:#438B85}body{background:var(--paper);color:var(--ink)}header{background:#343632f2;color:#F3F0E5}nav a{color:#F3F0E5}.paper,.paper .sticky{background:var(--paper)}section.paper,section.center,.end{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23877b65' opacity='.13' filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E")}section.center:not(.end){background-color:#343632;color:#F3F0E5}.hero,.photo,.full{color:#F3F0E5}.eyebrow{color:#E5B83F}.paper .eyebrow{color:#78633c}.picture-stat{border-top:2px solid #A39B8D;padding:20px 0}.icon-field{gap:3px;grid-template-columns:repeat(10,minmax(0,1fr))}.art-object{filter:drop-shadow(1px 2px 1px #34363235);overflow:visible}.art-object.inactive{opacity:.35!important;filter:grayscale(1)}.art-object{background-image:radial-gradient(#34363218 .5px,transparent .7px);background-size:3px 3px}.design-scenes svg,.facility,.road{border-radius:5px;box-shadow:0 7px 0 #A39B8D55,0 12px 25px #34363222}.facility span{background:#F3F0E5;border:2px solid #D5C8B3;box-shadow:3px 4px 0 #A39B8D55}.design-checks label:has(input:checked){background:#d5e5d8;border-color:#438B85}.foot{color:#343632}.dots i{border-radius:45% 45% 20% 20%;background:#A39B8D;aspect-ratio:.65}.dots i.red{background:#DF6043}.panel{border-color:#A39B8D77}.scroll-note{color:#80632c}@media(max-width:700px){.icon-field{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
 .hero{isolation:isolate;overflow:hidden;background:#343632 url('/elder-road/media/hero.webp') center/cover}.hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}.hero:before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,rgba(0,0,0,.66),rgba(0,0,0,.24));pointer-events:none}.hero>*:not(.hero-video){position:relative;z-index:2}@media(prefers-reduced-motion:reduce){.hero-video{display:none}}
+
+/* Keep the prologue video fixed while its story content scrolls above it. */
+.prologue{position:relative;isolation:isolate}
+.prologue::before{content:"";position:fixed;inset:0;z-index:-1;background:#343632 url('/elder-road/media/hero.webp') center/cover no-repeat;pointer-events:none}
+.prologue::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(0,0,0,.66),rgba(0,0,0,.24));pointer-events:none}
+.prologue .hero{background:transparent}
+.prologue .hero-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.prologue>section:not(.hero){position:relative;background-color:transparent;background-image:none;color:#F3F0E5}
+.prologue>section:not(.hero)::before{content:"";position:absolute;inset:0;background:rgba(20,22,20,.2);pointer-events:none}
+.prologue>section:not(.hero)>*{position:relative}
+.prologue .paper{color:#F3F0E5}
+.prologue .paper .eyebrow{color:#E5B83F}
+.prologue .picture-stat{border-color:#F3F0E577}
+@media(prefers-reduced-motion:reduce){.prologue .hero-video{display:none}}
