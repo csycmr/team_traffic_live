@@ -377,6 +377,82 @@ def elder_road_page():
     return send_from_directory(ROOT / "elder-road", "index.html")
 
 
+
+@app.route("/elder-road/media/<media_name>", methods=["GET", "HEAD"])
+def elder_road_media(media_name):
+    """Bucket에 보관된 프롤로그 영상과 포스터를 공개 페이지에 스트리밍한다."""
+    from newsroom.media import bucket_name, storage_client
+
+    media_objects = {
+        "hero.mp4": ("elder-road/videos/hero.mp4", "video/mp4"),
+        "hero.webp": ("elder-road/posters/hero.webp", "image/webp"),
+    }
+    selected = media_objects.get(media_name)
+    if not selected or not bucket_name():
+        return jsonify(error="미디어를 찾을 수 없습니다."), 404
+
+    object_key, content_type = selected
+    client = storage_client()
+    bucket = bucket_name()
+    metadata = client.head_object(Bucket=bucket, Key=object_key)
+    size = int(metadata["ContentLength"])
+    start, end = 0, size - 1
+    status = 200
+
+    range_header = request.headers.get("Range")
+    if range_header:
+        match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header.strip())
+        if not match or "," in range_header or size == 0:
+            response = Response(status=416)
+            response.headers["Content-Range"] = f"bytes */{size}"
+            return response
+
+        first, last = match.groups()
+        if not first:
+            suffix_length = int(last or 0)
+            if suffix_length <= 0:
+                response = Response(status=416)
+                response.headers["Content-Range"] = f"bytes */{size}"
+                return response
+            start = max(0, size - suffix_length)
+        else:
+            start = int(first)
+            end = min(int(last), size - 1) if last else size - 1
+
+        if start >= size or start > end:
+            response = Response(status=416)
+            response.headers["Content-Range"] = f"bytes */{size}"
+            return response
+        status = 206
+
+    headers = {
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "public, max-age=86400",
+        "Content-Length": str(end - start + 1),
+        "X-Content-Type-Options": "nosniff",
+    }
+    if status == 206:
+        headers["Content-Range"] = f"bytes {start}-{end}/{size}"
+
+    if request.method == "HEAD":
+        return Response(status=status, mimetype=content_type, headers=headers)
+
+    request_args = {"Bucket": bucket, "Key": object_key}
+    if status == 206:
+        request_args["Range"] = f"bytes={start}-{end}"
+    obj = client.get_object(**request_args)
+    body = obj["Body"]
+    response = Response(
+        body.iter_chunks(chunk_size=64 * 1024),
+        status=status,
+        mimetype=content_type,
+        headers=headers,
+        direct_passthrough=True,
+    )
+    response.call_on_close(body.close)
+    return response
+
+
 @app.get("/elder-road/<path:filename>")
 def elder_road_asset(filename):
     """특집 페이지 전용 CSS·JavaScript·미디어 파일을 제공한다."""
