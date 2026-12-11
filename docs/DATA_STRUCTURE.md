@@ -151,11 +151,19 @@ FastAPI(`app.main`)가 제공한다. 전체 목록은 `http://127.0.0.1:8000/doc
 | 62 | `62_서울_노인보호구역_안팎_횡단환경_분석.csv` | 408행: 190곳 안팎 380행과 전체·구역 동등 가중 비교 | 다른 보호경계 내부를 인접 외부에서 제외, 미확보 경계 5곳 주의 |
 | 63 | `63_서울_고령보행이동_지역별_분석.csv` | 16,272행: 426행정동·25자치구·서울의 기간·월·시간코드·요일별 도착량 | `spatial_level`·`row_type` 구분, 집계 단계 중복 합산 금지 |
 | 64 | `64_서울_고령보행이동_사고위험_횡단환경_비교.csv` | 495행: 지역 452행 및 상관·부분상관·상위 집단 비교 43행 | 동별 실제 사고·거주인구는 결측 유지, 통합 위험점수 없음 |
+| 65 | `65_서울_횡단보도외횡단사고_도로환경_결합.csv` | 2022~2025년 공식 조회 4,001건을 45번·원시 좌표·도로·시설·속도·카메라와 결합 | 구분번호 고유, 기존 45번 열·고령 플래그 보존. 주 분석 도로 1,440건, 속도는 2025년 동년도 117건 |
+| 66 | `66_서울_횡단보도외횡단사고_환경별_비교분석.csv` | 376행: 집단별 분포·심각도·검정·고정 모형·민감도·반복 장소 | `section`별 서로 다른 집계. 행 수·분모·사고 수를 전체 합산하지 않음 |
 | - | `accident-hotspots-2025.json` | 사고다발지역 원본 JSON | 테스트가 API 값과 같은지 대조 |
 | - | `검수_명단_API_매칭.csv` | 보호구역 명단과 API 매칭 검수 | 분석 노트북 |
 
 ### 열 설명
 
+- 65번은 4,001건을 삭제 없이 유지한다. `elderly_flag`는 기존 `고령보행사고_포함`의 파생 표시이며 원래 열을 바꾸지 않았다. 1,331건(2023년 334건)과 공식 1,330건(2023년 333건)의 차이는 미보정이다. `severe_accident`는 사고 전체의 사망자수+중상자수가 1명 이상인지이며 고령 피해자 수가 아니다.
+- `TAAS_x_crdnt/y_crdnt`는 원시 값, `x_5186/y_5186`는 EPSG:5179로 해석해 미터 단위 EPSG:5186으로 변환한 값이다. 5179 해석은 기존 자치구 경계·원시 도로명과 대조해 지지됐지만 모든 점의 현장 위치를 검증한 것은 아니다. `coordinate_district_matches`, `coordinate_distance_to_seoul_m`를 함께 본다. `TAAS_acdnt_pos`는 주로 장소 설명이며 완전한 사고 경위가 아니다.
+- `nearest_LINK_ID`, `nearest_LANES/MAX_SPD/ROAD_RANK/ROAD_TYPE/ROAD_NAME/ROAD_NO`는 최근접 후보 원문 속성이다. `road_nearest_distance_m`, `road_candidate_LINK_IDs_json`, `road_match_status`, `road_name_match_status`, `road_primary_match`로 후보·불확실성을 구분한다. 원시 도로명이 불일치하면 주 분석에서 제외하고 국도 별칭은 도로번호 일치로만 인정한다. `road_lanes_direction_consensus`, `road_limit_kmh_consensus`, `road_rank/type_consensus`는 주 분석 후보의 일치 속성으로 미확인은 결측이다. `road_rank_label/type_label`은 기존 서울 표준링크 코드표의 명칭이다. 차로는 방향별이며 사고 차량의 진행방향을 추정하지 않는다.
+- `crosswalk_point_distance_m`는 54번 시설점까지 직선거리, `crosswalk_polygon_distance_m`는 과거 면형까지 거리다. `same_link_crossing_polygon_distance_m`, `same_link_crossing_projected_along_m`, `same_link_bracketing_polygon_spacing_m`는 동일 링크에 교차·방향 조건을 만족하는 면형 후보가 있을 때만 산출한다(각 897·897·181건). 결측은 횡단시설 부재가 아니며 도로 전체의 보행 접근·우회거리도 아니다. 면형 간격을 이단 전체 동선의 시설 간격으로 확정하지 않는다.
+- `speed2025_annual/day/night_kmh`는 실제 서비스/표준 연결 및 선형 대응을 확인한 2025년 참고 평균이다. 12개월 월평균의 산술평균이며 주간 06~18시·야간 18~06시를 사용한다. `speed2025_month_n`, `positive_hour_n`, `zero_hour_n`, `speed_service_LINK_IDs_json`, `speed_geometry_match_status`로 제공 범위를 확인한다. `*_before_geometry_check`는 후보 단계 참고값으로 주 분석에 쓰지 않는다. 원시 0값은 실제로 없었지만 0 포함 민감도 열은 보존했다. `speed_period_interpretation`으로 2025년 동년도와 2022~2024년 참고 연결을 구분한다. 카메라 거리는 단속 영향 범위가 아니다.
+- 66번 `group_numeric/category`는 고령 포함·나머지 분포, `severity_by_environment`는 환경별 사망/중상 발생 비율과 유효 분모다. `age_group_test`, `secondary_accessibility_test`, `severity_association_test`는 서로 구분한 탐색 검정군이며 `p_holm`과 효과크기를 함께 본다. `adjusted_severity_logistic`은 고령·야간·차로·제한속도·거리·연도를 함께 넣고 도로구간 군집강건 표준오차를 쓴 고정 모형, `adjusted_severity_sensitivity`는 도로10m·도시고속국도 제외 민감도다. 오즈비를 사고 발생률·인과효과로 읽지 않는다. `repeat_location_50m_connected`는 174개 반복 후보의 연결군으로 공식 사고다발지역이 아니다. `environment_cooccurrence`는 정해진 세 환경 조건의 공존 현황이며 통합 위험순위가 아니다.
 - 47번은 신호 상태 의미 미확인으로 미생성이다. **52·53번은 205개 전체 신호 운영시간 처리 미완료로 생성되지 않았으며 보류**다. 관련 스크립트의 존재가 실행 완료를 의미하지 않는다.
 - 49~51·58~59번의 폴리곤 내부 선형 길이와 전체 API 링크 길이는 서로 다른 측정 범위다. 확정된 실제 거리 하한·상한, 전체 동선, 법적 신호 기준으로 사용하지 않는다. 205개·1,553개 모두 선택·표본 편향이 있는 탐색 자료다.
 - 60번의 `historical_hotspot_inside`는 2012~2025 경계 합집합, `latest2025_hotspot_inside`는 2025 선정 경계다. `known_zone_inside`와 `known_zone_outside100m`는 확보된 190개 경계 기준이며 보호구역 전체의 부재 여부가 아니다.
@@ -182,12 +190,16 @@ FastAPI(`app.main`)가 제공한다. 전체 목록은 `http://127.0.0.1:8000/doc
 - 40번 연결 조건: 2025 기준 중심과 해당 과거연도 중심 거리100m 이내 AND 사고다발지역 폴리곤 중첩. 거리 계산은 위경도 국소 평면 근사. 확인 열 0/1은 사고 없음/있음이 아니라 해당 자료의 대응 다발지역 미확인/확인. 대응FID는 세미콜론으로 구분. 최근연속확인횟수는 2025부터 역순으로 연속된 횟수, 누적확인횟수는 5개 자료의 확인 합계. 최신보호구역_경계중첩 1은 2025 다발지역 폴리곤과 36번 중첩. 71행, 3회 이상 18곳 중 비중첩16곳. 반복 선정은 매년 사고 발생을 뜻하지 않음. 원자료 및 상세 해석은 INVESTIGATION.md 참조.
 - 신규 시각화 우선 제안: 38·39 안팎 사고, 35·36 실제 경계 지도, 40 반복 다발지역. 그 다음 28·29, 31·32, 25·26. 33·34 지정률 및 30 명단 대조는 보류. 현재 데이터 공유이며 API·HTML 구현 완료를 의미하지 않는다.
 
-## 2026-12-10 분석 재현 의존관계와 제외 원자료
+## 2026-12-11 분석 재현 의존관계와 제외 원자료
 
 이번 정리에서는 분석·수집 스크립트를 실행하지 않았다. 아래는 기존 산출물을 재현할 때 필요한 참조이며, 원자료는 로컬에 보존하고 Git에는 추가하지 않는다. 개별 원본의 다운로드 URL이 기존 기록에 없으면 추정해 채우지 않았다. 원자료 없이 정제 CSV만으로 모든 생성 단계를 재현할 수 있다고 주장하지 않는다.
 
 | 스크립트 | 기존 입력과 산출물 | 실행·재현 주의 |
 | --- | --- | --- |
+| `fetch_pedestrian_network.py` | OA-21208 `TbTraficWlkNet`, `SEOUL_WALK_NETWORK_API_KEY` → 로컬 도보 네트워크 원본 | 1,000건 이하 페이지, 491,082건. 원본 필드·중복 보존, `.part` 완료 후 이름 확정, 덮어쓰기 방지. 공통 `fetch_crosswalk_network.py` 및 기존 OA-21209 CSV로 구조·ID 대조 |
+| `fetch_speed_bumps.py` | 행정안전부 15155087 `/info`, `SPEED_BUMP_API_KEY`, 서울 전체 코드 `6110000_ALL` → 로컬 과속방지턱 원본 | 최대 100건·249페이지로 24,829건. 서울 전체 미지원 시 검증한 자치단체코드별 조회. 원본 중복·결측 보존, 공통 credential/Git 확인 모듈 필요 |
+| `taas_capture/collect_seoul_jaywalking.py`, `collect_taas_seoul_exports.py` | 공식 TAAS 공개 화면의 지원 조건 → 지역별 Excel·조회조건·원시 JSON 및 연도별 집계 | Playwright/Chromium 필요. 전자는 표준입력 명령을 받아 유지하는 로컬 브라우저 세션, 후자는 이 세션에서 사용하는 함수 모음이다. 함수 파일 단독 실행으로 모든 수집을 재현한다고 주장하지 않음. 조회조건·원시 JSON이 입력 근거이며 비공개 조건 조합 금지 |
+| `analyze_crossing_accident_environment.py` | TAAS 연도별 Excel·JSON, 08·31·45·54·56번, 국가표준 ZIP·서울 도로 CSV 3종·속도 12개월 → 65·66번 | 네트워크 호출·신호 읽기 없음. SciPy·공통 DBF 및 기하 모듈 필요. 출력이 있으면 중단하며 원자료 제공 없이 완전 재현 불가. `--spatial-only-probe`는 저장하지 않는 공간 처리 점검 옵션 |
 | `analyze_seoul_crosswalk_facilities.py` | 시설 CSV, SHP ZIP, 시설 XLSX, API 선형, 48~51번 → 54~59번 | 54·55만 독립 실행하는 CLI가 아니라 54~59 전체 생성 스크립트. 출력이 있으면 중단. 기하분석 모듈을 import하므로 아래 두 공통 스크립트도 필요 |
 | `analyze_crosswalk_geometry.py`, `fetch_crosswalk_network.py` | SHP·시설·선형·48번 읽기, 공통 기하 및 DBF 함수 | 핵심 분석의 import 의존성으로 함께 보관. API 수집 main은 import만으로 실행되지 않음. 그림 옵션 `--plot`만 선택적 matplotlib 필요 |
 | `analyze_crosswalk_risk_protection.py` | 03·31·35·36·40·41·43·54·55 → 60~62번 | EPSG:5181 공간분석, 출력 보존 가드, 불필요한 수집 없음 |
@@ -198,12 +210,22 @@ FastAPI(`app.main`)가 제공한다. 전체 목록은 `http://127.0.0.1:8000/doc
 | `analyze_crosswalk_signal_environment.py` | 49~51번·대용량 신호, 석수역 모듈 재사용 | 52·53번 목적의 미완료 스크립트. 결과 미생성·분석 보류; 자동 실행 대상 아님 |
 | `test_analyze_pedestrian_signals.py` | 작은 합성 입력의 기존 단위 테스트 | 전체 원본 처리의 성공이나 52·53번 완료를 증명하지 않음 |
 
-45번 최초 정제의 독립 실행 스크립트는 보유 코드에서 확인되지 않았다. 기존 CSV와 원본 XLSX의 출처·포함 플래그를 보존하며, 전체 원자료로부터의 완전 재현은 후속 보완 사항이다. 필수 외부 라이브러리는 기존 pandas·openpyxl·requests·python-dotenv와 추가 numpy·pyproj·shapely다. Shapely는 `transform(..., interleaved=False)` 등 사용 API 때문에 2.1 이상을 요구한다. 선택적 그림 출력용 matplotlib은 필수 requirements에 추가하지 않았다.
+45번 최초 정제의 독립 실행 스크립트는 보유 코드에서 확인되지 않았다. 기존 CSV와 원본 XLSX의 출처·포함 플래그를 보존하며, 전체 원자료로부터의 완전 재현은 후속 보완 사항이다. 필수 외부 라이브러리는 pandas·openpyxl·requests·python-dotenv·numpy·pyproj·shapely이며 65·66번의 직접 사용하는 SciPy, TAAS 수집의 Playwright를 requirements에 추가했다. Playwright 브라우저 바이너리는 별도 설치가 필요하며 저장소에 넣지 않는다. Shapely는 `transform(..., interleaved=False)` 등 사용 API 때문에 2.1 이상을 요구한다. 선택적 그림 출력용 matplotlib과 문서 일회성 확인에 쓴 PDF 도구는 분석 필수 requirements에 추가하지 않았다.
 
 ### 로컬 보존, Git 제외 자료의 파일명과 출처
 
 | 로컬 경로 / 파일명 | 기존에 확인한 출처·용도 |
 | --- | --- |
+| `data/raw/accidents/TAAS_서울_횡단보도외횡단중_전체연령_{2022,2023,2024,2025}_조회20261211.xlsx` 및 같은 이름 `.query.json` | [TAAS GIS](https://taas.koroad.or.kr/gis/mcm/mcl/initMap.do?menuId=GIS_PAE_PTA) 공식 공개 화면 조건36. 1,070·984·971·976건. JSON의 `serial_no`를 Excel 구분번호와 연결하고 원시 좌표·장소·조회조건 보존 |
+| 같은 폴더 `TAAS_서울_횡단보도외횡단중_전체연령_연도별집계_2022-2025_조회20261211.xlsx`, `TAAS_서울_횡단보도외횡단중_65세이상_연도별집계_2022-2025_조회20261211.xlsx` 및 각 `.query.json`, `TAAS_공식조회조건_수집근거_20261211.json` | TAAS 공식 통계표7294·7261 및 실제 조회 근거. 고령 합계1,330·건별 연결1,331, 공식 사망합계106·건별108 차이를 미보정. 기존 45번만으로 이 사고 집단을 분리한 것이 아님 |
+| `data/raw/road_network/국가표준_노드링크_원본.zip` | 사용자 확보 국가표준 자료. ZIP 내부 `MOCT_LINK.shp/.dbf/.prj/.shx` 필요. 2026-11-30 포장, 원본 PRJ ITRF2000 Central Belt 60, GRS80·미터. 개별 다운로드 URL 미기록; 원본 PRJ를 직접 읽어 변환 |
+| 같은 폴더 `서울_표준링크정보.csv`, `서울_공간링크정보.csv`, `서울_서비스링크_보간점.csv` | 사용자 확보 서울 표준/서비스 매핑·선형·보간점. 셀 내 BOM과 공간좌표 구분 형식은 파서에서 해석하고 원본을 바꾸지 않음. 이름·번호·형상 없이 숫자 ID 일치만으로 연결하지 않음 |
+| `data/raw/traffic_speed/2025년 {1~12}월 서울시 차량통행속도.xlsx`, `2025년 서울시 차량속도보고서.pdf` | 기존 사용자 확보 서울시 일자·서비스링크·시간별 속도. 12개월 1,853,505행·365일. 보고서와 데이터의 전일·주야·평균 정의를 구분. 개별 다운로드 URL 미기록 |
+| `data/raw/safety_facilities/무인교통단속카메라_API_20261202.csv` | 기존 전국무인교통단속카메라표준데이터 서울 4,499행. 65번은 31번의 기존 포함·코드 정규화 및 서울 경계 기준을 재사용; 조사 시점·단속 범위 주의 |
+| `data/raw/pedestrian_network/서울_도보네트워크_공간정보_API_20261211.csv` | [OA-21208](https://data.seoul.go.kr/dataList/OA-21208/A/1/datasetView.do), `TbTraficWlkNet` 491,082행·98,458,075바이트. 공식 설명상 2020년, WGS84, `WORK_DTTM` 2026-12-10. ID·WKT·원본 필드 유지. 경사·계단 속성 없음 |
+| `data/raw/safety_facilities/서울_과속방지턱정보_API_20261211.csv` | [행정안전부 15155087](https://www.data.go.kr/data/15155087/openapi.do), `/1741000/speed_bump_info/info` 24,829행·8,087,546바이트. 공식 개요 EPSG:5174와 응답 WGS84 위경도 설명의 차이 보존. 응답0 자치구·좌표·규격 단위 문제는 INVESTIGATION.md 참조 |
+| 2026년 신호 업무편람 PDF: **로컬 파일 미저장** | [경찰청 공식 게시물](https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1001&q_bbscttSn=20261130155612614), [공식 PDF](https://www.police.go.kr/component/file/ND_fileDownload.do?q_fileSn=161033&q_fileId=2434c53d-a61e-4951-8724-1d5430521c65). 19,899,054바이트를 메모리에서 확인. 본문114~119=PDF122~127쪽의 요약은 기존 INVESTIGATION.md에 기록, 원본 미커밋 |
+| `docs/references/(경찰청)교통신호기 설치관리 매뉴얼(횡단보도 보행속도 기준 조정_ 개정 20.11.30.).pdf` | 실제 존재하는 과거 매뉴얼 6,589,425바이트. 2026년 편람과 다른 판본이며 최신 기준의 출처로 대신 쓰지 않음. 같은 폴더 논문 PDF와 함께 Git 제외 |
 | `data/raw/accidents/2022_서울_전체보행자사고.xlsx`, `2023-2024_서울_전체보행자사고.xlsx`, `2025_서울_전체보행자사고.xlsx` | TAAS 서울 전체 보행자사고 내보내기, 45번 상세자료 기반. [TAAS](https://taas.koroad.or.kr/)에서 확보한 기존 사용자 자료 |
 | 같은 폴더 `2022-2024_서울_고령보행자사고.xlsx`, `2025_서울_고령보행자사고.xlsx` | TAAS 고령 보행자사고 기존 자료, 포함 여부 및 연령별 자료 대조용 |
 | `data/raw/crosswalks/서울특별시 자치구 횡단보도 정보.csv` | 서울특별시 자치구 횡단보도 정보, 2026-03-20 기준 40,282건. 사용자 보유 원본; 개별 다운로드 URL 기록 없음 |
@@ -219,7 +241,9 @@ FastAPI(`app.main`)가 제공한다. 전체 목록은 `http://127.0.0.1:8000/doc
 | 같은 폴더 `서울_교차로_MAP정보.csv`, `서울_교차로_MAP차로정보.csv`, `서울_교차로_MAP신호연결정보.csv` | 서울교통빅데이터플랫폼 C-ITS 계열 MAP 기존 다운로드. ITST_ID를 신호와 연결; 시설 관리번호 체계와 구분. 개별 다운로드 URL 미기록 |
 | 같은 폴더 `석수역_2534_WT_신호관측_20261209.csv` | 위 대용량 원본에서 이미 추출한 시험 분석용 선별 기록. 신규 API 자료가 아니며 50·51 재현에 필요 |
 
-03·31·35·36·40~44번 등 기존 추적 자료는 같은 저장소에서 읽는다. 190개 보호경계는 2026-12-02 수집이며 미확보 5곳을 포함한 명단은 195곳이다. `data/pedestrian_signal_audit/`의 요약·진단·당시 보고서는 분석 근거로 보존하되 초기 단계의 49번 1건 언급은 현재 205건으로 대체해 읽는다. `run.log`, `taas_capture/` 수집 캐시, `.vscode/launch.json`, 인증키·.env 및 대용량 원본은 커밋 대상이 아니다. 원본을 삭제하거나 Git에 포함하지 않아도 위 경로와 출처를 통해 재현 의존성을 확인할 수 있다.
+03·31·35·36·40~44번 등 기존 추적 자료는 같은 저장소에서 읽는다. 190개 보호경계는 2026-12-02 수집이며 미확보 5곳을 포함한 명단은 195곳이다. `data/pedestrian_signal_audit/`의 요약·진단·당시 보고서는 분석 근거로 보존하되 초기 단계의 49번 1건 언급은 현재 205건으로 대체해 읽는다. `.gitignore`는 신규 `data/raw/` 전체, `docs/references/*.pdf`, `run.log`, `.vscode/launch.json`, `.part`, TAAS 캐시·SPA 사본을 제외하며 기존 규칙과 이미 추적한 자료는 유지한다. TAAS의 두 수집 Python 파일만 예외로 공유한다. 인증키·.env는 추적하지 않는다. 원본을 삭제하거나 Git에 포함하지 않아도 위 경로와 출처를 통해 의존성을 확인할 수 있으나, 원자료 없이 새로 재현할 수 있다고 주장하지 않는다.
+
+한국도로교통공단 연구용 횡단보도별 신호 운영 DB는 **정보공개청구 제출·회신 대기** 상태(2026-12-11 사용자 확인)다. 아직 로컬 데이터셋이나 새 결과 번호를 부여하지 않았다. 공개 여부가 미확정이므로 52·53번 보류를 해제하지 않는다. 접수번호·회신기한·제공 범위를 추정해 만들지 않는다.
 
 ## 자료를 새로 받았을 때
 

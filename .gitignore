@@ -39,3 +39,15 @@ models/
 
 # 보행신호 대용량 원본은 로컬 보존하고 정제 결과만 공유한다.
 /data/raw/traffic_signals/20261209_서울_신호제어기_신호및잔여시간.csv
+
+# 탐사 원자료는 로컬 보존. 기존에 추적한 파일에는 영향을 주지 않는다.
+/data/raw/
+/docs/references/*.pdf
+
+# TAAS 공식 화면 수집 코드는 공유하고 응답·SPA 사본·실험 캐시는 제외한다.
+/taas_capture/*
+!/taas_capture/collect_seoul_jaywalking.py
+!/taas_capture/collect_taas_seoul_exports.py
+/data/pedestrian_signal_audit/run.log
+/.vscode/launch.json
+*.part
