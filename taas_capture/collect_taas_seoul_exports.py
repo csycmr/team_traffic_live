@@ -9,8 +9,25 @@ from openpyxl import load_workbook
 
 
 def collect_outside_crossing(page, context, root, year, collection_date='20261211'):
+    return _collect_public_pedestrian_export(page,context,root,year,collection_date,
+        condition='36',query_label='횡단보도외횡단중 사고',file_scope='횡단보도외횡단중')
+
+
+def collect_all_pedestrian(page, context, root, year, collection_date='20261211'):
+    """Official condition 38; existing UI, Excel and raw JSON workflow reused.
+
+    Captured 2022-2025 populations: 7844/7808/7670/7511. Do not force future
+    query counts to those numbers; preserve actual official responses instead.
+    """
+    return _collect_public_pedestrian_export(page,context,root,year,collection_date,
+        condition='38',query_label='보행자 사고',file_scope='보행자사고')
+
+
+def _collect_public_pedestrian_export(page, context, root, year, collection_date,
+                                     *,condition,query_label,file_scope):
+    assert condition in ['36','38']
     folder=Path(root)/'data/raw/accidents'
-    destination=folder/f'TAAS_서울_횡단보도외횡단중_전체연령_{year}_조회{collection_date}.xlsx'
+    destination=folder/f'TAAS_서울_{file_scope}_전체연령_{year}_조회{collection_date}.xlsx'
     if destination.exists():
         meta=json.loads(destination.with_suffix('.query.json').read_text(encoding='utf-8'))
         return {'year':year,'file':str(destination),'total':meta['reported_total'],'existing':True}
@@ -25,19 +42,19 @@ def collect_outside_crossing(page, context, root, year, collection_date='2026121
         controls=page.locator('select:visible').evaluate_all('es=>Object.fromEntries(es.map(e=>[e.id,e.value]))')
         if all(controls.get(k)==v for k,v in expected.items()):break
     else:raise RuntimeError('Dependent year/region controls did not stabilize: '+str(controls))
-    page.locator('#ptsRafSimpleCondition').select_option('36')
+    page.locator('#ptsRafSimpleCondition').select_option(condition)
     for field in page.locator('input[name="ACDNT_GAE_CODE"]:visible').all():field.check()
     page.wait_for_timeout(500)
     controls=page.locator('select:visible').evaluate_all('es=>Object.fromEntries(es.map(e=>[e.id,e.value]))')
     assert controls['ptsRafSido']=='11' and controls['ptsRafSigungu']=='01'
     assert controls['ptsRafYearStart']==controls['ptsRafYearEnd']==str(year),controls
-    assert controls['ptsRafSimpleCondition']=='36'
+    assert controls['ptsRafSimpleCondition']==condition
     with page.expect_response(lambda r:'selectAccidentInfo.do' in r.url and r.request.method=='POST',timeout=60000) as pending:
         page.get_by_role('link',name='검색',exact=True).first.click()
     response=pending.value
     assert response.status==200
     request=response.request.post_data_json
-    assert request['legaldongCode']=='11%' and request['searchSimpleCondition']=='36'
+    assert request['legaldongCode']=='11%' and request['searchSimpleCondition']==condition
     assert request['startAcdntYear']==request['endAcdntYear']==str(year)
     assert set(request['acdntGaeCode'].split(','))=={'01','02','03','04'}
     body=response.json();total=int(body['resultValue']['paginationInfo']['totalRecordCount'])
@@ -46,7 +63,7 @@ def collect_outside_crossing(page, context, root, year, collection_date='2026121
     listing=pending.value
     listing.get_by_role('button',name='Excel 출력').wait_for(state='visible',timeout=60000)
     conditions=listing.locator('body').inner_text().split('구분번호')[0]
-    assert '횡단보도외횡단중 사고' in conditions and '서울특별시' in conditions
+    assert query_label in conditions and '서울특별시' in conditions
     with listing.expect_download(timeout=60000) as pending:
         listing.get_by_role('button',name='Excel 출력').click()
     download=pending.value
@@ -65,8 +82,8 @@ def collect_outside_crossing(page, context, root, year, collection_date='2026121
     records=body['resultValue']['accidentInfoList']
     assert len(records)==total
     assert {str(r['serial_no']) for r in records}==set(ids)
-    metadata={'source_url':page.url,'query_label':'횡단보도외횡단중 사고',
-        'age_scope':'전체 연령; 고령 교차조건 미적용','ui_conditions':controls,'download_conditions_text':conditions,
+    metadata={'source_url':page.url,'query_label':query_label,
+        'age_scope':'전체 연령; 별도 연령 필터 미적용','ui_conditions':controls,'download_conditions_text':conditions,
         'request':request,'official_response':body,'reported_total':total,'download_rows':len(ids),'response_record_count':len(records),
         'download_name':download.suggested_filename,'download_columns':list(header),'collection_date':collection_date,
         'position_scope':'The official response contains all cases despite pagination metadata; original x_crdnt/y_crdnt and serial_no/acdnt_no are retained without coordinate conversion'}
