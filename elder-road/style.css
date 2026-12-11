@@ -9,16 +9,18 @@
 
 .hero{isolation:isolate;overflow:hidden;background:#343632 url('/elder-road/media/hero.webp') center/cover}.hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}.hero:before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,rgba(0,0,0,.66),rgba(0,0,0,.24));pointer-events:none}.hero>*:not(.hero-video){position:relative;z-index:2}@media(prefers-reduced-motion:reduce){.hero-video{display:none}}
 
-/* Keep the prologue video fixed while its story content scrolls above it. */
+
+
+/* Pin the video backdrop within the prologue only. */
 .prologue{position:relative;isolation:isolate}
-.prologue::before{content:"";position:fixed;inset:0;z-index:-1;background:#343632 url('/elder-road/media/hero.webp') center/cover no-repeat;pointer-events:none}
-.prologue::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(0,0,0,.66),rgba(0,0,0,.24));pointer-events:none}
+.prologue-backdrop{position:absolute;inset:0 0 auto;height:100svh;z-index:-1;position:sticky;top:0;margin-bottom:-100svh;overflow:hidden;pointer-events:none}
+.prologue-backdrop::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.66),rgba(0,0,0,.24))}
+.prologue-backdrop .hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .prologue .hero{background:transparent}
-.prologue .hero-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
 .prologue>section:not(.hero){position:relative;background-color:transparent;background-image:none;color:#F3F0E5}
-.prologue>section:not(.hero)::before{content:"";position:absolute;inset:0;background:rgba(20,22,20,.2);pointer-events:none}
+.prologue>section:not(.hero)::before{content:"";position:absolute;inset:0;background:rgba(20,22,20,.22);pointer-events:none}
 .prologue>section:not(.hero)>*{position:relative}
 .prologue .paper{color:#F3F0E5}
 .prologue .paper .eyebrow{color:#E5B83F}
 .prologue .picture-stat{border-color:#F3F0E577}
-@media(prefers-reduced-motion:reduce){.prologue .hero-video{display:none}}
+@media(prefers-reduced-motion:reduce){.prologue-backdrop .hero-video{display:none}}
