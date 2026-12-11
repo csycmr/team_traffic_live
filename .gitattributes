@@ -1,3 +1,6 @@
 
 *.pdf binary
 *.hwpx binary
+
+# Preserve intentional spaces before embedded newlines in source sidewalk cells.
+data/69_서울_보도통계_구간별_정제_2025.csv whitespace=-blank-at-eol
