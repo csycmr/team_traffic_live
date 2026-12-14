@@ -1,12 +1,13 @@
-"""Collect one public Safetyzone facility through its normal map UI.
+"""Collect public Safetyzone facilities through the normal map UI.
 
 No manual clicks, direct API calls, or stored credentials.
-Default pilot: Z035. Run with --headed to observe automatic actions.
+Default pilot: Z035. Use --all for sequential collection, --limit for a small batch.
 """
 import argparse
 import csv
 import json
 import re
+import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -55,24 +56,14 @@ def confirm(page):
     one(page.get_by_role("button", name="확인", exact=True), "확인").click()
 
 
-def run():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--headed", action="store_true")
-    args = parser.parse_args()
-    with MASTER.open(encoding="utf-8-sig", newline="") as f:
-        matches = [r for r in csv.DictReader(f) if r["시설ID"] == "Z035"]
-    if len(matches) != 1:
-        raise RuntimeError("Z035 master row is missing or ambiguous")
-    master = matches[0]
+def collect(master, out, headed=False, pilot=False):
     number = master["관리번호"].strip()
     name = master["시설명"]
-    now = datetime.now(KST)
-    day = now.strftime("%Y%m%d")
-    out = ROOT / "data/raw/safetyzone" / day / number / now.strftime("%H%M%S_%f")
+    day = datetime.now(KST).strftime("%Y%m%d")
     out.mkdir(parents=True, exist_ok=False)
-    print(f"Pilot {name} / {number}", flush=True)
+    print(f"Facility {name} / {number}", flush=True)
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=not args.headed)
+        browser = p.chromium.launch(headless=not headed)
         context = browser.new_context(viewport={"width": 1440, "height": 1000})
         # Location is not needed for address/name searches. Reject only the
         # geolocation calls before page scripts run; do not read real location.
@@ -141,32 +132,56 @@ def run():
         try:
             page.goto(MAP, wait_until="domcontentloaded", timeout=60000)
             page.locator("select:visible").first.wait_for(timeout=30000)
-            step = "select name search"
-            choose(page, "보호구역 명칭 검색")
-            step = "search"
-            search = page.get_by_label("보호구역 검색어", exact=True)
-            if search.count() == 0:
-                search = page.locator("input[type=text]:visible")
-            search = one(search, "보호구역 검색어")
-            search.fill("경동")
-            after = len(events)
-            # Use the page's search button where available, otherwise Enter.
-            button = page.get_by_role("button", name="검색", exact=True)
-            if button.count() == 0:
-                button = page.get_by_role("link", name="검색", exact=True)
-            if button.count() == 1:
-                button.click()
-            else:
-                # The search icon may have no accessible name.
-                group = search.locator("xpath=..")
-                candidate = group.locator("button:visible, a:visible")
-                if candidate.count() == 1:
-                    candidate.click()
+            step = "search facility"
+            def search_for(mode, keyword):
+                choose(page, mode)
+                search = page.get_by_label("보호구역 검색어", exact=True)
+                if search.count() == 0:
+                    search = page.locator("input[type=text]:visible")
+                search = one(search, "보호구역 검색어")
+                search.fill(keyword)
+                after = len(events)
+                # Use the page's search button where available, otherwise Enter.
+                button = page.get_by_role("button", name="검색", exact=True)
+                if button.count() == 0:
+                    button = page.get_by_role("link", name="검색", exact=True)
+                if button.count() == 1:
+                    button.click()
                 else:
-                    search.press("Enter")
-            found = records(wait_response(SEARCH, after))
-            if not any(str(x.get("ptznMngNo")) == number for x in found):
-                raise RuntimeError("Pilot management ID missing from search results")
+                    # The search icon may have no accessible name.
+                    group = search.locator("xpath=..")
+                    candidate = group.locator("button:visible, a:visible")
+                    if candidate.count() == 1:
+                        candidate.click()
+                    else:
+                        search.press("Enter")
+
+                return records(wait_response(SEARCH, after))
+
+            # The proven pilot path stays unchanged. Bulk uses street address
+            # first, then official facility name; never accepts an ID mismatch.
+            if pilot:
+                queries = [("보호구역 명칭 검색", "경동")]
+            else:
+                address = re.sub(r"\s*\(.*$", "", master["도로명주소"]).strip()
+                short_address = re.sub(r"^서울특별시\s+\S+\s+", "", address)
+                queries = [
+                    ("보호구역 주소 검색", address),
+                    ("보호구역 주소 검색", short_address),
+                    ("보호구역 명칭 검색", name),
+                ]
+            found = []
+            seen = set()
+            for mode, keyword in queries:
+                if not keyword or (mode, keyword) in seen:
+                    continue
+                seen.add((mode, keyword))
+                found = search_for(mode, keyword)
+                if any(str(item.get("ptznMngNo")) == number for item in found):
+                    break
+                page.wait_for_timeout(1000)
+            else:
+                raise RuntimeError("Target ID not found on first result pages; no guessed match")
             print("Search result ID confirmed", flush=True)
 
             def move_to_facility():
@@ -239,7 +254,7 @@ def run():
                     str(d.get("rdsgmtSn")) != str(road["rdsgmtSn"])):
                     raise RuntimeError("Road detail ID mismatch")
                 save_json(out / f"road_{region}.json", data)
-                rows.append({"시설ID": "Z035", "수집일": day,
+                rows.append({"시설ID": master["시설ID"], "자치구코드": master["자치구코드"], "수집일": day,
                              "trgtFcltNm": road.get("trgtFcltNm"),
                              "geom": road.get("geom"), **d})
                 print(f'{road_name}: length={d.get("prlgLen")}, width={d.get("roadWd")}, speed={d.get("lmtSped")}', flush=True)
@@ -259,7 +274,8 @@ def run():
                 writer = csv.DictWriter(f, fieldnames=fields)
                 writer.writeheader()
                 writer.writerows(rows)
-            print(f"Collected {len(rows)} road records: {out}")
+            print(f"Collected {len(rows)} road records: {out}", flush=True)
+            return rows
         except Exception:
             print(f"Failed at: {step}; output: {out}", flush=True)
             try:
@@ -277,6 +293,94 @@ def run():
             raise
         finally:
             browser.close()
+
+
+def write_csv(path, rows, fields=None):
+    fields = fields or list(dict.fromkeys(k for row in rows for k in row))
+    if not fields:
+        return
+    temp = path.with_suffix(".tmp")
+    with temp.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    temp.replace(path)
+
+
+def run():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--headed", action="store_true")
+    parser.add_argument("--all", action="store_true", help="Collect master records sequentially")
+    parser.add_argument("--limit", type=int, help="Maximum new facility attempts in this run")
+    parser.add_argument("--batch", default=None, help="YYYYMMDD batch name for resume")
+    args = parser.parse_args()
+    if args.limit is not None and (not args.all or args.limit < 1):
+        parser.error("--limit requires --all and a positive integer")
+    with MASTER.open(encoding="utf-8-sig", newline="") as f:
+        masters = list(csv.DictReader(f))
+    ids = [m["관리번호"].strip() for m in masters]
+    if any(not n.isdigit() for n in ids) or len(set(ids)) != len(ids):
+        raise RuntimeError("Master management IDs missing or duplicated")
+    now = datetime.now(KST)
+    if not args.all:
+        matches = [m for m in masters if m["시설ID"] == "Z035"]
+        if len(matches) != 1:
+            raise RuntimeError("Z035 master row missing or ambiguous")
+        collect(matches[0], ROOT / "data/raw/safetyzone" / now.strftime("%Y%m%d") /
+                matches[0]["관리번호"] / now.strftime("%H%M%S_%f"), args.headed, pilot=True)
+        return
+
+    batch = args.batch or now.strftime("%Y%m%d")
+    if not re.fullmatch(r"[0-9]{8}", batch):
+        parser.error("--batch must be YYYYMMDD")
+    base = ROOT / "data/raw/safetyzone" / ("bulk_" + batch)
+    base.mkdir(parents=True, exist_ok=True)
+    status = []
+    all_rows = []
+    attempted = 0
+    stopped = False
+    for index, master in enumerate(masters, 1):
+        number = master["관리번호"].strip()
+        folder = base / number
+        folder.mkdir(exist_ok=True)
+        marker = folder / "complete.json"
+        record = {"관리번호": number, "시설ID": master["시설ID"],
+                  "시설명": master["시설명"], "status": "pending", "roads": "", "error": ""}
+        if marker.exists():
+            saved = json.loads(marker.read_text(encoding="utf-8"))
+            rows = saved["rows"]
+            if not rows or any(str(row.get("ptznMngNo")) != number for row in rows):
+                raise RuntimeError(f"Invalid completion record: {number}")
+            all_rows.extend(rows)
+            record.update(status="complete", roads=len(rows))
+        elif not stopped and (args.limit is None or attempted < args.limit):
+            attempted += 1
+            print(f"[{index}/{len(masters)}] {master['시설명']}", flush=True)
+            attempt = folder / datetime.now(KST).strftime("%Y%m%d_%H%M%S_%f")
+            try:
+                rows = collect(master, attempt, args.headed)
+                temp = folder / "complete.tmp"
+                save_json(temp, {"rows": rows, "source": attempt.name})
+                temp.replace(marker)
+                all_rows.extend(rows)
+                record.update(status="complete", roads=len(rows))
+            except Exception as exc:
+                message = str(exc).splitlines()[0]
+                record.update(status="failed", error=message)
+                save_json(attempt / "error.json", {"error": message}) if attempt.exists() else None
+                print(f"FAILED {number}: {message}", flush=True)
+                if re.search(r"HTTP (401|403|429|5[0-9][0-9])\\b", message):
+                    stopped = True
+                    print("Server rejection/error: stop further requests in this run", flush=True)
+            time.sleep(2)
+        status.append(record)
+        write_csv(base / "collection_status.csv", status)
+        if all_rows:
+            write_csv(base / "roads.csv", all_rows)
+    complete = sum(r["status"] == "complete" for r in status)
+    print(f"Complete: {complete}/{len(masters)}; roads: {len(all_rows)}; output: {base}")
+    if complete != len(masters):
+        sys.exit(2)
 
 
 if __name__ == "__main__":
