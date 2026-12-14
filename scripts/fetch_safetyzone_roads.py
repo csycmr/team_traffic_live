@@ -123,6 +123,7 @@ def collect(master, out, headed=False, pilot=False):
                     return response.json()
                 if allow_facility_dialog and find_select(page, name) is not None:
                     choose(page, name)
+                    print(f"Zone selected: {name}", flush=True)
                     confirm(page)
                     allow_facility_dialog = False
                 page.wait_for_timeout(200)
@@ -370,12 +371,16 @@ def collect(master, out, headed=False, pilot=False):
                             choose(page, name)
                             confirm(page)
                             return
-                        # Do not click through an unfamiliar selection dialog.
+                        # The dialog can become visible before its options
+                        # finish rendering. Stop map clicks and let the normal
+                        # response waiter select the exact facility name.
                         if (page.get_by_text("의 보호구역 도로별정보를 조회하시겠습니까?",
                                              exact=False).is_visible()
                                 or page.get_by_text("의 보호구역 영역을 조회하시겠습니까?",
                                                     exact=False).is_visible()):
-                            raise RuntimeError("Unexpected zone selection dialog; see failure.png")
+                            print("Zone selection dialog opened; waiting for target option",
+                                  flush=True)
+                            return
                         page.wait_for_timeout(200)
                 raise RuntimeError("No road list after bounded polygon selections; see map_diagnostic.json")
 
