@@ -2,6 +2,7 @@
 
 Run from repo root: python scripts/fetch_safetyzone_roads.py
 Only collects Z035 by default; no bulk mode until the pilot is reviewed.
+No manual clicks. Uses existing management ID and the page AJAX stack.
 Never stores request headers, cookies, or tokens.
 """
 import argparse
@@ -41,68 +42,23 @@ def run():
     number = master["관리번호"].strip()
     if not number or not number.isdigit():
         raise SystemExit("Invalid existing management number")
-    day = datetime.now(ZoneInfo("Asia/Seoul")).strftime("%Y%m%d")
-    out = ROOT / "data/raw/safetyzone" / day / number
+    now = datetime.now(ZoneInfo("Asia/Seoul"))
+    day = now.strftime("%Y%m%d")
+    out = ROOT / "data/raw/safetyzone" / day / number / now.strftime("%H%M%S_%f")
     out.mkdir(parents=True, exist_ok=True)
     if (out / "road_list.json").exists():
         raise SystemExit(f"Existing raw response; preserve or move previous pilot first: {out}")
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=False)
+        browser = p.chromium.launch(headless=True)
         try:
             page = browser.new_page()
             page.goto(BASE + PREFIX + "mapMain.do", wait_until="domcontentloaded")
-            print("In the opened map, search 경동, select 경동요양병원, then choose 보호구역 도로별정보 보기.")
-            print("This captures the normal public request headers in memory only.")
-            with page.expect_response(
-                lambda r: r.url == BASE + PREFIX + LIST and r.request.method == "POST",
-                timeout=180000,
-            ) as event:
-                pass
-            response = event.value
-            if not response.ok:
-                raise RuntimeError(f"Initial list HTTP {response.status}")
-            headers = response.request.all_headers()
-            payload = response.request.post_data_json
-            if str(payload.get("ptznMngNo")) != number:
-                raise RuntimeError("Selected facility does not match target master number")
-            csrf = headers.get("x-csrf-token")
-            if not csrf:
-                raise RuntimeError("Normal browser CSRF header unavailable; stop")
-            listing = response.json()
-            roads = records(listing)
-            if not roads:
-                raise RuntimeError("Empty road list; not a zero-facility observation")
-            save_json(out / "road_list.json", listing)
-            rows = []
-            for road in roads:
-                if str(road.get("ptznMngNo")) != number:
-                    raise RuntimeError("Road list facility mismatch")
-                region = road["ptznRelmSn"]
-                time.sleep(1.5)
-                result = page.evaluate("""async ({base, endpoint, csrf, number, region}) => {
-                    const tokenResponse = await fetch(base + '/getToken.json?' + Date.now(), {
-                        credentials: 'same-origin', cache: 'no-store'
-                    });
-                    if (!tokenResponse.ok) return {error: 'token HTTP ' + tokenResponse.status};
-                    const tokenData = await tokenResponse.json();
-                    if (!tokenData.requestToken) return {error: 'missing request token'};
-                    const response = await fetch(base + endpoint, {
-                        method: 'POST', credentials: 'same-origin',
-                        headers: {'Content-Type': 'application/json',
-                                  'Accept': 'application/json, text/javascript, */*; q=0.01',
-                                  'X-Requested-With': 'XMLHttpRequest',
-                                  'X-CSRF-Token': csrf,
-                                  'requesttoken': tokenData.requestToken},
-                        body: JSON.stringify({ptznMngNo: number, ptznRelmSn: region})
-                    });
-                    if (!response.ok) return {error: 'detail HTTP ' + response.status};
-                    return {data: await response.json()};
-                }""", {"base": BASE, "endpoint": PREFIX + DETAIL, "csrf": csrf,
-                         "number": number, "region": region})
-                if "error" in result:
-                    raise RuntimeError(result["error"] + "; stopped, no bypass or retry")
-                data = result["data"]
+            # Use the page's own jQuery AJAX hooks (including its session/token
+            # handling), not a separately constructed token request.
+            page.wait_for_function("typeof window.jQuery === 'function'", timeout=30000)
+            def query(endpoint, payload):
+                data = query(DETAIL, {"ptznMngNo": number, "ptznRelmSn": region})
                 detail = records(data)
                 if len(detail) != 1:
                     raise RuntimeError(f"Expected one detail row for {region}, got {len(detail)}")
