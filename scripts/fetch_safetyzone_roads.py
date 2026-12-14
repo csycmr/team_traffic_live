@@ -14,9 +14,12 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
+from shapely.geometry import shape
+from pyproj import Transformer
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER = ROOT / "data/35_서울_노인보호구역_경찰청.csv"
+BOUNDARIES = ROOT / "data/36_서울_노인보호구역_경찰청_경계.geojson"
 MAP = "https://www.safetyzone.go.kr/mapPtl/ptl/mapMain.do"
 SEARCH = "selectPtznList.json"
 LIST = "selectPtznRoadListInfo.json"
@@ -194,6 +197,68 @@ def collect(master, out, headed=False, pilot=False):
                 else:
                     location.click()
 
+            def click_known_area():
+                # Discover an actual map instance by its public view/pixel
+                # interface; do not guess screen coordinates or call APIs.
+                info = page.evaluate("""() => {
+                    const objects = [];
+                    for (const key of Object.getOwnPropertyNames(window)) {
+                        const d = Object.getOwnPropertyDescriptor(window, key);
+                        if (d && 'value' in d && d.value && typeof d.value === 'object')
+                            objects.push([key, d.value]);
+                    }
+                    const isMap = x => x && typeof x.getView === 'function'
+                        && typeof x.getPixelFromCoordinate === 'function'
+                        && typeof x.getViewport === 'function';
+                    const candidates = [];
+                    for (const [key, obj] of objects) {
+                        if (isMap(obj)) candidates.push([key, obj]);
+                        if (!/map|gis|vworld/i.test(key)) continue;
+                        for (const k of Object.getOwnPropertyNames(obj)) {
+                            const d = Object.getOwnPropertyDescriptor(obj, k);
+                            if (d && 'value' in d && isMap(d.value))
+                                candidates.push([key + '.' + k, d.value]);
+                        }
+                    }
+                    const unique = [...new Map(candidates.map(([key, obj]) => [obj, key])).entries()];
+                    const visible = unique.filter(([m]) => {
+                        const v = m.getViewport();
+                        return v && v.getBoundingClientRect().width > 0
+                            && v.getBoundingClientRect().height > 0;
+                    });
+                    if (visible.length !== 1) return {found: visible.map(x => x[1]),
+                        mapGlobals: objects.map(x => x[0]).filter(k => /map|gis|vworld/i.test(k)),
+                        scripts: Array.from(document.scripts).map(s => s.src).filter(Boolean).map(s => s.split('?')[0])};
+                    const [m, key] = visible[0];
+                    return {key, projection: m.getView().getProjection().getCode()};
+                }""")
+                save_json(out / "map_diagnostic.json", info)
+                if not info.get("key") or not info.get("projection"):
+                    raise RuntimeError("Map coordinate interface not identified; see map_diagnostic.json")
+                data = json.loads(BOUNDARIES.read_text(encoding="utf-8-sig"))
+                features = [f for f in data["features"]
+                            if str(f["properties"].get("관리번호")) == number]
+                if len(features) != 1:
+                    raise RuntimeError("No unique existing boundary for map selection")
+                geom = shape(features[0]["geometry"])
+                if geom.is_empty or not geom.is_valid:
+                    raise RuntimeError("Existing boundary empty or invalid")
+                point = geom.representative_point()
+                transformer = Transformer.from_crs("EPSG:4326", info["projection"], always_xy=True)
+                coord = transformer.transform(point.x, point.y, errcheck=True)
+                pixel = page.evaluate("""({key, coord}) => {
+                    const m = key.split('.').reduce((obj, k) => obj[k], window);
+                    const p = m.getPixelFromCoordinate(coord);
+                    const r = m.getViewport().getBoundingClientRect();
+                    if (!p || p[0] < 0 || p[1] < 0 || p[0] >= r.width || p[1] >= r.height)
+                        return null;
+                    return {x: r.left + p[0], y: r.top + p[1]};
+                }""", {"key": info["key"], "coord": list(coord)})
+                if not pixel:
+                    raise RuntimeError("Known polygon interior is outside visible map")
+                print(f"Map selection: {info['projection']} / {number}", flush=True)
+                page.mouse.click(pixel["x"], pixel["y"])
+
             def acquire_road_list():
                 after = len(events)
                 move_to_facility()
@@ -211,9 +276,7 @@ def collect(master, out, headed=False, pilot=False):
                 if notice.is_visible():
                     confirm(page)
                     if matching(LIST, after) is None:
-                        # Use the existing facility location control, not a
-                        # guessed map pixel, to select the known facility.
-                        move_to_facility()
+                        click_known_area()
                 return wait_response(LIST, after, allow_facility_dialog=True)
 
             step = "move to facility and collect road list"
@@ -327,6 +390,7 @@ def run():
     parser.add_argument("--all", action="store_true", help="Collect master records sequentially")
     parser.add_argument("--limit", type=int, help="Maximum new facility attempts in this run")
     parser.add_argument("--batch", default=None, help="YYYYMMDD batch name for resume")
+    parser.add_argument("--number", help="Test one management ID without bulk mode")
     args = parser.parse_args()
     if args.limit is not None and (not args.all or args.limit < 1):
         parser.error("--limit requires --all and a positive integer")
@@ -337,11 +401,11 @@ def run():
         raise RuntimeError("Master management IDs missing or duplicated")
     now = datetime.now(KST)
     if not args.all:
-        matches = [m for m in masters if m["시설ID"] == "Z035"]
+        matches = [m for m in masters if (m["관리번호"] == args.number if args.number else m["시설ID"] == "Z035")]
         if len(matches) != 1:
             raise RuntimeError("Z035 master row missing or ambiguous")
         collect(matches[0], ROOT / "data/raw/safetyzone" / now.strftime("%Y%m%d") /
-                matches[0]["관리번호"] / now.strftime("%H%M%S_%f"), args.headed, pilot=True)
+                matches[0]["관리번호"] / now.strftime("%H%M%S_%f"), args.headed, pilot=not args.number)
         return
 
     batch = args.batch or now.strftime("%Y%m%d")
@@ -384,7 +448,8 @@ def run():
                 save_json(attempt / "error.json", {"error": message}) if attempt.exists() else None
                 print(f"FAILED {number}: {message}", flush=True)
                 if (re.search(r"HTTP (401|403|429|5[0-9][0-9])\\b", message)
-                        or message == "No matching UI response: " + LIST):
+                        or message == "No matching UI response: " + LIST
+                        or message.startswith("Map coordinate interface not identified")):
                     stopped = True
                     print("Server rejection or unresolved map selection: stop further requests in this run", flush=True)
             time.sleep(2)
