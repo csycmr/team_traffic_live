@@ -286,13 +286,32 @@ def collect(master, out, headed=False, pilot=False):
                         if (!top) { diagnostics.outsideScreen++; continue; }
                         if (diagnostics.samples.length < 6) diagnostics.samples.push({
                             pixel:p, x, y, tag:top.tagName, id:top.id,
-                            inViewport:v.contains(top), inTarget:!!target && target.contains(top)
+                            inViewport:v.contains(top), inTarget:!!target && target.contains(top),
+                            className:typeof top.className === 'string' ? top.className : '',
+                            elementRect:top.getBoundingClientRect().toJSON(),
+                            pointerEvents:getComputedStyle(top).pointerEvents,
+                            position:getComputedStyle(top).position,
+                            zIndex:getComputedStyle(top).zIndex
                         });
-                        if (!v.contains(top) && !(target && target.contains(top))) {
+                        // The visible basemap can be a sibling of the
+                        // discovered OpenLayers viewport. A DOM ancestry
+                        // mismatch alone does not establish obstruction.
+                        if (top.closest('button, a, input, select, textarea, [role="dialog"], [aria-modal="true"]')) {
                             diagnostics.obscured++; continue;
                         }
-                        if (top.closest('button, a, input, select, textarea, [role="dialog"]')) {
-                            diagnostics.obscured++; continue;
+                        const outsideTarget = !v.contains(top) && !(target && target.contains(top));
+                        if (outsideTarget) {
+                            // Only consider a normal pointer click on a plain
+                            // map-sized DIV/CANVAS; never remove or click
+                            // through overlays or change their pointer events.
+                            const b = top.getBoundingClientRect();
+                            const style = getComputedStyle(top);
+                            const spansMap = b.left <= r.left + 5 && b.top <= r.top + 5
+                                && b.right >= r.right - 5 && b.bottom >= r.bottom - 5;
+                            const hasText = (top.innerText || '').trim().length > 0;
+                            if (!['DIV','CANVAS'].includes(top.tagName) || !spansMap || hasText) {
+                                diagnostics.obscured++; continue;
+                            }
                         }
                         // Read only already-rendered feature identifiers.
                         const hits = [];
@@ -376,6 +395,8 @@ def collect(master, out, headed=False, pilot=False):
                 page.wait_for_timeout(500)
                 if notice.is_visible():
                     confirm(page)
+                    notice.wait_for(state="hidden", timeout=10000)
+                    page.wait_for_timeout(1200)
                     if matching(LIST, after) is None:
                         click_known_area(after)
                 return wait_response(LIST, after, allow_facility_dialog=True)
@@ -550,7 +571,7 @@ def run():
                 print(f"FAILED {number}: {message}", flush=True)
                 if (re.search(r"HTTP (401|403|429|5[0-9][0-9])\\b", message)
                         or message == "No matching UI response: " + LIST
-                        or message.startswith(("Map coordinate interface not identified",
+                        or message.startswith(("No visible polygon interior", "Map coordinate interface not identified",
                                                "No road list after bounded polygon",
                                                "Unexpected zone selection dialog"))):
                     stopped = True
