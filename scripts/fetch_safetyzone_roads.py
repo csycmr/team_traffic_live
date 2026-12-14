@@ -304,7 +304,21 @@ def write_csv(path, rows, fields=None):
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)
-    temp.replace(path)
+    # Windows/OneDrive can transiently lock the target during replacement.
+    # Preserve a separately named snapshot if the canonical target stays locked.
+    for delay in (0, 0.5, 1, 2):
+        if delay:
+            time.sleep(delay)
+        try:
+            temp.replace(path)
+            return
+        except PermissionError:
+            pass
+    snapshot = path.with_name(
+        path.stem + "_" + datetime.now(KST).strftime("%Y%m%d_%H%M%S_%f") + ".csv"
+    )
+    temp.replace(snapshot)
+    print(f"WARNING: target CSV locked; latest snapshot saved: {snapshot}", flush=True)
 
 
 def run():
@@ -369,9 +383,10 @@ def run():
                 record.update(status="failed", error=message)
                 save_json(attempt / "error.json", {"error": message}) if attempt.exists() else None
                 print(f"FAILED {number}: {message}", flush=True)
-                if re.search(r"HTTP (401|403|429|5[0-9][0-9])\\b", message):
+                if (re.search(r"HTTP (401|403|429|5[0-9][0-9])\\b", message)
+                        or message == "No matching UI response: " + LIST):
                     stopped = True
-                    print("Server rejection/error: stop further requests in this run", flush=True)
+                    print("Server rejection or unresolved map selection: stop further requests in this run", flush=True)
             time.sleep(2)
         status.append(record)
         write_csv(base / "collection_status.csv", status)
