@@ -14,7 +14,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
-from shapely.geometry import shape
+from shapely.geometry import shape, Point
+from shapely.ops import transform
 from pyproj import Transformer
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -197,7 +198,7 @@ def collect(master, out, headed=False, pilot=False):
                 else:
                     location.click()
 
-            def click_known_area():
+            def click_known_area(after):
                 # Discover an actual map instance by its public view/pixel
                 # interface; do not guess screen coordinates or call APIs.
                 info = page.evaluate("""() => {
@@ -243,21 +244,97 @@ def collect(master, out, headed=False, pilot=False):
                 geom = shape(features[0]["geometry"])
                 if geom.is_empty or not geom.is_valid:
                     raise RuntimeError("Existing boundary empty or invalid")
-                point = geom.representative_point()
                 transformer = Transformer.from_crs("EPSG:4326", info["projection"], always_xy=True)
-                coord = transformer.transform(point.x, point.y, errcheck=True)
-                pixel = page.evaluate("""({key, coord}) => {
+                projected = transform(transformer.transform, geom)
+                if projected.is_empty or not projected.is_valid:
+                    raise RuntimeError("Projected boundary empty or invalid")
+                # A single representative point may fall on an overlapping
+                # zone or an obscured part of the map. Use a small, bounded
+                # set of interior points; prefer the widest part of the road.
+                xmin, ymin, xmax, ymax = projected.bounds
+                points = [projected.representative_point()]
+                for i in range(1, 12):
+                    for j in range(1, 12):
+                        pt = Point(xmin + (xmax - xmin) * i / 12,
+                                   ymin + (ymax - ymin) * j / 12)
+                        if projected.contains(pt):
+                            points.append(pt)
+                points.sort(key=lambda pt: pt.distance(projected.boundary), reverse=True)
+                coordinates = [[pt.x, pt.y] for pt in points]
+                candidates = page.evaluate("""({key, coordinates, number, representative, name}) => {
                     const m = key.split('.').reduce((obj, k) => obj[k], window);
-                    const p = m.getPixelFromCoordinate(coord);
-                    const r = m.getViewport().getBoundingClientRect();
-                    if (!p || p[0] < 0 || p[1] < 0 || p[0] >= r.width || p[1] >= r.height)
-                        return null;
-                    return {x: r.left + p[0], y: r.top + p[1]};
-                }""", {"key": info["key"], "coord": list(coord)})
-                if not pixel:
-                    raise RuntimeError("Known polygon interior is outside visible map")
-                print(f"Map selection: {info['projection']} / {number}", flush=True)
-                page.mouse.click(pixel["x"], pixel["y"])
+                    const v = m.getViewport();
+                    const r = v.getBoundingClientRect();
+                    const result = [];
+                    for (const coord of coordinates) {
+                        const p = m.getPixelFromCoordinate(coord);
+                        if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1])
+                            || p[0] < 0 || p[1] < 0 || p[0] >= r.width || p[1] >= r.height) continue;
+                        const x = r.left + p[0], y = r.top + p[1];
+                        const top = document.elementFromPoint(x, y);
+                        if (!top || !v.contains(top)) continue;
+                        // Read only already-rendered feature identifiers.
+                        const hits = [];
+                        if (typeof m.forEachFeatureAtPixel === 'function') {
+                            m.forEachFeatureAtPixel(p, (feature, layer) => {
+                                const props = typeof feature.getProperties === 'function'
+                                    ? feature.getProperties() : {};
+                                const ids = {};
+                                for (const [k, value] of Object.entries(props)) {
+                                    if (/mngno|fcltnm|ptzn|관리번호|시설명/i.test(k)
+                                        && ['string','number'].includes(typeof value))
+                                        ids[k] = String(value);
+                                }
+                                hits.push({id: typeof feature.getId === 'function'
+                                    ? String(feature.getId() ?? '') : '', properties: ids});
+                                return undefined;
+                            }, {hitTolerance: 2});
+                        }
+                        const values = hits.flatMap(h => [h.id, ...Object.values(h.properties)]);
+                        const exact = values.includes(number) || values.includes(name);
+                        const shared = !!representative && values.includes(representative);
+                        result.push({x, y, coordinate: coord, exact, shared,
+                                     hitCount: hits.length, hits: hits.slice(0, 8),
+                                     element: top.tagName});
+                    }
+                    result.sort((a, b) => Number(b.exact) - Number(a.exact)
+                        || Number(b.shared) - Number(a.shared));
+                    const unique = [];
+                    for (const item of result) {
+                        if (unique.some(p => Math.hypot(p.x-item.x, p.y-item.y) < 20)) continue;
+                        unique.push(item);
+                        if (unique.length >= 3) break;
+                    }
+                    return unique;
+                }""", {"key": info["key"], "coordinates": coordinates,
+                         "number": number, "representative": master.get("대표관리번호", ""),
+                         "name": name})
+                info["candidates"] = candidates
+                save_json(out / "map_diagnostic.json", info)
+                if not candidates:
+                    raise RuntimeError("No visible polygon interior on the map")
+                for candidate in candidates:
+                    print(f"Map selection: {info['projection']} / {number}; "
+                          f"pixel=({candidate['x']:.0f},{candidate['y']:.0f}); "
+                          f"hits={candidate['hitCount']}; exact={candidate['exact']}; "
+                          f"shared={candidate['shared']}", flush=True)
+                    page.mouse.click(candidate["x"], candidate["y"])
+                    deadline = time.monotonic() + 3
+                    while time.monotonic() < deadline:
+                        if matching(LIST, after) is not None:
+                            return
+                        if find_select(page, name) is not None:
+                            choose(page, name)
+                            confirm(page)
+                            return
+                        # Do not click through an unfamiliar selection dialog.
+                        if (page.get_by_text("의 보호구역 도로별정보를 조회하시겠습니까?",
+                                             exact=False).is_visible()
+                                or page.get_by_text("의 보호구역 영역을 조회하시겠습니까?",
+                                                    exact=False).is_visible()):
+                            raise RuntimeError("Unexpected zone selection dialog; see failure.png")
+                        page.wait_for_timeout(200)
+                raise RuntimeError("No road list after bounded polygon selections; see map_diagnostic.json")
 
             def acquire_road_list():
                 after = len(events)
@@ -276,7 +353,7 @@ def collect(master, out, headed=False, pilot=False):
                 if notice.is_visible():
                     confirm(page)
                     if matching(LIST, after) is None:
-                        click_known_area()
+                        click_known_area(after)
                 return wait_response(LIST, after, allow_facility_dialog=True)
 
             step = "move to facility and collect road list"
@@ -449,7 +526,9 @@ def run():
                 print(f"FAILED {number}: {message}", flush=True)
                 if (re.search(r"HTTP (401|403|429|5[0-9][0-9])\\b", message)
                         or message == "No matching UI response: " + LIST
-                        or message.startswith("Map coordinate interface not identified")):
+                        or message.startswith(("Map coordinate interface not identified",
+                                               "No road list after bounded polygon",
+                                               "Unexpected zone selection dialog"))):
                     stopped = True
                     print("Server rejection or unresolved map selection: stop further requests in this run", flush=True)
             time.sleep(2)
