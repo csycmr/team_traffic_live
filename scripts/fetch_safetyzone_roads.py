@@ -132,10 +132,6 @@ def run():
                 raise RuntimeError("Expected JSON list")
             return value["list"]
 
-        def open_road_menu():
-            one(page.get_by_text("보호구역 도로별정보 보기", exact=True),
-                "도로별정보 보기").click()
-
         try:
             page.goto(MAP, wait_until="domcontentloaded", timeout=60000)
             page.locator("select:visible").first.wait_for(timeout=30000)
@@ -167,20 +163,21 @@ def run():
                 raise RuntimeError("Pilot management ID missing from search results")
             print("Search result ID confirmed", flush=True)
 
-            step = "move to facility"
-            row = page.locator("tr:visible").filter(has_text=name)
-            row = one(row, "facility search result")
-            location = row.locator("td").last
-            controls = location.locator("button:visible, a:visible")
-            if controls.count() == 1:
-                controls.click()
-            else:
-                location.click()
-            page.wait_for_timeout(1200)
+            def move_to_facility():
+                row = one(page.locator("tr:visible").filter(has_text=name),
+                          "facility search result")
+                location = row.locator("td").last
+                controls = location.locator("button:visible, a:visible")
+                if controls.count() == 1:
+                    controls.click()
+                else:
+                    location.click()
 
-            step = "open road menu"
+            step = "move to facility and collect road list"
             after = len(events)
-            open_road_menu()
+            move_to_facility()
+            # Location movement can itself trigger the road list request.
+            # Do not discard that response or open a second, competing map mode.
             listing = wait_response(LIST, after, allow_facility_dialog=True)
             roads = records(listing)
             if not roads or any(str(x.get("ptznMngNo")) != number for x in roads):
@@ -196,18 +193,18 @@ def run():
                 region = road["ptznRelmSn"]
                 step = f"select road {road_name}"
                 if index > 0:
-                    # Closing the detail dialog may return to the road dropdown.
-                    # Otherwise open the same public menu again.
                     if find_select(page, road_name) is None:
                         after_list = len(events)
-                        open_road_menu()
-                        if find_select(page, road_name) is None:
-                            wait_response(LIST, after_list, allow_facility_dialog=True)
+                        move_to_facility()
+                        wait_response(LIST, after_list, allow_facility_dialog=True)
                 deadline = time.monotonic() + 15
                 while find_select(page, road_name) is None and time.monotonic() < deadline:
                     page.wait_for_timeout(200)
                 after = len(events)
                 choose(page, road_name)
+                # The first option may trigger a request on selection or
+                # require confirmation. Give the normal UI a moment to respond.
+                page.wait_for_timeout(350)
                 if matching(DETAIL, after, region) is None:
                     confirm(page)
                 data = wait_response(DETAIL, after, region)
@@ -250,7 +247,8 @@ def run():
                     for x in page.locator("select:visible").all()
                 ], flush=True)
                 print("Observed public responses:", [
-                    (kind, response.status) for kind, _, response in events
+                    (kind, response.status, {k: v for k, v in payload.items() if k in ("ptznMngNo", "ptznRelmSn")})
+                    for kind, payload, response in events
                 ], flush=True)
             except Exception:
                 pass
