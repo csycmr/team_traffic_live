@@ -9,6 +9,7 @@ import json
 import re
 import sys
 import time
+import traceback
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -57,7 +58,8 @@ def choose(page, text):
 
 
 def confirm(page):
-    one(page.get_by_role("button", name="확인", exact=True), "확인").click()
+    one(page.get_by_role("button", name="확인", exact=True).and_(
+        page.locator(":visible")), "확인").click()
 
 
 def collect(master, out, headed=False, pilot=False):
@@ -121,10 +123,21 @@ def collect(master, out, headed=False, pilot=False):
                 response = matching(endpoint, after, region)
                 if response is not None:
                     return response.json()
-                if allow_facility_dialog and find_select(page, name) is not None:
-                    choose(page, name)
+                facility = page.locator("#popup_09_lg:visible")
+                if allow_facility_dialog and facility.count():
+                    select = facility.locator("#selectPtznList")
+                    option = select.locator(f'option[value="{number}"]')
+                    option.wait_for(state="attached", timeout=10000)
+                    if option.count() != 1 or option.text_content().strip() != name:
+                        raise RuntimeError("Facility dialog management ID mismatch")
+                    select.select_option(value=number)
                     print(f"Zone selected: {name}", flush=True)
-                    confirm(page)
+                    # Selection can itself open the road list and replace this
+                    # modal. Never click a stale confirmation after that change.
+                    page.wait_for_timeout(350)
+                    if matching(endpoint, after, region) is None and facility.is_visible():
+                        one(facility.get_by_role("button", name="확인", exact=True),
+                            "facility confirmation").click()
                     allow_facility_dialog = False
                 page.wait_for_timeout(200)
             raise RuntimeError(f"No matching UI response: {endpoint}")
@@ -367,9 +380,7 @@ def collect(master, out, headed=False, pilot=False):
                     while time.monotonic() < deadline:
                         if matching(LIST, after) is not None:
                             return
-                        if find_select(page, name) is not None:
-                            choose(page, name)
-                            confirm(page)
+                        if page.locator("#popup_09_lg:visible, #popup_03_lg:visible").count():
                             return
                         # The dialog can become visible before its options
                         # finish rendering. Stop map clicks and let the normal
@@ -385,12 +396,24 @@ def collect(master, out, headed=False, pilot=False):
                 raise RuntimeError("No road list after bounded polygon selections; see map_diagnostic.json")
 
             def acquire_road_list():
+                nonlocal step
                 after = len(events)
+                step = "move to facility"
                 move_to_facility()
                 page.wait_for_timeout(1200)
+                (out / "after_move.html").write_text(page.content(), encoding="utf-8")
                 response = matching(LIST, after)
                 if response is not None:
                     return response.json()
+                # Location selection may open the area modal without road-list
+                # data. Close it through its own UI before using the toolbar.
+                area = page.locator("#popup_03_lg:visible")
+                if area.count():
+                    step = "close area selection before road toolbar"
+                    one(area.locator(".modal-footer").get_by_role(
+                        "button", name="닫기", exact=True), "area close").click()
+                    area.wait_for(state="hidden")
+                step = "open road information toolbar"
                 # Earlier successful runs used this public toolbar action.
                 one(page.get_by_text("보호구역 도로별정보 보기", exact=True),
                     "도로별정보 보기").click()
@@ -404,11 +427,13 @@ def collect(master, out, headed=False, pilot=False):
                     page.wait_for_timeout(1200)
                     if matching(LIST, after) is None:
                         click_known_area(after)
+                step = "wait for road list and facility dialog"
                 return wait_response(LIST, after, allow_facility_dialog=True)
 
             step = "move to facility and collect road list"
             listing = acquire_road_list()
             roads = records(listing)
+            (out / "road_list_ui.html").write_text(page.content(), encoding="utf-8")
             if not roads or any(str(x.get("ptznMngNo")) != number for x in roads):
                 raise RuntimeError("Empty or mismatched road list")
             save_json(out / "road_list.json", listing)
@@ -422,18 +447,25 @@ def collect(master, out, headed=False, pilot=False):
                 region = road["ptznRelmSn"]
                 step = f"select road {road_name}"
                 if index > 0:
-                    if find_select(page, road_name) is None:
+                    if not page.locator("#popup_03_lg:visible").count():
                         acquire_road_list()
                 deadline = time.monotonic() + 15
-                while find_select(page, road_name) is None and time.monotonic() < deadline:
+                area = page.locator("#popup_03_lg:visible")
+                while not area.count() and time.monotonic() < deadline:
                     page.wait_for_timeout(200)
+                select = one(area.locator("#selectPtznD"), "road area selection")
+                option = select.locator(f'option[value="{region}"]')
+                if option.count() != 1 or option.text_content().strip() != road_name:
+                    raise RuntimeError(f"Road area option ID/name mismatch: {region}")
                 after = len(events)
-                choose(page, road_name)
+                select.select_option(value=str(region))
                 # The first option may trigger a request on selection or
                 # require confirmation. Give the normal UI a moment to respond.
                 page.wait_for_timeout(350)
                 if matching(DETAIL, after, region) is None:
-                    confirm(page)
+                    one(area.get_by_role("button", name="확인", exact=True),
+                        "validated road area confirmation").click()
+                step = f"wait for road detail {region}: {road_name}"
                 data = wait_response(DETAIL, after, region)
                 detail = records(data)
                 if len(detail) != 1:
@@ -465,10 +497,16 @@ def collect(master, out, headed=False, pilot=False):
                 writer.writeheader()
                 writer.writerows(rows)
             print(f"Collected {len(rows)} road records: {out}", flush=True)
+            save_json(out / "response_audit.json", [
+                {"endpoint": kind, "status": response.status, "request": payload}
+                for kind, payload, response in events])
             return rows
-        except Exception:
+        except Exception as exc:
+            save_json(out / "error.json", {"step": step, "error": str(exc),
+                                         "traceback": traceback.format_exc()})
             print(f"Failed at: {step}; output: {out}", flush=True)
             try:
+                (out / "failure.html").write_text(page.content(), encoding="utf-8")
                 page.screenshot(path=str(out / "failure.png"))
                 print("Visible dropdown options:", [
                     x.locator("option").all_text_contents()
@@ -572,7 +610,9 @@ def run():
             except Exception as exc:
                 message = str(exc).splitlines()[0]
                 record.update(status="failed", error=message)
-                save_json(attempt / "error.json", {"error": message}) if attempt.exists() else None
+                if attempt.exists() and not (attempt / "error.json").exists():
+                    save_json(attempt / "error.json", {"step": "initialize collection",
+                              "error": str(exc), "traceback": traceback.format_exc()})
                 print(f"FAILED {number}: {message}", flush=True)
                 if (re.search(r"HTTP (401|403|429|5[0-9][0-9])\\b", message)
                         or message == "No matching UI response: " + LIST
