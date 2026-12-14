@@ -58,6 +58,38 @@ def run():
             # handling), not a separately constructed token request.
             page.wait_for_function("typeof window.jQuery === 'function'", timeout=30000)
             def query(endpoint, payload):
+                result = page.evaluate("""async ({endpoint, payload}) => {
+                    return await new Promise(resolve => {
+                        window.jQuery.ajax({
+                            url: endpoint,
+                            type: 'POST',
+                            contentType: 'application/json',
+                            dataType: 'json',
+                            data: JSON.stringify(payload),
+                            timeout: 30000,
+                            success: data => resolve({data}),
+                            error: (xhr, status) => resolve({
+                                error: 'HTTP ' + xhr.status + ' / ' + status
+                            })
+                        });
+                    });
+                }""", {"endpoint": PREFIX + endpoint, "payload": payload})
+                if "error" in result:
+                    raise RuntimeError(endpoint + ": " + result["error"] +
+                                       "; stopped without bypass")
+                return result["data"]
+
+            listing = query(LIST, {"ptznMngNo": number})
+            roads = records(listing)
+            if not roads:
+                raise RuntimeError("Empty road list; not a zero-facility observation")
+            save_json(out / "road_list.json", listing)
+            rows = []
+            for road in roads:
+                if str(road.get("ptznMngNo")) != number:
+                    raise RuntimeError("Road list facility mismatch")
+                region = road["ptznRelmSn"]
+                time.sleep(1.5)
                 data = query(DETAIL, {"ptznMngNo": number, "ptznRelmSn": region})
                 detail = records(data)
                 if len(detail) != 1:
