@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 from shapely.geometry import shape, Point
-from shapely.ops import transform
+from shapely import transform
 from pyproj import Transformer
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -245,7 +245,7 @@ def collect(master, out, headed=False, pilot=False):
                 if geom.is_empty or not geom.is_valid:
                     raise RuntimeError("Existing boundary empty or invalid")
                 transformer = Transformer.from_crs("EPSG:4326", info["projection"], always_xy=True)
-                projected = transform(transformer.transform, geom)
+                projected = transform(geom, transformer.transform, interleaved=False)
                 if projected.is_empty or not projected.is_valid:
                     raise RuntimeError("Projected boundary empty or invalid")
                 # A single representative point may fall on an overlapping
@@ -266,13 +266,34 @@ def collect(master, out, headed=False, pilot=False):
                     const v = m.getViewport();
                     const r = v.getBoundingClientRect();
                     const result = [];
+                    const target = typeof m.getTargetElement === 'function' ? m.getTargetElement() : v;
+                    const size = m.getSize();
+                    const diagnostics = {total: coordinates.length, invalidPixel: 0,
+                        outsideMap: 0, outsideScreen: 0, obscured: 0, samples: [],
+                        center: m.getView().getCenter(), resolution: m.getView().getResolution(),
+                        size, rect: {left:r.left, top:r.top, width:r.width, height:r.height}};
                     for (const coord of coordinates) {
                         const p = m.getPixelFromCoordinate(coord);
-                        if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1])
-                            || p[0] < 0 || p[1] < 0 || p[0] >= r.width || p[1] >= r.height) continue;
-                        const x = r.left + p[0], y = r.top + p[1];
+                        if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) {
+                            diagnostics.invalidPixel++; continue;
+                        }
+                        if (p[0] < 0 || p[1] < 0 || p[0] >= size[0] || p[1] >= size[1]) {
+                            diagnostics.outsideMap++; continue;
+                        }
+                        const x = r.left + p[0] * r.width / size[0];
+                        const y = r.top + p[1] * r.height / size[1];
                         const top = document.elementFromPoint(x, y);
-                        if (!top || !v.contains(top)) continue;
+                        if (!top) { diagnostics.outsideScreen++; continue; }
+                        if (diagnostics.samples.length < 6) diagnostics.samples.push({
+                            pixel:p, x, y, tag:top.tagName, id:top.id,
+                            inViewport:v.contains(top), inTarget:!!target && target.contains(top)
+                        });
+                        if (!v.contains(top) && !(target && target.contains(top))) {
+                            diagnostics.obscured++; continue;
+                        }
+                        if (top.closest('button, a, input, select, textarea, [role="dialog"]')) {
+                            diagnostics.obscured++; continue;
+                        }
                         // Read only already-rendered feature identifiers.
                         const hits = [];
                         if (typeof m.forEachFeatureAtPixel === 'function') {
@@ -305,12 +326,15 @@ def collect(master, out, headed=False, pilot=False):
                         unique.push(item);
                         if (unique.length >= 3) break;
                     }
-                    return unique;
+                    return {candidates: unique, diagnostics};
                 }""", {"key": info["key"], "coordinates": coordinates,
                          "number": number, "representative": master.get("대표관리번호", ""),
                          "name": name})
+                info["candidate_diagnostics"] = candidates["diagnostics"]
+                candidates = candidates["candidates"]
                 info["candidates"] = candidates
                 save_json(out / "map_diagnostic.json", info)
+                print("Map diagnostics:", json.dumps(info["candidate_diagnostics"], ensure_ascii=False), flush=True)
                 if not candidates:
                     raise RuntimeError("No visible polygon interior on the map")
                 for candidate in candidates:
