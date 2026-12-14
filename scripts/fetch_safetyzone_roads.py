@@ -74,19 +74,25 @@ def run():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=not args.headed)
         context = browser.new_context(viewport={"width": 1440, "height": 1000})
-        # Explicitly deny location permission, without reading or supplying location.
+        # Location is not needed for address/name searches. Reject only the
+        # geolocation calls before page scripts run; do not read real location.
+        context.add_init_script("""
+            (() => {
+                const geo = navigator.geolocation;
+                if (!geo) return;
+                const deny = (_, error) => {
+                    if (typeof error === 'function') {
+                        setTimeout(() => error({code: 1, message: 'Location permission denied'}), 0);
+                    }
+                };
+                Object.defineProperty(geo, 'getCurrentPosition', {value: deny});
+                Object.defineProperty(geo, 'watchPosition', {value: (...args) => {
+                    deny(...args); return 0;
+                }});
+                Object.defineProperty(geo, 'clearWatch', {value: () => {}});
+            })();
+        """)
         page = context.new_page()
-        cdp = context.new_cdp_session(page)
-        cdp.send("Browser.setPermission", {
-            "permission": {"name": "geolocation"},
-            "setting": "denied",
-            "origin": "https://www.safetyzone.go.kr",
-        })
-        cdp.send("Browser.setPermission", {
-            "permission": {"name": "geolocation"},
-            "setting": "denied",
-            "origin": "https://safetyzone.go.kr",
-        })
         events = []
         step = "open map"
 
@@ -173,12 +179,30 @@ def run():
                 else:
                     location.click()
 
+            def acquire_road_list():
+                after = len(events)
+                move_to_facility()
+                page.wait_for_timeout(1200)
+                response = matching(LIST, after)
+                if response is not None:
+                    return response.json()
+                # Earlier successful runs used this public toolbar action.
+                one(page.get_by_text("보호구역 도로별정보 보기", exact=True),
+                    "도로별정보 보기").click()
+                # The toolbar may show a map-selection instruction. Dismiss
+                # it only when present; retain any road list already received.
+                notice = page.get_by_text("보호구역을 지도에서 클릭해주세요.", exact=True)
+                page.wait_for_timeout(500)
+                if notice.is_visible():
+                    confirm(page)
+                    if matching(LIST, after) is None:
+                        # Use the existing facility location control, not a
+                        # guessed map pixel, to select the known facility.
+                        move_to_facility()
+                return wait_response(LIST, after, allow_facility_dialog=True)
+
             step = "move to facility and collect road list"
-            after = len(events)
-            move_to_facility()
-            # Location movement can itself trigger the road list request.
-            # Do not discard that response or open a second, competing map mode.
-            listing = wait_response(LIST, after, allow_facility_dialog=True)
+            listing = acquire_road_list()
             roads = records(listing)
             if not roads or any(str(x.get("ptznMngNo")) != number for x in roads):
                 raise RuntimeError("Empty or mismatched road list")
@@ -194,9 +218,7 @@ def run():
                 step = f"select road {road_name}"
                 if index > 0:
                     if find_select(page, road_name) is None:
-                        after_list = len(events)
-                        move_to_facility()
-                        wait_response(LIST, after_list, allow_facility_dialog=True)
+                        acquire_road_list()
                 deadline = time.monotonic() + 15
                 while find_select(page, road_name) is None and time.monotonic() < deadline:
                     page.wait_for_timeout(200)
