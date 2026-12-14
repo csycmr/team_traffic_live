@@ -73,7 +73,20 @@ def run():
     print(f"Pilot {name} / {number}", flush=True)
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=not args.headed)
-        page = browser.new_page(viewport={"width": 1440, "height": 1000})
+        context = browser.new_context(viewport={"width": 1440, "height": 1000})
+        # Explicitly deny location permission, without reading or supplying location.
+        page = context.new_page()
+        cdp = context.new_cdp_session(page)
+        cdp.send("Browser.setPermission", {
+            "permission": {"name": "geolocation"},
+            "setting": "denied",
+            "origin": "https://www.safetyzone.go.kr",
+        })
+        cdp.send("Browser.setPermission", {
+            "permission": {"name": "geolocation"},
+            "setting": "denied",
+            "origin": "https://safetyzone.go.kr",
+        })
         events = []
         step = "open map"
 
@@ -213,8 +226,13 @@ def run():
                 print(f'{road_name}: length={d.get("prlgLen")}, width={d.get("roadWd")}, speed={d.get("lmtSped")}', flush=True)
                 if index + 1 < len(roads):
                     step = "close detail"
-                    one(page.get_by_role("button", name="취소", exact=True),
-                        "detail cancel").click()
+                    # The site may render the cancel control as a link or
+                    # another element, not an accessible button.
+                    cancel = page.get_by_text("취소", exact=True).and_(page.locator(":visible"))
+                    cancel.first.wait_for(state="visible", timeout=15000)
+                    if cancel.count() != 1:
+                        raise RuntimeError(f"Ambiguous visible cancel controls: {cancel.count()}")
+                    cancel.first.click()
                     page.wait_for_timeout(1500)
 
             fields = list(dict.fromkeys(k for row in rows for k in row))
