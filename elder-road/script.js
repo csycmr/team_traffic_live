@@ -105,9 +105,9 @@
     const v = {
       anchorName: a.name, anchorAcc: a.accidents, anchorDead: a.deaths, anchorYears: a.years_recorded, anchorYearsTotal: a.years_total,
       anchorNearest: a.nearest_zone_m, anchorNearestName: a.nearest_zone_name, anchorStreak: a.streak,
-      anchorStreakFrom: lastYear - a.streak + 1, lastYear, yearsN: sm.years.length, repeatMin: 3,
+      anchorStreakFrom: String(lastYear - a.streak + 1), lastYear: String(lastYear), yearsN: sm.years.length, repeatMin: 3,
       hotspots: sm.hotspots, repeat3: sm.repeat3, repeat3OutZone: sm.repeat3_out_zone, streak5: sm.streak5, zones: sm.zones,
-      damageYear: sm.repeat3_damage.year,
+      damageYear: String(sm.repeat3_damage.year),
       caseDate: `${cy}년 ${cm}월 ${cd}일`, casePlace: cs.place, caseRoad: cs.road, caseSource: cs.source, caseCircumstance: cs.circumstance,
       caseAge: cs.age, caseVehicle: cs.vehicle, yearsSince: new Date().getFullYear() - caseYear,
       speed_general: sp.general, speed_elderly_p15: sp.elderly_p15, speed_aid: sp.aid, speedSource: D.walking_speeds_source,
