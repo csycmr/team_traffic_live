@@ -65,6 +65,7 @@ FastAPI(`app.main`)가 제공한다. 전체 목록은 `http://127.0.0.1:8000/doc
 | `GET /api/statistics/elderly/zone-before-after` | `protection_service.zone_before_after` | `04_보호구역_마스터.csv` + `01_자치구연도_패널.csv` |
 | `GET /api/statistics/elderly/district-comparison` | `comparison_service.district_comparison` | `01_자치구연도_패널.csv` (서울·동대문구·도봉구 4년) |
 | `GET /api/statistics/hotspots` | `hotspot_service.hotspots` | `03_다발지역_서울.csv` (2025) |
+| `GET /api/feature/elder-road` | `elder_road_service.elder_road_feature` | 인터랙티브 특집 《길 위의 노인》 화면 자료: `03`·`08`·`34`·`35`·`36`·`40`·`43` + `45_길위의노인_인터랙티브_참고값.json` |
 | `GET /api/statistics/hotspots/review` | `hotspot_service.hotspot_review` | `03_다발지역_서울.csv` + `06_다발지역_보호구역_연결.csv` + `01_자치구연도_패널.csv` |
 
 ### 보호구역·예산
@@ -129,6 +130,7 @@ FastAPI(`app.main`)가 제공한다. 전체 목록은 `http://127.0.0.1:8000/doc
 | 36 | `36_서울_노인보호구역_경찰청_경계.geojson` | 최신 경찰청 경계 190곳 WGS84 | TAAS 분석 기준; 원본 경계 변경 금지 |
 | 38 | `38_서울_노인보호구역_내외부_사고현황.csv` | TAAS 고령보행자 사고, 시설별 2022~2025 760행 | 시설별 집계·순위·발생 유형; 시설 간 사고 중복 가능 |
 | 39 | `39_서울_노인보호구역_내외부_사고_중복제거집계.json` | 38번과 같은 범위의 시설 간 중복 제거 전체 집계 | 서울 전체 연도별 안팎 사고 차트 |
+| 45 | `45_길위의노인_인터랙티브_참고값.json` | 특집 화면의 연구값(보행속도)·가상 횡단 조건·정책 일정·보도 사실. 분석 CSV에 없는 값만 모음, `status`로 검증 상태 표시 | `/api/feature/elder-road` |
 | 40 | `40_서울_반복사고다발지역_보호구역_연결.csv` | 2025 기준 다발지역 71곳의 2021~2025 반복 확인 및 최신 경계 중첩 | 반복 위험지도 및 연속 확인 횟수 차트 |
 | - | `accident-hotspots-2025.json` | 사고다발지역 원본 JSON | 테스트가 API 값과 같은지 대조 |
 | - | `검수_명단_API_매칭.csv` | 보호구역 명단과 API 매칭 검수 | 분석 노트북 |

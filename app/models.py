@@ -557,3 +557,83 @@ class CrashDetail(BaseModel):
     counts: list[CrashCount]
     blocks: list[CrashBlock]
     deaths_by_vehicle: list[VehicleDeaths]
+
+
+# ── 인터랙티브 특집 《길 위의 노인》 ───────────────────────────
+class ElderRoadYear(BaseModel):
+    year: int
+    accidents: int | None
+    deaths: int | None
+    serious: int | None
+    casualties: int | None
+    spots: list[str]
+
+
+class ElderRoadAnchor(BaseModel):
+    name: str
+    lat: float
+    lng: float
+    radius_m: int
+    first_year: int
+    last_year: int
+    years_recorded: int
+    years_total: int
+    accidents: int
+    deaths: int
+    nearest_zone_m: int | None
+    nearest_zone_name: str | None
+    streak: int | None
+    series: list[ElderRoadYear]
+
+
+class ElderRoadDamage(BaseModel):
+    sites: int
+    accidents: int
+    deaths: int
+    serious: int
+    year: int | None
+
+
+class ElderRoadSummary(BaseModel):
+    hotspots: int
+    repeat3: int
+    repeat3_out_zone: int
+    streak5: int
+    years: list[int]
+    zones: int
+    repeat3_damage: ElderRoadDamage
+
+
+class ElderRoadPoint(BaseModel):
+    name: str
+    lat: float
+    lng: float
+
+
+class ElderRoadPolygon(BaseModel):
+    name: str
+    ring: list[list[float]]
+
+
+class ElderRoadFacilityType(BaseModel):
+    type: str
+    zones: int
+    percent: float
+
+
+class ElderRoadFeature(BaseModel):
+    anchor: ElderRoadAnchor
+    summary: ElderRoadSummary
+    hotspots: list[RepeatHotspot]
+    timeline: dict
+    zones: list[ElderRoadPoint]
+    zone_polygons: list[ElderRoadPolygon]
+    districts: list[ElderRoadPolygon]
+    facility_types: list[ElderRoadFacilityType]
+    case_2021: dict
+    walking_speeds: list[dict]
+    walking_speeds_source: str
+    crossing: dict
+    crossing_share: dict
+    plan_2021: dict
+    sources: dict[str, str]

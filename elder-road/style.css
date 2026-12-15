@@ -47,6 +47,7 @@ a{color:inherit}
 /* 로드뷰 */
 .roadview{position:absolute;inset:0;background:#2b2b29}
 .roadview::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000022 2px 3px);mix-blend-mode:multiply}
+.rv-fallback[hidden]{display:none}
 .rv-fallback{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;color:var(--g);font-size:.8rem;padding:2rem}
 .rv-fallback-art{position:absolute;inset:0;background:
   linear-gradient(180deg,#202020 0 46%,#2b2b29 46% 100%),#202020}

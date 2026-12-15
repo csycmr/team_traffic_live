@@ -1,0 +1,68 @@
+{
+  "_설명": "인터랙티브 특집 《길 위의 노인》(/elder-road/)에서 쓰는 참고값. 분석 CSV에 없는 연구값·정책 일정·보도 사실·가상 시뮬레이션 조건을 모았다. status가 '검증 필요'인 값은 공개 전 원문 대조가 필요하다.",
+  "anchor": {
+    "name": "경동시장교차로",
+    "hotspot_prefix": "경동시장교차로",
+    "lat": 37.578388,
+    "lng": 127.039033,
+    "radius_m": 150,
+    "first_year": 2016,
+    "last_year": 2025,
+    "source": "40_서울_반복사고다발지역_보호구역_연결.csv 좌표, 03_다발지역_서울.csv 반경 내 기록"
+  },
+  "timeline_hotspot_prefix": "청량리전통시장",
+  "case_2021": {
+    "date": "2021-09-30",
+    "place": "서울 동대문구 경동시장 앞",
+    "road": "신호등 없는 왕복 2차로 횡단보도",
+    "age": 79,
+    "circumstance": "주차된 차들 사이로 길을 건너던",
+    "vehicle": "시장으로 물건을 나르던 지게차",
+    "source": "한국일보 2022-10-11 보도",
+    "status": "검증 필요"
+  },
+  "walking_speeds": [
+    {"key": "general", "label": "일반 평균", "value": 1.34},
+    {"key": "elderly", "label": "고령 평균", "value": 1.17},
+    {"key": "elderly_p15", "label": "고령 하위 15%", "value": 0.88},
+    {"key": "aid", "label": "보조기 사용", "value": 0.78}
+  ],
+  "walking_speeds_source": "이보은·한음·김민지(2026), 한국도로교통공단 보행신호 연구 실측값",
+  "crossing": {
+    "distance_m": 30,
+    "green_s": 30,
+    "extend_s": 6,
+    "island_segment_m": 15,
+    "lpi_s": 3,
+    "lpi_range": "3~7초",
+    "time_scale": 2,
+    "speed_go": "elderly_p15",
+    "speed_return": "aid",
+    "status": "가상 조건",
+    "source": "보행속도는 연구값, 거리·신호는 가상 조건. 신호 연장 6초는 종로구 2025-12-23 발표(최대 6초 연장), 우선 출발 3~7초는 미국 FHWA LPI"
+  },
+  "crossing_share": {
+    "value": 32.4,
+    "label": "고령 보행자 피해 중 횡단 중 비율",
+    "status": "검증 필요",
+    "source": "P4 개편 검토의견 인용값 — 분자·분모·기간 원자료 대조 전"
+  },
+  "plan_2021": {
+    "items": [
+      {"type": "직접 지정", "target": "전통시장", "count": 4},
+      {"type": "기관 신청", "target": "", "count": 9},
+      {"type": "별도 개선", "target": "사고다발지역", "count": 7}
+    ],
+    "confirmed": ["장위전통시장"],
+    "source": "서울시 보행정책과-2770(2021-03-02) 추진계획",
+    "status": "정보공개 회신 대기"
+  },
+  "chungnyangni_events": [
+    {"year": 2019, "label": "경동시장로 개선"},
+    {"year": 2021, "label": "별도 개선 계획"},
+    {"year": 2024, "label": "청과물시장 지정"},
+    {"year": 2025, "label": "종합개선안"},
+    {"year": 2026, "label": "보호구역 확대"}
+  ],
+  "chungnyangni_events_source": "서울시 2019 개선사업·2021 계획, 2024 지정 통보, 2025 경찰청 종합개선안, 2026-08-06 보호구역 확대 — 공문·보도 대조 필요"
+}

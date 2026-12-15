@@ -47,6 +47,11 @@ ZONE_ACCIDENT_TOTAL_FILE = "39_서울_노인보호구역_내외부_사고_중복
 REPEAT_HOTSPOT_FILE = "40_서울_반복사고다발지역_보호구역_연결.csv"
 ALLOCATION_FILE = "41_서울_자치구별_고령보행위험_보호구역배분.csv"
 AGE_MORTALITY_FILE = "42_서울_연령집단별_보행사고_사망비교.csv"
+# 인터랙티브 특집 《길 위의 노인》(/api/feature/elder-road)
+ELDER_ZONE_FILE = "35_서울_노인보호구역_경찰청.csv"
+ELDER_ZONE_BOUNDARY_FILE = "36_서울_노인보호구역_경찰청_경계.geojson"
+HOTSPOT_DAMAGE_FILE = "43_서울_사고다발지역_피해규모_보호구역거리.csv"
+ELDER_ROAD_REFERENCE_FILE = "45_길위의노인_인터랙티브_참고값.json"
 
 
 def resolve_data_dir(data_dir: Path | str | None = None) -> Path:

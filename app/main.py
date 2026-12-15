@@ -22,6 +22,7 @@ from app.models import (
     ChildPedestrian,
     DistrictComparison,
     DistrictRates,
+    ElderRoadFeature,
     ElderlyPedestrian,
     ElderlyPopulation,
     HotspotReview,
@@ -43,6 +44,7 @@ from app.services import (
     citydata_service,
     hotspot_service,
     comparison_service,
+    elder_road_service,
     oecd_service,
     population_service,
     protection_map_service,
@@ -203,6 +205,12 @@ def get_zone_cameras():
 @app.get("/api/analysis/crash-detail", response_model=CrashDetail)
 def get_crash_detail():
     return analysis_service.crash_detail()
+
+
+@app.get("/api/feature/elder-road", response_model=ElderRoadFeature)
+def get_elder_road_feature():
+    """인터랙티브 특집 《길 위의 노인》 화면의 숫자·차트·지도 자료."""
+    return elder_road_service.elder_road_feature()
 
 
 @app.get("/api/cctv")

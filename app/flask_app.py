@@ -1,5 +1,6 @@
 """Flask 대시보드와 기존 API. 통계·CCTV·도시데이터 계산은 app.services를 함께 쓴다."""
 
+import json
 import os
 import re
 from pathlib import Path
@@ -375,19 +376,24 @@ def dashboard():
 def elder_road_page():
     """인터랙티브 특집 《길 위의 노인》을 독립 페이지로 제공한다.
 
-    프롤로그·에필로그의 카카오맵 로드뷰가 배포 환경의 JavaScript 키를 쓰도록
-    대시보드와 같은 방식으로 KAKAO_MAP_JS_KEY를 주입한다.
+    대시보드와 같은 방식으로 통계 API 주소(STATISTICS_API_ORIGIN)와
+    카카오맵 JavaScript 키(KAKAO_MAP_JS_KEY)를 배포 환경 값으로 바꿔 넣는다.
     """
     kakao_key = os.getenv("KAKAO_MAP_JS_KEY", "").strip()
-    if not kakao_key:
+    statistics_origin = os.getenv("STATISTICS_API_ORIGIN", "").strip().rstrip("/")
+    if not kakao_key and not statistics_origin:
         return send_from_directory(ROOT / "elder-road", "index.html")
     html = (ROOT / "elder-road" / "index.html").read_text(encoding="utf-8")
-    html = re.sub(
-        r"(https://dapi\.kakao\.com/v2/maps/sdk\.js\?appkey=)[^&\"]+",
-        lambda match: match[1] + quote(kakao_key, safe=""),
-        html,
-        count=1,
-    )
+    if statistics_origin:
+        html = html.replace('<script src="/elder-road/script.js"></script>',
+                            f'<script>window.ELDER_ROAD_API = {json.dumps(statistics_origin)};</script>\n<script src="/elder-road/script.js"></script>')
+    if kakao_key:
+        html = re.sub(
+            r"(https://dapi\.kakao\.com/v2/maps/sdk\.js\?appkey=)[^&\"]+",
+            lambda match: match[1] + quote(kakao_key, safe=""),
+            html,
+            count=1,
+        )
     return Response(html, mimetype="text/html")
 
 

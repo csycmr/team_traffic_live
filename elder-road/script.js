@@ -1,6 +1,7 @@
 /* 《길 위의 노인》 인터랙티브 특집 1버전
  * - 스크롤텔링: 고정 배경(.stage .scene)이 제자리에서 바뀌고, 글 카드(.step)가 아래에서 위로 지나간다.
- * - 데이터: /elder-road/data/story.json (scripts/build_elder_road_data.py 로 생성)
+ * - 데이터: FastAPI GET /api/feature/elder-road (app/services/elder_road_service.py가 data/ 파일에서 읽음)
+ * - 화면의 숫자는 HTML에 적지 않고 '—'로 두었다가 API 값으로 채운다.
  */
 (() => {
   'use strict';
@@ -16,7 +17,9 @@
     if (parent) parent.appendChild(n);
     return n;
   };
-  const fmt = n => n.toLocaleString('ko-KR');
+  const fmt = n => (typeof n === 'number' ? n.toLocaleString('ko-KR') : n);
+  // 배포 시 Flask가 STATISTICS_API_ORIGIN으로 바꿔 준다(대시보드와 같은 방식)
+  const API = (window.ELDER_ROAD_API || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
   /* ---------- 진행 막대 ---------- */
   addEventListener('scroll', () => {
@@ -55,7 +58,7 @@
 
   /* ---------- 프롤로그 일러스트 ---------- */
   const night = { forklift: null };
-  function drawNight() {
+  function drawNight(cs) {
     const s = $('#nightSvg'); s.innerHTML = '';
     el('rect', { width: 1600, height: 900, fill: C.k }, s);
     el('path', { d: 'M0,360 L200,250 L400,360 L600,240 L800,360 L1000,260 L1200,360 L1400,250 L1600,360 L1600,470 L0,470Z', fill: '#3a3a36' }, s);
@@ -73,8 +76,8 @@
     el('rect', { x: 31, y: -17, width: 13, height: 12, fill: C.r, opacity: .75 }, f);
     el('circle', { cx: 6, cy: -4, r: 5, fill: C.r }, f); el('circle', { cx: 21, cy: -4, r: 4, fill: C.r }, f);
     night.forklift = f;
-    text(s, 70, 140, '2021. 9. 30', 76, C.y, 900);
-    text(s, 72, 200, '서울 동대문구 경동시장 앞', 34, C.p, 500);
+    text(s, 70, 140, cs.date.replaceAll('-', '. ').replace(/\. 0/g, '. '), 76, C.y, 900);
+    text(s, 72, 200, cs.place, 34, C.p, 500);
     el('rect', { x: 1290, y: 92, width: 250, height: 46, fill: C.r }, s);
     text(s, 1415, 124, '재구성 일러스트', 24, '#fff', 700, 'middle');
   }
@@ -92,22 +95,40 @@
   const series = { years: [], cumAcc: [], cumDead: [] };
 
   function bindNumbers() {
-    const s = D.summary, a = D.anchorSeries;
-    const anchorHot = D.hotspots.find(h => h.name.startsWith('경동시장교차로'));
-    const known = a.filter(r => r.accidents != null);
+    const a = D.anchor, sm = D.summary, cr = D.crossing, cs = D.case_2021;
+    const sp = Object.fromEntries(D.walking_speeds.map(w => [w.key, w.value]));
+    const lastYear = sm.years[sm.years.length - 1];
+    const caseYear = +cs.date.slice(0, 4);
+    const [cy, cm, cd] = cs.date.split('-').map(Number);
+    const pct = r => `${r.type}(${r.percent}%)`;
+    const T = D.timeline;
     const v = {
-      anchorAcc: known.reduce((t, r) => t + r.accidents, 0),
-      anchorDead: known.reduce((t, r) => t + r.deaths, 0),
-      anchorYears: known.length,
-      anchorNearest: anchorHot ? anchorHot.nearestM : '–',
-      hotspots: s.hotspots, repeat3: s.repeat3, repeat3OutZone: s.repeat3OutZone, streak5: s.streak5,
-      zones: D.zones.length,
+      anchorName: a.name, anchorAcc: a.accidents, anchorDead: a.deaths, anchorYears: a.years_recorded, anchorYearsTotal: a.years_total,
+      anchorNearest: a.nearest_zone_m, anchorNearestName: a.nearest_zone_name, anchorStreak: a.streak,
+      anchorStreakFrom: lastYear - a.streak + 1, lastYear, yearsN: sm.years.length, repeatMin: 3,
+      hotspots: sm.hotspots, repeat3: sm.repeat3, repeat3OutZone: sm.repeat3_out_zone, streak5: sm.streak5, zones: sm.zones,
+      damageYear: sm.repeat3_damage.year,
+      caseDate: `${cy}년 ${cm}월 ${cd}일`, caseRoad: cs.road, caseSource: cs.source, caseCircumstance: cs.circumstance,
+      caseAge: cs.age, caseVehicle: cs.vehicle, yearsSince: new Date().getFullYear() - caseYear,
+      speed_general: sp.general, speed_elderly_p15: sp.elderly_p15, speed_aid: sp.aid, speedSource: D.walking_speeds_source,
+      distance: cr.distance_m, green: cr.green_s, speedGo: cr.speed_go_value, speedReturn: cr.speed_return_value,
+      extend: cr.extend_s, lpi: cr.lpi_s, crossingSource: cr.source,
+      calcText: `계산: 초속 ${cr.speed_return_value}m × ${cr.green_s}초 = ${(cr.speed_return_value * cr.green_s).toFixed(1)}m · × ${cr.green_s + cr.extend_s}초 = ${(cr.speed_return_value * (cr.green_s + cr.extend_s)).toFixed(1)}m · 보행섬이 있으면 ${cr.island_segment_m}m씩 두 번(각 ${(cr.island_segment_m / cr.speed_return_value).toFixed(1)}초).`,
+      crossingShare: D.crossing_share.value,
+      topTypes: D.facility_types.slice(0, 2).map(pct).join('·'),
+      eventsText: T.events.map(e => `${e.year}년 ${e.label}`).join(', '), eventsSource: T.source,
+      timelineSite: T.site, timelineCount: T.selected.filter(Boolean).length,
+      planSource: D.plan_2021.source, planConfirmed: `${D.plan_2021.confirmed.join('·')} ${D.plan_2021.confirmed.length}곳`,
+      srcDamage: D.sources.repeat3_damage, srcHotspots: D.sources.hotspots, srcTypes: D.sources.facility_types,
     };
     $$('[data-bind]').forEach(n => { if (v[n.dataset.bind] != null) n.textContent = fmt(v[n.dataset.bind]); });
-    let ca = 0, cd = 0;
-    for (const r of a) {
-      ca += r.accidents || 0; cd += r.deaths || 0;
-      series.years.push(r); series.cumAcc.push(ca); series.cumDead.push(cd);
+    $('#planList').innerHTML = D.plan_2021.items.map(p => `<li><b>${p.type}</b> ${p.target ? p.target + ' ' : ''}${p.count}곳</li>`).join('');
+    const srcs = [...Object.values(D.sources), D.walking_speeds_source, D.crossing.source, `${cs.source} — 기사에 없는 내용은 쓰지 않았다`, `${D.crossing_share.label}: ${D.crossing_share.source}`];
+    $('#sourceList').innerHTML = srcs.map(t => `<li>${t}</li>`).join('');
+    let ca = 0, cd2 = 0;
+    for (const r of a.series) {
+      ca += r.accidents || 0; cd2 += r.deaths || 0;
+      series.years.push(r); series.cumAcc.push(ca); series.cumDead.push(cd2);
     }
   }
 
@@ -124,33 +145,47 @@
 
   /* ---------- 카카오 로드뷰 ---------- */
   const rvs = [];
+  function rvFail(reason) {
+    console.warn('로드뷰:', reason);
+    ['rvFallback', 'rvFallback2'].forEach(id => {
+      const n = document.getElementById(id); if (!n) return;
+      n.hidden = false; const p = $('.rv-reason', n); if (p) p.textContent = `로드뷰를 불러오지 못했습니다 · ${reason}`;
+    });
+  }
   function initRoadviews() {
-    const targets = [['roadview', 'rvFallback'], ['roadview2', 'rvFallback2']];
-    const fail = () => targets.forEach(([, f]) => { const n = document.getElementById(f); if (n) n.hidden = false; });
-    if (!window.kakao || !kakao.maps) return fail();
+    const targets = ['roadview', 'roadview2'];
+    if (!window.kakao || !kakao.maps || !kakao.maps.load) return rvFail('카카오맵 SDK가 로드되지 않음(키·허용 도메인 확인)');
+    let settled = false;
+    const timer = setTimeout(() => { if (!settled) rvFail('응답 시간 초과(키·허용 도메인 확인)'); }, 8000);
     try {
       kakao.maps.load(() => {
         const pos = new kakao.maps.LatLng(D.anchor.lat, D.anchor.lng);
-        const client = new kakao.maps.RoadviewClient();
-        client.getNearestPanoId(pos, 60, panoId => {
-          if (panoId == null) return fail();
-          targets.forEach(([id], k) => {
+        new kakao.maps.RoadviewClient().getNearestPanoId(pos, 150, panoId => {
+          settled = true; clearTimeout(timer);
+          if (panoId == null) return rvFail('근처 150m 안에 로드뷰 사진이 없음');
+          targets.forEach((id, k) => {
             const rv = new kakao.maps.Roadview(document.getElementById(id));
             rv.setPanoId(panoId, pos);
             const item = { rv, ready: false, active: false, pan: k ? 180 : 0 };
-            kakao.maps.event.addListener(rv, 'init', () => { item.ready = true; rv.setViewpoint({ pan: item.pan, tilt: 0, zoom: 0 }); });
+            kakao.maps.event.addListener(rv, 'init', () => { item.ready = true; setView(item); });
             rvs.push(item);
           });
           if (!reduce) requestAnimationFrame(spin);
         });
       });
-    } catch (e) { fail(); }
+    } catch (e) { settled = true; clearTimeout(timer); rvFail(e.message); }
+  }
+  function setView(it) {
+    try {
+      const vp = kakao.maps.Viewpoint ? new kakao.maps.Viewpoint(it.pan, 0, 0) : { pan: it.pan, tilt: 0, zoom: 0 };
+      it.rv.setViewpoint(vp);
+    } catch (e) { it.ready = false; }
   }
   function spin() {
     for (const it of rvs) {
       if (!it.ready || !it.active) continue;
       it.pan = (it.pan + 0.05) % 360;
-      it.rv.setViewpoint({ pan: it.pan, tilt: 0, zoom: 0 });
+      setView(it);
     }
     requestAnimationFrame(spin);
   }
@@ -159,21 +194,22 @@
   function drawMatrix(hl) {
     const s = $('#matrixSvg'); s.innerHTML = '';
     const rows = D.hotspots.filter(h => h.streak >= 3).sort((a, b) => b.streak - a.streak || a.name.localeCompare(b.name, 'ko'));
+    const years = D.summary.years;
     const W = 1000, rowH = 28, top = 70, left = 300, cw = 118;
     s.setAttribute('viewBox', `0 0 ${W} ${top + rows.length * rowH + 40}`);
     text(s, 20, 34, '3년 이상 연속 선정된 고령 보행사고 다발지역', 22, C.k, 900);
-    ['2021', '2022', '2023', '2024', '2025'].forEach((y, j) => text(s, left + j * cw + cw / 2, top - 12, y, 15, C.g, 700, 'middle'));
+    years.map(String).forEach((y, j) => text(s, left + j * cw + cw / 2, top - 12, y, 15, C.g, 700, 'middle'));
     rows.forEach((h, i) => {
-      const dim = hl === 5 && h.streak < 5;
+      const dim = hl === 5 && h.streak < years.length;
       const g = el('g', { opacity: dim ? .25 : 1, style: 'transition:opacity .5s' }, s);
       const key = h.name.startsWith('경동시장') || h.name.startsWith('청량리');
-      text(g, 20, top + i * rowH + 19, `${h.gu} ${h.name.replace(' 부근', '')}`, 15, C.k, key ? 900 : 500);
-      h.years.forEach((v, j) => el('rect', { x: left + j * cw + 3, y: top + i * rowH + 3, width: cw - 6, height: rowH - 6, fill: v ? C.r : '#dcd6c8' }, g));
-      text(g, left + 5 * cw + 14, top + i * rowH + 19, h.inZone ? '보호구역 안' : '보호구역 밖', 13, h.inZone ? C.t : C.k, 700);
+      text(g, 20, top + i * rowH + 19, `${h.district} ${h.name}`, 15, C.k, key ? 900 : 500);
+      h.selected.forEach((v, j) => el('rect', { x: left + j * cw + 3, y: top + i * rowH + 3, width: cw - 6, height: rowH - 6, fill: v ? C.r : '#dcd6c8' }, g));
+      text(g, left + years.length * cw + 14, top + i * rowH + 19, h.overlap ? '보호구역 안' : '보호구역 밖', 13, h.overlap ? C.t : C.k, 700);
     });
     if (hl === 5) {
-      const n = rows.filter(h => h.streak === 5).length;
-      el('rect', { x: left - 2, y: top - 1, width: cw * 5 + 4, height: n * rowH + 2, fill: 'none', stroke: C.k, 'stroke-width': 3 }, s);
+      const n = rows.filter(h => h.streak === years.length).length;
+      el('rect', { x: left - 2, y: top - 1, width: cw * years.length + 4, height: n * rowH + 2, fill: 'none', stroke: C.k, 'stroke-width': 3 }, s);
     }
   }
   function drawUnits() {
@@ -183,32 +219,33 @@
     text(s, 40, 50, `${D.summary.hotspots}곳 → ${D.summary.repeat3}곳 → ${D.summary.streak5}곳`, 34, C.k, 900);
     hs.forEach((h, i) => {
       const cx = 60 + (i % 12) * 46, cy = 120 + Math.floor(i / 12) * 46;
-      el('circle', { cx, cy, r: 16, fill: h.streak === 5 ? C.r : h.streak >= 3 ? C.y : C.g }, s);
+      el('circle', { cx, cy, r: 16, fill: h.streak === D.summary.years.length ? C.r : h.streak >= 3 ? C.y : C.g }, s);
     });
-    [[C.r, `5년 연속 선정 ${D.summary.streak5}곳`], [C.y, `3년 이상 연속 ${D.summary.repeat3}곳`], [C.g, `2025년 다발지역 ${D.summary.hotspots}곳`]].forEach(([c, l], k) => {
+    [[C.r, `${D.summary.years.length}년 연속 선정 ${D.summary.streak5}곳`], [C.y, `3년 이상 연속 ${D.summary.repeat3}곳`], [C.g, `${D.summary.years[D.summary.years.length - 1]}년 다발지역 ${D.summary.hotspots}곳`]].forEach(([c, l], k) => {
       el('rect', { x: 640, y: 120 + k * 44, width: 22, height: 22, fill: c }, s);
       text(s, 674, 138 + k * 44, l, 20, C.k, 700);
     });
   }
   function drawKpi() {
-    const r = D.summary.repeat2025;
-    $('#kpi').innerHTML = `<div><b style="color:${C.k}">${fmt(r.acc)}</b><span>건의 사고</span></div><div><b style="color:${C.r}">${fmt(r.dead)}</b><span>명 사망</span></div><div><b style="color:${C.r}">${fmt(r.serious)}</b><span>명 중상</span></div>`;
+    const r = D.summary.repeat3_damage;
+    $('#kpi').innerHTML = `<div><b style="color:${C.k}">${fmt(r.accidents)}</b><span>건의 사고</span></div><div><b style="color:${C.r}">${fmt(r.deaths)}</b><span>명 사망</span></div><div><b style="color:${C.r}">${fmt(r.serious)}</b><span>명 중상</span></div>`;
   }
   function drawTimeline() {
     const s = $('#timelineSvg'); s.innerHTML = '';
     s.setAttribute('viewBox', '0 0 1000 460');
-    const x = y => 80 + (y - 2019) / 7 * 840;
+    const T = D.timeline, ys = D.summary.years;
+    const y0 = Math.min(ys[0], ...T.events.map(e => e.year)), y1 = Math.max(ys[ys.length - 1], ...T.events.map(e => e.year));
+    const x = y => 80 + (y - y0) / Math.max(1, y1 - y0) * 840;
     text(s, 40, 46, '청량리 일대 · 사고 기록과 행정 대응', 24, C.k, 900);
     el('line', { x1: 60, y1: 170, x2: 940, y2: 170, stroke: C.r, 'stroke-width': 4 }, s);
     el('line', { x1: 60, y1: 320, x2: 940, y2: 320, stroke: C.t, 'stroke-width': 4 }, s);
-    text(s, 60, 140, '청량리전통시장 부근 다발지역 선정', 16, C.r, 700);
+    text(s, 60, 140, `${T.site} 부근 다발지역 선정`, 16, C.r, 700);
     text(s, 60, 360, '행정 대응', 16, C.t, 700);
-    for (let y = 2019; y <= 2026; y++) text(s, x(y), 250, String(y), 16, C.g, 700, 'middle');
-    const cl = D.hotspots.find(h => h.name.startsWith('청량리전통시장'));
-    (cl ? cl.years : []).forEach((v, j) => { if (v) el('circle', { cx: x(2021 + j), cy: 170, r: 12, fill: C.r }, s); });
-    [[2019, '경동시장로 개선'], [2021, '별도 개선 계획'], [2024, '청과물시장 지정'], [2025, '종합개선안'], [2026, '보호구역 확대']].forEach(([y, l], k) => {
-      el('rect', { x: x(y) - 10, y: 310, width: 20, height: 20, fill: C.t }, s);
-      text(s, x(y), 400 + (k % 2) * 30, l, 15, C.k, 700, 'middle');
+    for (let y = y0; y <= y1; y++) text(s, x(y), 250, String(y), 16, C.g, 700, 'middle');
+    T.selected.forEach((v, j) => { if (v) el('circle', { cx: x(ys[j]), cy: 170, r: 12, fill: C.r }, s); });
+    T.events.forEach((e, k) => {
+      el('rect', { x: x(e.year) - 10, y: 310, width: 20, height: 20, fill: C.t }, s);
+      text(s, x(e.year), 400 + (k % 2) * 30, e.label, 15, C.k, 700, 'middle');
     });
   }
 
@@ -225,16 +262,22 @@
   }
   function drawSpeed() {
     const s = $('#speedSvg'); s.innerHTML = ''; s.setAttribute('viewBox', '0 0 1000 440');
-    const x = v => 80 + (v - .6) / (1.5 - .6) * 840;
+    const vals = D.walking_speeds.map(w => w.value);
+    const lo = Math.floor((Math.min(...vals) - .15) * 10) / 10, hi = Math.ceil((Math.max(...vals) + .15) * 10) / 10;
+    const x = v => 80 + (v - lo) / (hi - lo) * 840;
     text(s, 40, 50, '보행속도 (m/s)', 26, C.k, 900);
     el('line', { x1: 80, y1: 300, x2: 920, y2: 300, stroke: C.k, 'stroke-width': 2 }, s);
-    for (const v of [.6, .8, 1, 1.2, 1.4]) { el('line', { x1: x(v), y1: 292, x2: x(v), y2: 308, stroke: C.k }, s); text(s, x(v), 334, v.toFixed(1), 15, C.g, 700, 'middle'); }
-    [[1.34, '일반 평균', C.k, 150, 'middle'], [1.17, '고령 평균', C.k, 210, 'middle'], [.88, '고령 하위 15%', C.r, 150, 'start'], [.78, '보조기 사용', C.r, 210, 'end']].forEach(([v, l, c, ly, an]) => {
-      el('line', { x1: x(v), y1: ly + 12, x2: x(v), y2: 288, stroke: c, 'stroke-dasharray': '4 4' }, s);
-      el('circle', { cx: x(v), cy: 300, r: 13, fill: c }, s);
-      text(s, x(v), ly, `${l} ${v}`, 19, c, 900, an);
+    for (let v = lo; v <= hi + 1e-9; v += .2) { el('line', { x1: x(v), y1: 292, x2: x(v), y2: 308, stroke: C.k }, s); text(s, x(v), 334, v.toFixed(1), 15, C.g, 700, 'middle'); }
+    const sorted = [...D.walking_speeds].sort((a, b) => b.value - a.value);
+    sorted.forEach((w, i) => {
+      const slow = w.value < 1, ly = i % 2 ? 210 : 150;
+      const an = i === sorted.length - 1 ? 'end' : i === sorted.length - 2 ? 'start' : 'middle';
+      const c = slow ? C.r : C.k;
+      el('line', { x1: x(w.value), y1: ly + 12, x2: x(w.value), y2: 288, stroke: c, 'stroke-dasharray': '4 4' }, s);
+      el('circle', { cx: x(w.value), cy: 300, r: 13, fill: c }, s);
+      text(s, x(w.value), ly, `${w.label} ${w.value}`, 19, c, 900, an);
     });
-    text(s, 80, 400, '이보은·한음·김민지(2026) 실측. 개인의 능력을 이 값으로 규정하지 않는다.', 14, C.g, 500);
+    text(s, 80, 400, `${D.walking_speeds_source}. 개인의 능력을 이 값으로 규정하지 않는다.`, 14, C.g, 500);
   }
   function drawTurn() {
     const s = $('#turnSvg'); s.innerHTML = '';
@@ -249,7 +292,8 @@
     text(s, 400, 120, '충돌 지점', 22, C.y, 900);
   }
   function drawPict() {
-    $('#pict').innerHTML = Array.from({ length: 100 }, (_, i) => `<i class="${i < 32 ? 'on' : ''}"></i>`).join('');
+    const n = Math.round(D.crossing_share.value);
+    $('#pict').innerHTML = Array.from({ length: 100 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
   }
 
   /* ---------- 3부 지도 ---------- */
@@ -263,9 +307,9 @@
     s.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     const L = map.layers;
     L.gu = el('g', {}, s);
-    for (const g of D.gu) el('path', { d: 'M' + g.ring.map(c => proj(...c).map(v => v.toFixed(1)).join(',')).join('L') + 'Z', fill: C.side, stroke: C.p, 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }, L.gu);
+    for (const g of D.districts) el('path', { d: 'M' + g.ring.map(c => proj(...c).map(v => v.toFixed(1)).join(',')).join('L') + 'Z', fill: C.side, stroke: C.p, 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }, L.gu);
     L.zonePoly = el('g', {}, s);
-    for (const z of D.zonePolys) el('path', { d: 'M' + z.ring.map(c => proj(...c).map(v => v.toFixed(1)).join(',')).join('L') + 'Z', fill: C.t, opacity: .85 }, L.zonePoly);
+    for (const z of D.zone_polygons) el('path', { d: 'M' + z.ring.map(c => proj(...c).map(v => v.toFixed(1)).join(',')).join('L') + 'Z', fill: C.t, opacity: .85 }, L.zonePoly);
     L.zonePt = el('g', {}, s);
     for (const z of D.zones) { const [x, y] = proj(z.lng, z.lat); el('circle', { cx: x, cy: y, r: 3.2, fill: C.t, 'data-r': 3.2 }, L.zonePt); }
     L.hot = el('g', { style: 'transition:opacity .5s' }, s);
@@ -273,16 +317,16 @@
     for (const h of D.hotspots) {
       const [x, y] = proj(h.lng, h.lat);
       el('circle', { cx: x, cy: y, r: 5.5, fill: C.r, 'data-r': 5.5, 'data-repeat': h.streak >= 3 ? 1 : 0 }, L.hot);
-      if (h.streak >= 3) el('circle', { cx: x, cy: y, r: 11, fill: 'none', stroke: h.inZone ? C.t : C.k, 'stroke-width': 2.4, 'data-r': 11, 'data-sw': 2.4 }, L.ring);
+      if (h.streak >= 3) el('circle', { cx: x, cy: y, r: 11, fill: 'none', stroke: h.overlap ? C.t : C.k, 'stroke-width': 2.4, 'data-r': 11, 'data-sw': 2.4 }, L.ring);
     }
     L.zoom = el('g', { opacity: 0, style: 'transition:opacity .5s' }, s);
     const [ax, ay] = proj(D.anchor.lng, D.anchor.lat);
     // 가장 가까운 보호구역 경계 꼭짓점까지 선을 긋는다(표시용, 거리 값은 40번 자료)
     let best = null;
-    for (const z of D.zonePolys) for (const c of z.ring) { const [x, y] = proj(...c); const d = Math.hypot(x - ax, y - ay); if (!best || d < best.d) best = { x, y, d }; }
+    for (const z of D.zone_polygons) for (const c of z.ring) { const [x, y] = proj(...c); const d = Math.hypot(x - ax, y - ay); if (!best || d < best.d) best = { x, y, d }; }
     if (best) el('line', { x1: ax, y1: ay, x2: best.x, y2: best.y, stroke: C.k, 'stroke-width': 2, 'stroke-dasharray': '5 4', 'vector-effect': 'non-scaling-stroke' }, L.zoom);
     el('circle', { cx: ax, cy: ay, r: 9, fill: C.y, stroke: C.k, 'stroke-width': 3, 'data-r': 9, 'data-sw': 3 }, L.zoom);
-    map.label = text(L.zoom, ax + 14, ay - 14, '경동시장교차로', 18, C.k, 900);
+    map.label = text(L.zoom, ax + 14, ay - 14, D.anchor.name, 18, C.k, 900);
     map.full = [0, 0, W0, H0];
     const span = 34;
     map.zoomVb = [ax - span * 1.6, ay - span, span * 3.2, span * 2];
@@ -318,9 +362,9 @@
 
   /* ---------- 3·4부 도식 ---------- */
   function drawTypeBars() {
-    const tot = D.zoneTypes.reduce((t, r) => t + r.n, 0);
+    const types = D.facility_types;
     const cols = [C.t, C.y, C.g, C.r, '#cfc7b6', '#8f877a', '#bfb7a6'];
-    $('#typeBars').innerHTML = D.zoneTypes.slice(0, 6).map((r, i) => `<div style="flex:${r.n};background:${cols[i % cols.length]}" title="${r.type} ${r.n}곳"><span>${r.n / tot > .07 ? `${r.type} ${r.n}` : ''}</span></div>`).join('');
+    $('#typeBars').innerHTML = types.map((r, i) => `<div style="flex:${r.zones};background:${cols[i % cols.length]}" title="${r.type} ${r.zones}곳 (${r.percent}%)"><span>${r.percent > 7 ? `${r.type} ${r.zones}` : ''}</span></div>`).join('');
   }
   function box(s, x, y, w, h, fill, label, color, dash) {
     el('rect', { x, y, width: w, height: h, fill, stroke: dash ? C.k : 'none', 'stroke-dasharray': dash ? '6 4' : 'none', 'stroke-width': 2 }, s);
@@ -362,15 +406,15 @@
 
   /* ---------- 횡단 시뮬레이터 ---------- */
   class Crossing {
-    constructor(root, mode) {
-      this.root = root; this.mode = mode;
-      this.cap = mode === 'A' ? .88 : .78; this.cart = mode !== 'A';
-      this.dist = 30; this.green = 30; this.timeScale = 2; // 화면 1초 = 가상 2초
+    constructor(root, mode, cr) {
+      this.root = root; this.mode = mode; this.cr = cr;
+      this.cap = mode === 'A' ? cr.speed_go_value : cr.speed_return_value; this.cart = mode !== 'A';
+      this.dist = cr.distance_m; this.green = cr.green_s; this.timeScale = cr.time_scale; // 화면 1초 = 가상 time_scale초
       this.opts = new Set();
       this.build(); this.reset();
     }
     build() {
-      const s = el('svg', { viewBox: '0 0 1000 380', role: 'img', 'aria-label': '30m 횡단보도를 건너는 모의 화면' });
+      const s = el('svg', { viewBox: '0 0 1000 380', role: 'img', 'aria-label': `${this.dist}m 횡단보도를 건너는 모의 화면` });
       this.root.appendChild(s); this.svg = s;
       el('rect', { width: 1000, height: 380, fill: '#1c1c1b' }, s);
       for (let x = 0, i = 0; x < 1000; i++) { const w = 50 + (i * 37) % 60, h = 80 + (i * 53) % 140; el('rect', { x, y: 270 - h, width: w - 4, height: h, fill: '#262624' }, s); x += w; }
@@ -379,7 +423,7 @@
       el('rect', { x: 0, y: 300, width: this.X0, height: 80, fill: C.side }, s);
       el('rect', { x: this.X1, y: 300, width: 1000 - this.X1, height: 80, fill: C.side }, s);
       for (let i = 0; i < 15; i++) el('rect', { x: this.X0 + 8 + i * 49.5, y: 300, width: 26, height: 22, fill: C.p, opacity: .85 }, s);
-      text(s, this.X0, 350, '0m', 16, C.g, 700); text(s, this.X1, 350, '30m', 16, C.g, 700, 'end');
+      text(s, this.X0, 350, '0m', 16, C.g, 700); text(s, this.X1, 350, `${this.dist}m`, 16, C.g, 700, 'end');
       this.island = el('g', { opacity: 0 }, s);
       el('rect', { x: (this.X0 + this.X1) / 2 - 40, y: 286, width: 80, height: 18, rx: 4, fill: C.t }, this.island);
       text(this.island, (this.X0 + this.X1) / 2, 360, '보행섬', 18, C.t, 900, 'middle');
@@ -388,7 +432,7 @@
       // 신호등·시계
       el('rect', { x: 30, y: 40, width: 70, height: 130, rx: 10, fill: '#111', stroke: '#444' }, s);
       this.lr = el('circle', { cx: 65, cy: 78, r: 22 }, s); this.lg = el('circle', { cx: 65, cy: 134, r: 22 }, s);
-      this.clock = text(s, 65, 212, '30', 34, C.y, 900, 'middle');
+      this.clock = text(s, 65, 212, String(this.green), 34, C.y, 900, 'middle');
       text(s, 65, 236, '초', 14, C.g, 700, 'middle');
       this.walkG = el('g', {}, s);
       this.bracket = el('g', { opacity: 0 }, s);
@@ -424,8 +468,8 @@
       cancelAnimationFrame(this.raf);
       this.pos = 0; this.t = 0; this.effort = 0; this.running = false; this.done = false; this.locked = false; this.auto = false;
       this.phase = 1; this.waitUntil = 0; this.carX = 0; this.endedOnce = false; this.leftAtRed = null;
-      this.signal = this.green + (this.opts.has('extend') ? 6 : 0);
-      this.segment = this.opts.has('island') ? 15 : 30;
+      this.signal = this.green + (this.opts.has('extend') ? this.cr.extend_s : 0);
+      this.segment = this.opts.has('island') ? this.cr.island_segment_m : this.dist;
       if (this.tapBtn) { this.tapBtn.disabled = false; this.autoBtn.disabled = false; }
       this.msg.textContent = this.mode === 'C' ? '조건을 고르고 "다시 건너기"를 누르세요.' : '버튼(또는 스페이스바)을 빠르게 눌러 걸음을 재촉하세요.';
       this.lpiTag.textContent = '';
@@ -458,13 +502,13 @@
       if (this.waitUntil) { // 보행섬 대기
         if (performance.now() < this.waitUntil) return;
         this.waitUntil = 0; this.t = 0; this.phase = 2;
-        this.msg.textContent = '다음 신호. 남은 15m를 건넌다.';
+        this.msg.textContent = `다음 신호. 남은 ${this.dist - this.segment}m를 건넌다.`;
       }
       this.t += dt;
       if (!this.auto) this.effort = Math.max(0, this.effort - .9 * dtReal);
       const red = this.t >= this.signal;
       // LPI: 차량은 보행 신호 3초 뒤 출발
-      if (this.mode === 'C' && this.opts.has('lpi')) this.lpiTag.textContent = this.t < 3 ? '보행자 먼저 출발 · 차량 대기' : '차량 출발 · 보행자는 이미 횡단보도 안';
+      if (this.mode === 'C' && this.opts.has('lpi')) this.lpiTag.textContent = this.t < this.cr.lpi_s ? '보행자 먼저 출발 · 차량 대기' : '차량 출발 · 보행자는 이미 횡단보도 안';
       if (!red) {
         this.pos = Math.min(this.dist, this.pos + this.speed() * dt);
         const segEnd = this.phase === 1 ? this.segment : this.dist;
@@ -492,14 +536,14 @@
       if (this.tapBtn) this.tapBtn.disabled = true;
       if (ok) {
         const parts = [];
-        if (this.opts.has('extend')) parts.push('신호 6초 연장');
+        if (this.opts.has('extend')) parts.push(`신호 ${this.cr.extend_s}초 연장`);
         if (this.opts.has('island')) parts.push('보행섬');
         if (this.opts.has('lpi')) parts.push('보행자 우선 출발');
         this.msg.textContent = `끝까지 건넜다${parts.length ? ' · ' + parts.join(' + ') : ''}.`;
       } else {
         this.locked = true;
         const tip = this.mode === 'C'
-          ? (this.opts.has('extend') && !this.opts.has('island') ? ' 6초를 더해도 모자란다. 시간만으로는 닿지 않는 걸음이 있다.' : this.opts.has('lpi') && !this.opts.has('island') ? ' 우선 출발은 회전 차량을 피하게 하지만 거리를 줄이지는 않는다.' : '')
+          ? (this.opts.has('extend') && !this.opts.has('island') ? ` ${this.cr.extend_s}초를 더해도 모자란다. 시간만으로는 닿지 않는 걸음이 있다.` : this.opts.has('lpi') && !this.opts.has('island') ? ' 우선 출발은 회전 차량을 피하게 하지만 거리를 줄이지는 않는다.' : '')
           : ' 입력이 끝났다.';
         this.msg.textContent = `신호가 끝났다. 아직 길 위에 ${this.leftAtRed.toFixed(1)}m가 남았다.${tip}`;
         if (this.mode === 'B') { const a = $('#afterB'); if (a) a.hidden = false; }
@@ -533,7 +577,7 @@
 
   function initSims() {
     const sims = {};
-    $$('.sim').forEach(n => { sims[n.dataset.sim] = new Crossing(n, n.dataset.sim); });
+    $$('.sim').forEach(n => { sims[n.dataset.sim] = new Crossing(n, n.dataset.sim, D.crossing); });
     const opts = $('#optionsC');
     if (opts && sims.C) opts.addEventListener('change', () => sims.C.setOpts(new Set($$('input:checked', opts).map(i => i.value))));
   }
@@ -557,7 +601,11 @@
         if (mode === 'intro') setCounter(0);
       }
       const rvOn = (sec.dataset.stage === 'prologue' && id === 'rv') || sec.dataset.stage === 'epilogue';
-      rvs.forEach((it, k) => { it.active = rvOn && ((k === 0) === (sec.dataset.stage === 'prologue')); });
+      rvs.forEach((it, k) => {
+        const on = rvOn && ((k === 0) === (sec.dataset.stage === 'prologue'));
+        if (on && !it.active && it.ready) { try { it.rv.relayout(); } catch (e) { /* 무시 */ } }
+        it.active = on;
+      });
     };
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) activate(e.target); }), { rootMargin: '-45% 0px -45% 0px' });
     $$('.step').forEach(s => io.observe(s));
@@ -574,16 +622,16 @@
   }
 
   /* ---------- 시작 ---------- */
-  drawNight(); drawWalker(); drawSignal(); drawSpeed(); drawTurn(); drawPict(); drawPath(); drawFlow(); drawCycle();
-  initSims();
-  fetch('/elder-road/data/story.json').then(r => r.json()).then(data => {
+  drawWalker(); drawSignal(); drawTurn(); drawPath(); drawFlow(); drawCycle();
+  fetch(`${API}/api/feature/elder-road`).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(data => {
     D = data;
-    bindNumbers(); setCounter(0);
-    drawMatrix(0); drawUnits(); drawKpi(); drawTimeline(); drawMap(); drawTypeBars();
-    initScrolly(); initRoadviews();
+    bindNumbers(); setCounter(0); drawNight(D.case_2021);
+    drawMatrix(0); drawUnits(); drawKpi(); drawTimeline(); drawSpeed(); drawPict(); drawMap(); drawTypeBars();
+    initSims(); initScrolly(); initRoadviews();
   }).catch(err => {
-    console.error('story.json 로드 실패', err);
+    console.error('특집 자료(API) 로드 실패', err);
     initScrolly();
-    $('#rvFallback').hidden = false;
+    rvFail('통계 API에 연결하지 못함');
+    $$('.sim').forEach(n => { n.innerHTML = '<p class="small" style="padding:1rem;color:#A39B8D">통계 API에 연결하지 못해 시뮬레이터를 표시할 수 없습니다.</p>'; });
   });
 })();
