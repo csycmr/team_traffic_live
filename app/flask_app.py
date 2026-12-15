@@ -373,8 +373,22 @@ def dashboard():
 
 @app.get("/elder-road/")
 def elder_road_page():
-    """인터랙티브 특집 《노인의 길》을 독립 페이지로 제공한다."""
-    return send_from_directory(ROOT / "elder-road", "index.html")
+    """인터랙티브 특집 《길 위의 노인》을 독립 페이지로 제공한다.
+
+    프롤로그·에필로그의 카카오맵 로드뷰가 배포 환경의 JavaScript 키를 쓰도록
+    대시보드와 같은 방식으로 KAKAO_MAP_JS_KEY를 주입한다.
+    """
+    kakao_key = os.getenv("KAKAO_MAP_JS_KEY", "").strip()
+    if not kakao_key:
+        return send_from_directory(ROOT / "elder-road", "index.html")
+    html = (ROOT / "elder-road" / "index.html").read_text(encoding="utf-8")
+    html = re.sub(
+        r"(https://dapi\.kakao\.com/v2/maps/sdk\.js\?appkey=)[^&\"]+",
+        lambda match: match[1] + quote(kakao_key, safe=""),
+        html,
+        count=1,
+    )
+    return Response(html, mimetype="text/html")
 
 
 

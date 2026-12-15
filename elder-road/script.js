@@ -1,23 +1,589 @@
+/* 《길 위의 노인》 인터랙티브 특집 1버전
+ * - 스크롤텔링: 고정 배경(.stage .scene)이 제자리에서 바뀌고, 글 카드(.step)가 아래에서 위로 지나간다.
+ * - 데이터: /elder-road/data/story.json (scripts/build_elder_road_data.py 로 생성)
+ */
+(() => {
+  'use strict';
+  const C = { y: '#F1CC48', k: '#202020', p: '#EEEAE0', r: '#C8463D', t: '#438B85', g: '#A39B8D', road: '#2b2b29', side: '#d9d1bf' };
+  const NS = 'http://www.w3.org/2000/svg';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const el = (tag, attrs = {}, parent, text) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (text != null) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  const fmt = n => n.toLocaleString('ko-KR');
 
-const $=id=>document.getElementById(id);const ns='http://www.w3.org/2000/svg';$('dots').innerHTML=Array.from({length:100},(_,i)=>`<i class="${i<67?'red':''}"></i>`).join('');window.addEventListener('scroll',()=>{$('progress').style.width=100*scrollY/(document.documentElement.scrollHeight-innerHeight)+'%'});new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('show')}),{threshold:.15}).observe(document.querySelector('.reveal'));document.querySelectorAll('.reveal').forEach(el=>new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('show')}),{threshold:.1}).observe(el));$('speed').oninput=()=>{let v=+$('speed').value;$('speedLabel').textContent=v.toFixed(1);$('reachLabel').textContent=Math.round(v*600)+'m';$('reach').setAttribute('r',v*100)};
-const names=['은평','서대문','마포','종로','중구','용산','성북','강북','도봉','노원','동대문','중랑','성동','광진','강동','강서','양천','영등포','구로','금천','동작','관악','서초','강남','송파'];let layer=0;const cells=[];for(let i=0;i<25;i++){let r=Math.floor(i/5),c=i%5,x=42+c*67+(r%2)*12,y=20+r*54;cells.push({x,y,name:names[i],v:[(i*7+13)%25+12,(i*37+30)%170+20,(i*11+5)%17+4,(i*3)%12+1]})}const map=$('map');map.innerHTML=cells.map((p,i)=>`<polygon data-i="${i}" points="${p.x},${p.y+8} ${p.x+48},${p.y} ${p.x+67},${p.y+25} ${p.x+52},${p.y+53} ${p.x+4},${p.y+49} ${p.x-7},${p.y+25}"/><text x="${p.x+28}" y="${p.y+30}" text-anchor="middle">${p.name}</text>`).join('')+'<path d="M12 174 Q110 140 190 183 T408 166" stroke="#91b5c5" stroke-width="10" fill="none" pointer-events="none"/>'+cells.map((p,i)=>`<circle class="pin" cx="${p.x+18}" cy="${p.y+16}" r="4" fill="${i%2?'#a22f29':'#34784e'}" pointer-events="none"/>`).join('');function setLayer(n){layer=n;$('mapTitle').textContent=['고령인구 분포','사고 건수','인구 대비 사고율','보호구역 / 사고 지점'][n];map.querySelectorAll('polygon').forEach((p,i)=>{let v=cells[i].v[n],max=[37,190,21,13][n];p.style.fill=n===3?'#c8d1c5':`hsl(${n===0?42:7} 48% ${94-v/max*48}%)`});map.querySelectorAll('.pin').forEach(p=>p.style.opacity=n===3?1:0);document.querySelectorAll('[data-layer]').forEach(b=>b.classList.toggle('active',+b.dataset.layer===n));$('mapInfo').textContent='스크롤에 따라 데이터가 전환된다.'}map.querySelectorAll('polygon').forEach(p=>p.onclick=()=>{let c=cells[+p.dataset.i];$('mapInfo').textContent=c.name+'구 · 예시값 '+c.v[layer]+['%','건','건 / 1만 명','곳'][layer]});document.querySelectorAll('[data-layer]').forEach(b=>b.onclick=()=>setLayer(+b.dataset.layer));setLayer(0);new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)setLayer(+e.target.dataset.step)}),{rootMargin:'-35% 0px -35% 0px'}).observe(document.querySelector('[data-step]'));document.querySelectorAll('[data-step]').forEach(el=>new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)setLayer(+e.target.dataset.step)}),{rootMargin:'-35% 0px -35% 0px'}).observe(el));let anim;function crossing(t){$('w1').style.left=Math.min(94,94*1.2*t/24)+'%';$('w2').style.left=Math.min(94,94*+$('pace').value*t/24)+'%'}function update(){cancelAnimationFrame(anim);let p=+$('pace').value,t=+$('time').value;$('paceV').textContent=p.toFixed(1)+'m/s';$('timeV').textContent=t+'초';$('needed').textContent=(24/p).toFixed(1)+'초';$('result').textContent=p*t<24?'신호 종료 시 '+(24-p*t).toFixed(1)+'m가 남는다.':'신호 시간 안에 횡단 가능.';crossing(t)}$('pace').oninput=$('time').oninput=update;$('play').onclick=()=>{cancelAnimationFrame(anim);let start=performance.now(),t=+$('time').value;function frame(now){let elapsed=Math.min(t,(now-start)/120);crossing(elapsed);if(elapsed<t)anim=requestAnimationFrame(frame)}anim=requestAnimationFrame(frame)};update();let f=Array(7).fill(false);
-function scene(a){let w=a[2]?145:95, right=640-w;let curb=a[0]?'#c8bca0':'#827e70';return `<rect width="640" height="420" fill="#D5C8B3"/><rect x="${w}" width="${640-2*w}" height="420" fill="#343632"/><path d="M320 0V420" stroke="#e2c783" stroke-width="3" stroke-dasharray="16 12"/><path d="M${w} 0V420 M${right} 0V420" stroke="${curb}" stroke-width="12"/>${[0,1].map((side)=>{let x=side?right+15:15;return `<rect x="${x}" y="25" width="65" height="95" rx="3" fill="#DF6043"/><path d="M${x-5} 30l37-25 38 25" fill="#795d50"/><rect x="${x+20}" y="62" width="25" height="35" fill="#e8d8ae"/><rect x="${x}" y="310" width="65" height="85" fill="#829B50"/><circle cx="${x+32}" cy="280" r="23" fill="#438B85"/>`}).join('')}${a[4]?`<rect x="${w}" y="167" width="${640-2*w}" height="86" fill="#a88e73"/>`:''}${Array.from({length:Math.floor((640-2*w)/24)},(_,i)=>`<rect x="${w+8+i*24}" y="180" width="14" height="60" fill="#f5f1e4"/>`).join('')}${a[0]?`<rect x="${w-23}" y="180" width="30" height="60" fill="#E5B83F"/><rect x="${right-7}" y="180" width="30" height="60" fill="#E5B83F"/>`:''}${a[1]?'<rect x="301" y="155" width="38" height="110" rx="17" fill="#a9b994" stroke="#f4e8c8" stroke-width="4"/>':''}${a[3]?`<circle cx="${w+30}" cy="210" r="75" fill="#ffe4a0" opacity=".35"/><circle cx="${right-30}" cy="210" r="75" fill="#ffe4a0" opacity=".35"/><path d="M${w-15} 155v-50h35 M${right+15} 265v50h-35" stroke="#334b45" stroke-width="5" fill="none"/>`:''}${a[5]?'<rect x="220" y="95" width="200" height="12" fill="#d9aa64"/><circle cx="320" cy="345" r="25" fill="#eee" stroke="#b94e40" stroke-width="5"/><text x="320" y="353" text-anchor="middle" font-size="23" fill="#333">30</text>':''}<rect x="${w+45}" y="25" width="48" height="90" rx="13" fill="#5479A7"/><rect x="${w+51}" y="45" width="36" height="25" rx="5" fill="#41565c"/><rect x="${right-95}" y="305" width="48" height="90" rx="13" fill="#BD7691"/><rect x="${right-89}" y="325" width="36" height="25" rx="5" fill="#41565c"/><g transform="translate(${w-35},210)" stroke="#344c42" stroke-width="5" stroke-linecap="round"><circle cy="-17" r="7" fill="#344c42"/><path d="M0 -7v22m-12-12 12-5 12 5M0 15l-10 14m10-14 10 14" fill="none"/></g><rect x="${right+10}" y="135" width="36" height="30" rx="5" fill="#273c35"/><text x="${right+28}" y="156" fill="#a9e3a8" font-size="16" text-anchor="middle">${a[6]?35:25}</text></svg>`.replace('</svg>','')}
-function draw(){$('design').innerHTML=scene(f);$('designText').textContent=f.filter(Boolean).length+' / 7개 개선 요소 적용 · '+(f.every(Boolean)?'모두를 위한 길이 완성되었다.': '체크박스를 선택하거나 해제해 전후를 비교해 봐.');}
-$('beforeDesign').innerHTML=scene(Array(7).fill(false));document.querySelectorAll('[data-feature]').forEach(b=>b.onchange=()=>{f[+b.dataset.feature]=b.checked;draw()});draw();
+  /* ---------- 진행 막대 ---------- */
+  addEventListener('scroll', () => {
+    const h = document.documentElement.scrollHeight - innerHeight;
+    $('#progress').style.width = (h > 0 ? 100 * scrollY / h : 0) + '%';
+  }, { passive: true });
 
-function lanes(){let n=+$('lanes').value;$('lanesV').textContent=n;$('lanesDraw').innerHTML='<div></div>'.repeat(n);$('lanesTime').textContent=(n*3/.7).toFixed(1)+'초'}$('lanes').oninput=lanes;lanes();function car(){let v=+$('car').value;$('carV').textContent=v+'km/h';$('carD').textContent=(v/3.6).toFixed(1)+'m'}$('car').oninput=car;car();
-function layerMap(id,initial){let root=$(id),flags=initial.slice(),labels=['고령인구','생활시설','사고 지점','도로망','보호구역'];root.innerHTML='<div class="controls auto-legend">'+labels.map((l,i)=>`<button data-local="${i}">${l}</button>`).join('')+'</div><svg viewBox="0 0 420 300"></svg>';let s=root.querySelector('svg');function paint(){s.innerHTML=cells.map((p,i)=>`<rect x="${p.x-12}" y="${p.y}" width="59" height="49" rx="5" fill="${flags[0]?`hsl(40 45% ${95-p.v[0]}%)`:'#dedbd1'}" stroke="white"/><text x="${p.x+17}" y="${p.y+27}" font-size="10" text-anchor="middle">${p.name}</text>`).join('')+(flags[3]?'<path d="M0 150H420 M200 0V300" stroke="#888" stroke-width="5" opacity=".6"/>':'')+cells.map((p,i)=>(flags[1]&&i%3===0?`<rect x="${p.x}" y="${p.y+5}" width="7" height="7" fill="#356e9a"/>`:'')+(flags[2]&&i%2===0?`<circle cx="${p.x+30}" cy="${p.y+12}" r="5" fill="#DF6043"/>`:'')+(flags[4]&&i%4===0?`<circle cx="${p.x+12}" cy="${p.y+12}" r="13" fill="none" stroke="#37804c" stroke-width="3"/>`:'')).join('');root.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',flags[i]))}root.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{flags[i]=!flags[i];paint()});paint()}layerMap('overlap',[false,false,true,false,true]);layerMap('integrated',[true,true,true,true,true]);
+  /* ---------- 인물 실루엣 (발끝 기준) ---------- */
+  function elder(parent, x, y, s, fill, { cart = false, cane = true, bag = false } = {}) {
+    const g = el('g', { transform: `translate(${x},${y}) scale(${s})` }, parent);
+    el('circle', { cx: 0, cy: -41, r: 5, fill }, g);
+    el('path', { d: 'M-5,-35 Q2,-37 5,-30 L6,-14 L-6,-14 Q-8,-26 -5,-35Z', fill }, g);
+    el('path', { d: 'M-5,-15 L-7,0 L-3,0 L-1,-12 L1,-12 L3,0 L7,0 L5,-15Z', fill }, g);
+    if (cane && !cart) el('path', { d: 'M6,-26 L12,-25 L13,0', stroke: fill, 'stroke-width': 1.6, fill: 'none' }, g);
+    if (cart) {
+      el('path', { d: 'M6,-24 L16,-22', stroke: fill, 'stroke-width': 1.6 }, g);
+      el('rect', { x: 12, y: -21, width: 12, height: 15, rx: 1, fill }, g);
+      el('circle', { cx: 14, cy: -2.5, r: 2.4, fill }, g); el('circle', { cx: 22, cy: -2.5, r: 2.4, fill }, g);
+    }
+    if (bag) {
+      el('path', { d: 'M-6,-26 L-10,-16', stroke: fill, 'stroke-width': 1.4 }, g);
+      el('rect', { x: -15, y: -17, width: 9, height: 11, rx: 1.5, fill }, g);
+    }
+    return g;
+  }
+  function sideCar(parent, x, y, w, h, fill) {
+    const g = el('g', {}, parent);
+    el('rect', { x, y: y - h, width: w, height: h * .6, rx: 4, fill }, g);
+    el('path', { d: `M${x + w * .2},${y - h * .4} L${x + w * .32},${y - h} L${x + w * .72},${y - h} L${x + w * .85},${y - h * .4}Z`, fill }, g);
+    el('circle', { cx: x + w * .22, cy: y - 2, r: h * .17, fill }, g); el('circle', { cx: x + w * .78, cy: y - 2, r: h * .17, fill }, g);
+    return g;
+  }
+  function text(parent, x, y, s, size, fill, weight = 700, anchor = 'start') {
+    return el('text', { x, y, 'font-size': size, fill, 'font-weight': weight, 'text-anchor': anchor }, parent, s);
+  }
 
-const stories=[];
-function story(id,notes,apply){const el=$(id),sec=el.closest('section');const pin=document.createElement('div');pin.className='scroll-pin';while(sec.firstChild)pin.append(sec.firstChild);sec.append(pin);sec.classList.add('scroll-story');sec.style.height=(notes.length*70+100)+'svh';const note=document.createElement('div');note.className='scroll-note';note.setAttribute('aria-live','polite');pin.append(note);stories.push({sec,pin,note,notes,apply,last:-1});}
-function range(id,v){const e=$(id);e.value=v;e.dispatchEvent(new Event('input'));}
-story('one',['1.2m/s · 10분에 720m','0.9m/s · 10분에 540m','0.7m/s · 10분에 420m','0.4m/s · 10분에 240m'],(i)=>range('speed',[1.2,.9,.7,.4][i]));
-story('three',['출발 · 같은 24m 횡단보도','10초 경과 · 서로 다른 걸음','20초 경과 · 비교 보행자 도착','25초 · 신호 종료, 6.5m 남음','신호를 35초로 늘리면 횡단 가능'],(i)=>{range('pace',.7);range('time',i===4?35:25);crossing([0,10,20,25,35][i]);$('result').textContent=['두 보행자가 동시에 출발한다.','10초 경과','20초 경과','신호 종료 시 6.5m가 남는다.','35초 조건에서는 횡단 가능.'][i]});
-story('lanes',['2차로 · 6m','4차로 · 12m','6차로 · 18m','8차로 · 24m','10차로 · 30m'],i=>range('lanes',2+i*2));
-story('car',['20km/h · 반응거리 5.6m','30km/h · 반응거리 8.3m','50km/h · 반응거리 13.9m','60km/h · 반응거리 16.7m'],i=>range('car',[20,30,50,60][i]));
-function flagsTo(id,flags){$(id).querySelectorAll('button').forEach((b,i)=>{if(b.classList.contains('active')!==flags[i])b.click()})}
-story('overlap',['사고 지점부터 살펴본다.','보호구역을 겹쳐 본다.','생활시설까지 함께 살펴본다.'],i=>flagsTo('overlap',[false,i>=2,true,false,i>=1]));
-story('integrated',['고령인구','생활시설 추가','사고 지점 추가','도로망 추가','보호구역까지 통합'],i=>flagsTo('integrated',Array.from({length:5},(_,j)=>j<=i)));
-let queued=false;function scrollFrame(){queued=false;for(const a of stories){let r=a.sec.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;let travel=Math.max(1,r.height-a.pin.offsetHeight);let p=Math.max(0,Math.min(.9999,-r.top/travel));let i=Math.floor(p*a.notes.length);if(i!==a.last){a.last=i;a.note.textContent=a.notes[i];a.apply(i)}}}function schedule(){if(!queued){queued=true;requestAnimationFrame(scrollFrame)}}addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);schedule();
-// Animate the opening statistic once, with reduced-motion support.
-const num=document.querySelector('.number');if(num&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.disconnect();let start=performance.now();function tick(t){let p=Math.min(1,(t-start)/1000);num.textContent=(67.2*p).toFixed(1)+'%';if(p<1)requestAnimationFrame(tick)}requestAnimationFrame(tick)},{threshold:.3});io.observe(num)}
+  /* ---------- 프롤로그 일러스트 ---------- */
+  const night = { forklift: null };
+  function drawNight() {
+    const s = $('#nightSvg'); s.innerHTML = '';
+    el('rect', { width: 1600, height: 900, fill: C.k }, s);
+    el('path', { d: 'M0,360 L200,250 L400,360 L600,240 L800,360 L1000,260 L1200,360 L1400,250 L1600,360 L1600,470 L0,470Z', fill: '#3a3a36' }, s);
+    el('rect', { x: 100, y: 300, width: 300, height: 80, fill: C.y, opacity: .85 }, s);
+    el('rect', { x: 1000, y: 310, width: 350, height: 70, fill: C.y, opacity: .6 }, s);
+    el('rect', { x: 0, y: 470, width: 1600, height: 430, fill: C.road }, s);
+    el('rect', { x: 0, y: 680, width: 1600, height: 8, fill: C.y, opacity: .8 }, s);
+    for (let i = 0; i < 6; i++) el('rect', { x: 650 + i * 52, y: 490, width: 30, height: 400, fill: C.p, opacity: .88 }, s);
+    for (const x of [130, 370, 1000, 1240]) sideCar(s, x, 620, 220, 110, '#121212');
+    elder(s, 790, 620, 3.1, C.y, { bag: true });
+    const f = el('g', { transform: 'translate(1080,860) scale(4.5)', opacity: 0, style: 'transition:opacity .6s' }, s);
+    el('rect', { x: 0, y: -22, width: 26, height: 14, fill: C.r }, f);
+    el('path', { d: 'M4,-22 L6,-36 L20,-36 L22,-22', stroke: C.r, 'stroke-width': 2.2, fill: 'none' }, f);
+    el('rect', { x: 26, y: -40, width: 3, height: 38, fill: C.r }, f); el('rect', { x: 29, y: -5, width: 16, height: 3, fill: C.r }, f);
+    el('rect', { x: 31, y: -17, width: 13, height: 12, fill: C.r, opacity: .75 }, f);
+    el('circle', { cx: 6, cy: -4, r: 5, fill: C.r }, f); el('circle', { cx: 21, cy: -4, r: 4, fill: C.r }, f);
+    night.forklift = f;
+    text(s, 70, 140, '2021. 9. 30', 76, C.y, 900);
+    text(s, 72, 200, '서울 동대문구 경동시장 앞', 34, C.p, 500);
+    el('rect', { x: 1290, y: 92, width: 250, height: 46, fill: C.r }, s);
+    text(s, 1415, 124, '재구성 일러스트', 24, '#fff', 700, 'middle');
+  }
+  function drawWalker() {
+    const s = $('#walkerSvg'); s.innerHTML = '';
+    el('rect', { width: 1600, height: 900, fill: C.k }, s);
+    el('rect', { x: 0, y: 700, width: 1600, height: 200, fill: '#2b2b29' }, s);
+    for (let i = 0; i < 9; i++) el('rect', { x: 980 + i * 60, y: 712, width: 34, height: 40, fill: C.p, opacity: .7 }, s);
+    elder(s, 1200, 700, 7, C.y, { cart: true });
+    text(s, 1200, 800, '동행 인물 · 섭외 후 사진·영상으로 교체', 26, C.g, 500, 'middle');
+  }
+
+  /* ---------- 데이터 ---------- */
+  let D = null;
+  const series = { years: [], cumAcc: [], cumDead: [] };
+
+  function bindNumbers() {
+    const s = D.summary, a = D.anchorSeries;
+    const anchorHot = D.hotspots.find(h => h.name.startsWith('경동시장교차로'));
+    const known = a.filter(r => r.accidents != null);
+    const v = {
+      anchorAcc: known.reduce((t, r) => t + r.accidents, 0),
+      anchorDead: known.reduce((t, r) => t + r.deaths, 0),
+      anchorYears: known.length,
+      anchorNearest: anchorHot ? anchorHot.nearestM : '–',
+      hotspots: s.hotspots, repeat3: s.repeat3, repeat3OutZone: s.repeat3OutZone, streak5: s.streak5,
+      zones: D.zones.length,
+    };
+    $$('[data-bind]').forEach(n => { if (v[n.dataset.bind] != null) n.textContent = fmt(v[n.dataset.bind]); });
+    let ca = 0, cd = 0;
+    for (const r of a) {
+      ca += r.accidents || 0; cd += r.deaths || 0;
+      series.years.push(r); series.cumAcc.push(ca); series.cumDead.push(cd);
+    }
+  }
+
+  /* ---------- 카운터 ---------- */
+  function setCounter(i) {
+    const r = series.years[i]; if (!r) return;
+    $('#cYear').textContent = r.year;
+    $('#cAcc').textContent = series.cumAcc[i];
+    $('#cDeath').textContent = series.cumDead[i];
+    $('#cNote').textContent = r.accidents == null
+      ? `${r.year}년: 다발지역으로 선정되지 않은 해 (기록 없음)`
+      : `${r.year}년: 사고 ${r.accidents}건 · 사망 ${r.deaths}명 · ${r.spots.join(', ')}`;
+  }
+
+  /* ---------- 카카오 로드뷰 ---------- */
+  const rvs = [];
+  function initRoadviews() {
+    const targets = [['roadview', 'rvFallback'], ['roadview2', 'rvFallback2']];
+    const fail = () => targets.forEach(([, f]) => { const n = document.getElementById(f); if (n) n.hidden = false; });
+    if (!window.kakao || !kakao.maps) return fail();
+    try {
+      kakao.maps.load(() => {
+        const pos = new kakao.maps.LatLng(D.anchor.lat, D.anchor.lng);
+        const client = new kakao.maps.RoadviewClient();
+        client.getNearestPanoId(pos, 60, panoId => {
+          if (panoId == null) return fail();
+          targets.forEach(([id], k) => {
+            const rv = new kakao.maps.Roadview(document.getElementById(id));
+            rv.setPanoId(panoId, pos);
+            const item = { rv, ready: false, active: false, pan: k ? 180 : 0 };
+            kakao.maps.event.addListener(rv, 'init', () => { item.ready = true; rv.setViewpoint({ pan: item.pan, tilt: 0, zoom: 0 }); });
+            rvs.push(item);
+          });
+          if (!reduce) requestAnimationFrame(spin);
+        });
+      });
+    } catch (e) { fail(); }
+  }
+  function spin() {
+    for (const it of rvs) {
+      if (!it.ready || !it.active) continue;
+      it.pan = (it.pan + 0.05) % 360;
+      it.rv.setViewpoint({ pan: it.pan, tilt: 0, zoom: 0 });
+    }
+    requestAnimationFrame(spin);
+  }
+
+  /* ---------- 1부 차트 ---------- */
+  function drawMatrix(hl) {
+    const s = $('#matrixSvg'); s.innerHTML = '';
+    const rows = D.hotspots.filter(h => h.streak >= 3).sort((a, b) => b.streak - a.streak || a.name.localeCompare(b.name, 'ko'));
+    const W = 1000, rowH = 28, top = 70, left = 300, cw = 118;
+    s.setAttribute('viewBox', `0 0 ${W} ${top + rows.length * rowH + 40}`);
+    text(s, 20, 34, '3년 이상 연속 선정된 고령 보행사고 다발지역', 22, C.k, 900);
+    ['2021', '2022', '2023', '2024', '2025'].forEach((y, j) => text(s, left + j * cw + cw / 2, top - 12, y, 15, C.g, 700, 'middle'));
+    rows.forEach((h, i) => {
+      const dim = hl === 5 && h.streak < 5;
+      const g = el('g', { opacity: dim ? .25 : 1, style: 'transition:opacity .5s' }, s);
+      const key = h.name.startsWith('경동시장') || h.name.startsWith('청량리');
+      text(g, 20, top + i * rowH + 19, `${h.gu} ${h.name.replace(' 부근', '')}`, 15, C.k, key ? 900 : 500);
+      h.years.forEach((v, j) => el('rect', { x: left + j * cw + 3, y: top + i * rowH + 3, width: cw - 6, height: rowH - 6, fill: v ? C.r : '#dcd6c8' }, g));
+      text(g, left + 5 * cw + 14, top + i * rowH + 19, h.inZone ? '보호구역 안' : '보호구역 밖', 13, h.inZone ? C.t : C.k, 700);
+    });
+    if (hl === 5) {
+      const n = rows.filter(h => h.streak === 5).length;
+      el('rect', { x: left - 2, y: top - 1, width: cw * 5 + 4, height: n * rowH + 2, fill: 'none', stroke: C.k, 'stroke-width': 3 }, s);
+    }
+  }
+  function drawUnits() {
+    const s = $('#unitsSvg'); s.innerHTML = '';
+    s.setAttribute('viewBox', '0 0 1000 520');
+    const hs = [...D.hotspots].sort((a, b) => b.streak - a.streak);
+    text(s, 40, 50, `${D.summary.hotspots}곳 → ${D.summary.repeat3}곳 → ${D.summary.streak5}곳`, 34, C.k, 900);
+    hs.forEach((h, i) => {
+      const cx = 60 + (i % 12) * 46, cy = 120 + Math.floor(i / 12) * 46;
+      el('circle', { cx, cy, r: 16, fill: h.streak === 5 ? C.r : h.streak >= 3 ? C.y : C.g }, s);
+    });
+    [[C.r, `5년 연속 선정 ${D.summary.streak5}곳`], [C.y, `3년 이상 연속 ${D.summary.repeat3}곳`], [C.g, `2025년 다발지역 ${D.summary.hotspots}곳`]].forEach(([c, l], k) => {
+      el('rect', { x: 640, y: 120 + k * 44, width: 22, height: 22, fill: c }, s);
+      text(s, 674, 138 + k * 44, l, 20, C.k, 700);
+    });
+  }
+  function drawKpi() {
+    const r = D.summary.repeat2025;
+    $('#kpi').innerHTML = `<div><b style="color:${C.k}">${fmt(r.acc)}</b><span>건의 사고</span></div><div><b style="color:${C.r}">${fmt(r.dead)}</b><span>명 사망</span></div><div><b style="color:${C.r}">${fmt(r.serious)}</b><span>명 중상</span></div>`;
+  }
+  function drawTimeline() {
+    const s = $('#timelineSvg'); s.innerHTML = '';
+    s.setAttribute('viewBox', '0 0 1000 460');
+    const x = y => 80 + (y - 2019) / 7 * 840;
+    text(s, 40, 46, '청량리 일대 · 사고 기록과 행정 대응', 24, C.k, 900);
+    el('line', { x1: 60, y1: 170, x2: 940, y2: 170, stroke: C.r, 'stroke-width': 4 }, s);
+    el('line', { x1: 60, y1: 320, x2: 940, y2: 320, stroke: C.t, 'stroke-width': 4 }, s);
+    text(s, 60, 140, '청량리전통시장 부근 다발지역 선정', 16, C.r, 700);
+    text(s, 60, 360, '행정 대응', 16, C.t, 700);
+    for (let y = 2019; y <= 2026; y++) text(s, x(y), 250, String(y), 16, C.g, 700, 'middle');
+    const cl = D.hotspots.find(h => h.name.startsWith('청량리전통시장'));
+    (cl ? cl.years : []).forEach((v, j) => { if (v) el('circle', { cx: x(2021 + j), cy: 170, r: 12, fill: C.r }, s); });
+    [[2019, '경동시장로 개선'], [2021, '별도 개선 계획'], [2024, '청과물시장 지정'], [2025, '종합개선안'], [2026, '보호구역 확대']].forEach(([y, l], k) => {
+      el('rect', { x: x(y) - 10, y: 310, width: 20, height: 20, fill: C.t }, s);
+      text(s, x(y), 400 + (k % 2) * 30, l, 15, C.k, 700, 'middle');
+    });
+  }
+
+  /* ---------- 2부 차트 ---------- */
+  function drawSignal() {
+    const s = $('#signalSvg'); s.innerHTML = ''; s.setAttribute('viewBox', '0 0 1000 480');
+    text(s, 40, 50, '보행신호는 어떻게 정해지나', 26, C.k, 900);
+    el('rect', { x: 60, y: 120, width: 300, height: 70, fill: '#4caf50' }, s); text(s, 210, 164, '녹색 고정', 22, '#fff', 900, 'middle');
+    el('rect', { x: 360, y: 120, width: 560, height: 70, fill: '#4caf50', opacity: .45 }, s); text(s, 640, 164, '녹색 점멸 = 횡단거리 ÷ 산정 보행속도', 22, C.k, 900, 'middle');
+    text(s, 60, 260, '산정 속도로 걷는 사람', 18, C.k, 700); el('rect', { x: 360, y: 240, width: 560, height: 26, fill: C.k }, s);
+    text(s, 60, 330, '더 느린 걸음', 18, C.r, 900); el('rect', { x: 360, y: 310, width: 560, height: 26, fill: C.r, opacity: .9 }, s);
+    el('rect', { x: 920, y: 310, width: 70, height: 26, fill: C.r, opacity: .35 }, s); text(s, 980, 370, '시간이 모자란다', 18, C.r, 900, 'end');
+    text(s, 60, 440, '* 실제 산정 속도와 녹색 고정 시간은 지침 원문·현장 운영값으로 교체', 14, C.g, 500);
+  }
+  function drawSpeed() {
+    const s = $('#speedSvg'); s.innerHTML = ''; s.setAttribute('viewBox', '0 0 1000 440');
+    const x = v => 80 + (v - .6) / (1.5 - .6) * 840;
+    text(s, 40, 50, '보행속도 (m/s)', 26, C.k, 900);
+    el('line', { x1: 80, y1: 300, x2: 920, y2: 300, stroke: C.k, 'stroke-width': 2 }, s);
+    for (const v of [.6, .8, 1, 1.2, 1.4]) { el('line', { x1: x(v), y1: 292, x2: x(v), y2: 308, stroke: C.k }, s); text(s, x(v), 334, v.toFixed(1), 15, C.g, 700, 'middle'); }
+    [[1.34, '일반 평균', C.k, 150, 'middle'], [1.17, '고령 평균', C.k, 210, 'middle'], [.88, '고령 하위 15%', C.r, 150, 'start'], [.78, '보조기 사용', C.r, 210, 'end']].forEach(([v, l, c, ly, an]) => {
+      el('line', { x1: x(v), y1: ly + 12, x2: x(v), y2: 288, stroke: c, 'stroke-dasharray': '4 4' }, s);
+      el('circle', { cx: x(v), cy: 300, r: 13, fill: c }, s);
+      text(s, x(v), ly, `${l} ${v}`, 19, c, 900, an);
+    });
+    text(s, 80, 400, '이보은·한음·김민지(2026) 실측. 개인의 능력을 이 값으로 규정하지 않는다.', 14, C.g, 500);
+  }
+  function drawTurn() {
+    const s = $('#turnSvg'); s.innerHTML = '';
+    el('rect', { width: 640, height: 360, fill: C.road }, s);
+    for (const [x, y] of [[0, 0], [420, 0], [0, 240], [420, 240]]) el('rect', { x, y, width: 220, height: 120, fill: C.side }, s);
+    for (let i = 0; i < 7; i++) el('rect', { x: 228, y: 128 + i * 16, width: 184, height: 8, fill: C.p, opacity: .85 }, s);
+    el('path', { d: 'M300,360 L300,280 Q300,180 400,178 L640,178', stroke: C.r, 'stroke-width': 7, fill: 'none' }, s);
+    const car = el('g', { transform: 'translate(300,320)' }, s);
+    el('rect', { x: -16, y: -26, width: 32, height: 52, rx: 8, fill: C.y }, car);
+    elder(s, 350, 232, 1.4, C.p);
+    el('circle', { cx: 362, cy: 184, r: 22, fill: 'none', stroke: C.y, 'stroke-width': 5 }, s);
+    text(s, 400, 120, '충돌 지점', 22, C.y, 900);
+  }
+  function drawPict() {
+    $('#pict').innerHTML = Array.from({ length: 100 }, (_, i) => `<i class="${i < 32 ? 'on' : ''}"></i>`).join('');
+  }
+
+  /* ---------- 3부 지도 ---------- */
+  const map = { vb: null, target: null, mode: 'zones', layers: {} };
+  const BOUNDS = { minLng: 126.76, maxLng: 127.19, minLat: 37.42, maxLat: 37.705 };
+  const KX = Math.cos(37.56 * Math.PI / 180);
+  const W0 = (BOUNDS.maxLng - BOUNDS.minLng) * KX * 2000, H0 = (BOUNDS.maxLat - BOUNDS.minLat) * 2000;
+  const proj = (lng, lat) => [(lng - BOUNDS.minLng) * KX * 2000, (BOUNDS.maxLat - lat) * 2000];
+  function drawMap() {
+    const s = $('#mapSvg'); s.innerHTML = '';
+    s.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    const L = map.layers;
+    L.gu = el('g', {}, s);
+    for (const g of D.gu) el('path', { d: 'M' + g.ring.map(c => proj(...c).map(v => v.toFixed(1)).join(',')).join('L') + 'Z', fill: C.side, stroke: C.p, 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }, L.gu);
+    L.zonePoly = el('g', {}, s);
+    for (const z of D.zonePolys) el('path', { d: 'M' + z.ring.map(c => proj(...c).map(v => v.toFixed(1)).join(',')).join('L') + 'Z', fill: C.t, opacity: .85 }, L.zonePoly);
+    L.zonePt = el('g', {}, s);
+    for (const z of D.zones) { const [x, y] = proj(z.lng, z.lat); el('circle', { cx: x, cy: y, r: 3.2, fill: C.t, 'data-r': 3.2 }, L.zonePt); }
+    L.hot = el('g', { style: 'transition:opacity .5s' }, s);
+    L.ring = el('g', { style: 'transition:opacity .5s' }, s);
+    for (const h of D.hotspots) {
+      const [x, y] = proj(h.lng, h.lat);
+      el('circle', { cx: x, cy: y, r: 5.5, fill: C.r, 'data-r': 5.5, 'data-repeat': h.streak >= 3 ? 1 : 0 }, L.hot);
+      if (h.streak >= 3) el('circle', { cx: x, cy: y, r: 11, fill: 'none', stroke: h.inZone ? C.t : C.k, 'stroke-width': 2.4, 'data-r': 11, 'data-sw': 2.4 }, L.ring);
+    }
+    L.zoom = el('g', { opacity: 0, style: 'transition:opacity .5s' }, s);
+    const [ax, ay] = proj(D.anchor.lng, D.anchor.lat);
+    // 가장 가까운 보호구역 경계 꼭짓점까지 선을 긋는다(표시용, 거리 값은 40번 자료)
+    let best = null;
+    for (const z of D.zonePolys) for (const c of z.ring) { const [x, y] = proj(...c); const d = Math.hypot(x - ax, y - ay); if (!best || d < best.d) best = { x, y, d }; }
+    if (best) el('line', { x1: ax, y1: ay, x2: best.x, y2: best.y, stroke: C.k, 'stroke-width': 2, 'stroke-dasharray': '5 4', 'vector-effect': 'non-scaling-stroke' }, L.zoom);
+    el('circle', { cx: ax, cy: ay, r: 9, fill: C.y, stroke: C.k, 'stroke-width': 3, 'data-r': 9, 'data-sw': 3 }, L.zoom);
+    map.label = text(L.zoom, ax + 14, ay - 14, '경동시장교차로', 18, C.k, 900);
+    map.full = [0, 0, W0, H0];
+    const span = 34;
+    map.zoomVb = [ax - span * 1.6, ay - span, span * 3.2, span * 2];
+    setVb(map.full);
+    $('#mapLegend').innerHTML = `<span><i style="background:${C.t}"></i>노인보호구역</span><span><i style="background:${C.r};border-radius:50%"></i>고령 보행사고 다발지역(2025)</span><span><i style="border:2px solid ${C.k};border-radius:50%"></i>3년 이상 연속</span>`;
+  }
+  function setVb(vb) {
+    map.vb = vb;
+    const s = $('#mapSvg'); s.setAttribute('viewBox', vb.map(v => v.toFixed(2)).join(' '));
+    const k = vb[2] / W0; // 확대할수록 점이 커지지 않게
+    $$('[data-r]', s).forEach(c => c.setAttribute('r', c.dataset.r * k * 1.6));
+    $$('[data-sw]', s).forEach(c => c.setAttribute('stroke-width', c.dataset.sw * k * 1.6));
+    if (map.label) { map.label.setAttribute('font-size', 18 * k * 1.6); }
+  }
+  function animateVb(to) {
+    const from = map.vb.slice(); const t0 = performance.now(); const dur = reduce ? 0 : 900;
+    const step = now => {
+      const p = dur ? Math.min(1, (now - t0) / dur) : 1; const e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      setVb(from.map((v, i) => v + (to[i] - v) * e));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function setMapMode(mode) {
+    if (map.mode === mode) return; map.mode = mode;
+    const L = map.layers;
+    L.hot.style.opacity = mode === 'zones' ? 0 : 1;
+    L.ring.style.opacity = mode === 'repeat' || mode === 'zoom' ? 1 : 0;
+    $$('circle', L.hot).forEach(c => c.setAttribute('opacity', mode === 'repeat' && c.dataset.repeat === '0' ? .25 : 1));
+    L.zoom.style.opacity = mode === 'zoom' ? 1 : 0;
+    animateVb(mode === 'zoom' ? map.zoomVb : map.full);
+  }
+
+  /* ---------- 3·4부 도식 ---------- */
+  function drawTypeBars() {
+    const tot = D.zoneTypes.reduce((t, r) => t + r.n, 0);
+    const cols = [C.t, C.y, C.g, C.r, '#cfc7b6', '#8f877a', '#bfb7a6'];
+    $('#typeBars').innerHTML = D.zoneTypes.slice(0, 6).map((r, i) => `<div style="flex:${r.n};background:${cols[i % cols.length]}" title="${r.type} ${r.n}곳"><span>${r.n / tot > .07 ? `${r.type} ${r.n}` : ''}</span></div>`).join('');
+  }
+  function box(s, x, y, w, h, fill, label, color, dash) {
+    el('rect', { x, y, width: w, height: h, fill, stroke: dash ? C.k : 'none', 'stroke-dasharray': dash ? '6 4' : 'none', 'stroke-width': 2 }, s);
+    label.split('\n').forEach((l, i, a) => text(s, x + w / 2, y + h / 2 + 7 + (i - (a.length - 1) / 2) * 24, l, 19, color, 900, 'middle'));
+  }
+  function arrow(s, x1, y1, x2, y2, dash) {
+    el('line', { x1, y1, x2, y2, stroke: C.k, 'stroke-width': 3, 'stroke-dasharray': dash ? '6 5' : 'none' }, s);
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    el('path', { d: `M${x2},${y2} L${x2 - 12 * Math.cos(a - .45)},${y2 - 12 * Math.sin(a - .45)} L${x2 - 12 * Math.cos(a + .45)},${y2 - 12 * Math.sin(a + .45)}Z`, fill: C.k }, s);
+  }
+  function drawPath() {
+    const s = $('#pathSvg'); s.innerHTML = '';
+    box(s, 20, 50, 190, 70, C.t, '시설 신청', '#fff');
+    box(s, 20, 220, 190, 70, C.side, '행정 직접 지정', C.k, true);
+    box(s, 280, 135, 150, 80, C.k, '지자체 검토', C.y);
+    box(s, 480, 135, 140, 80, C.y, '지정', C.k);
+    arrow(s, 210, 85, 278, 160); arrow(s, 210, 255, 278, 195, true); arrow(s, 430, 175, 478, 175);
+    text(s, 20, 335, '사고 기록은 어디에서 반영되나?', 18, C.r, 900);
+  }
+  function drawFlow() {
+    const s = $('#flowSvg'); s.innerHTML = '';
+    text(s, 20, 40, '지금', 18, C.g, 900);
+    box(s, 20, 55, 260, 70, C.t, '시설 신청', '#fff'); arrow(s, 280, 90, 350, 90); box(s, 352, 55, 268, 70, C.y, '보호구역 지정', C.k);
+    text(s, 20, 175, '제안', 18, C.r, 900);
+    box(s, 20, 190, 180, 80, C.t, '시설 신청', '#fff'); arrow(s, 200, 230, 226, 230);
+    box(s, 228, 190, 200, 80, C.r, '3년 연속\n다발지역 검토', '#fff'); arrow(s, 428, 230, 452, 230);
+    box(s, 454, 190, 166, 80, C.y, '지정·개선', C.k);
+  }
+  function drawCycle() {
+    const s = $('#cycleSvg'); s.innerHTML = '';
+    el('circle', { cx: 320, cy: 190, r: 120, fill: 'none', stroke: C.k, 'stroke-width': 4, 'stroke-dasharray': '16 10' }, s);
+    [['다발지역 선정', -90, C.r, '#fff'], ['현장 진단·조치', 30, C.y, C.k], ['효과 재평가·공개', 150, C.t, '#fff']].forEach(([l, a, f, c]) => {
+      const x = 320 + 120 * Math.cos(a * Math.PI / 180), y = 190 + 120 * Math.sin(a * Math.PI / 180);
+      box(s, x - 105, y - 28, 210, 56, f, l, c);
+    });
+    el('line', { x1: 410, y1: 300, x2: 450, y2: 260, stroke: C.r, 'stroke-width': 8 }, s);
+    el('line', { x1: 410, y1: 260, x2: 450, y2: 300, stroke: C.r, 'stroke-width': 8 }, s);
+  }
+
+  /* ---------- 횡단 시뮬레이터 ---------- */
+  class Crossing {
+    constructor(root, mode) {
+      this.root = root; this.mode = mode;
+      this.cap = mode === 'A' ? .88 : .78; this.cart = mode !== 'A';
+      this.dist = 30; this.green = 30; this.timeScale = 2; // 화면 1초 = 가상 2초
+      this.opts = new Set();
+      this.build(); this.reset();
+    }
+    build() {
+      const s = el('svg', { viewBox: '0 0 1000 380', role: 'img', 'aria-label': '30m 횡단보도를 건너는 모의 화면' });
+      this.root.appendChild(s); this.svg = s;
+      el('rect', { width: 1000, height: 380, fill: '#1c1c1b' }, s);
+      for (let x = 0, i = 0; x < 1000; i++) { const w = 50 + (i * 37) % 60, h = 80 + (i * 53) % 140; el('rect', { x, y: 270 - h, width: w - 4, height: h, fill: '#262624' }, s); x += w; }
+      el('rect', { x: 0, y: 270, width: 1000, height: 110, fill: '#2f2f2c' }, s);
+      this.X0 = 130; this.X1 = 870;
+      el('rect', { x: 0, y: 300, width: this.X0, height: 80, fill: C.side }, s);
+      el('rect', { x: this.X1, y: 300, width: 1000 - this.X1, height: 80, fill: C.side }, s);
+      for (let i = 0; i < 15; i++) el('rect', { x: this.X0 + 8 + i * 49.5, y: 300, width: 26, height: 22, fill: C.p, opacity: .85 }, s);
+      text(s, this.X0, 350, '0m', 16, C.g, 700); text(s, this.X1, 350, '30m', 16, C.g, 700, 'end');
+      this.island = el('g', { opacity: 0 }, s);
+      el('rect', { x: (this.X0 + this.X1) / 2 - 40, y: 286, width: 80, height: 18, rx: 4, fill: C.t }, this.island);
+      text(this.island, (this.X0 + this.X1) / 2, 360, '보행섬', 18, C.t, 900, 'middle');
+      this.car = el('g', {}, s); sideCar(this.car, 0, 0, 130, 56, '#111');
+      this.carShade = el('rect', { x: 0, y: -56, width: 130, height: 34, fill: C.r, opacity: 0 }, this.car);
+      // 신호등·시계
+      el('rect', { x: 30, y: 40, width: 70, height: 130, rx: 10, fill: '#111', stroke: '#444' }, s);
+      this.lr = el('circle', { cx: 65, cy: 78, r: 22 }, s); this.lg = el('circle', { cx: 65, cy: 134, r: 22 }, s);
+      this.clock = text(s, 65, 212, '30', 34, C.y, 900, 'middle');
+      text(s, 65, 236, '초', 14, C.g, 700, 'middle');
+      this.walkG = el('g', {}, s);
+      this.bracket = el('g', { opacity: 0 }, s);
+      this.bLine = el('line', { y1: 210, y2: 210, x2: this.X1, stroke: C.r, 'stroke-width': 4 }, this.bracket);
+      this.bL = el('line', { y1: 196, y2: 224, stroke: C.r, 'stroke-width': 4 }, this.bracket);
+      el('line', { x1: this.X1, x2: this.X1, y1: 196, y2: 224, stroke: C.r, 'stroke-width': 4 }, this.bracket);
+      this.bText = text(this.bracket, 0, 186, '', 34, C.r, 900, 'middle');
+      this.lpiTag = text(s, 500, 60, '', 22, C.y, 900, 'middle');
+      // 조작부
+      const bar = document.createElement('div'); bar.className = 'sim-bar'; this.root.appendChild(bar);
+      if (this.mode !== 'C') {
+        this.tapBtn = Object.assign(document.createElement('button'), { className: 'tap', type: 'button', textContent: '걸음 재촉하기 ▶' });
+        this.tapBtn.setAttribute('aria-describedby', 'tapHelp' + this.mode);
+        bar.appendChild(this.tapBtn);
+        this.tapBtn.addEventListener('pointerdown', e => { e.preventDefault(); this.tap(); });
+        this.tapBtn.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.tap(); } });
+        this.autoBtn = Object.assign(document.createElement('button'), { className: 'ghost', type: 'button', textContent: '자동으로 보기' });
+        this.autoBtn.addEventListener('click', () => { this.auto = true; this.start(); });
+        bar.appendChild(this.autoBtn);
+      } else {
+        this.playBtn = Object.assign(document.createElement('button'), { className: 'tap', type: 'button', textContent: '다시 건너기 ▶' });
+        this.playBtn.addEventListener('click', () => { this.reset(); this.auto = true; this.start(); });
+        bar.appendChild(this.playBtn);
+      }
+      this.resetBtn = Object.assign(document.createElement('button'), { className: 'ghost', type: 'button', textContent: '처음부터' });
+      this.resetBtn.addEventListener('click', () => this.reset());
+      bar.appendChild(this.resetBtn);
+      this.msg = document.createElement('p'); this.msg.className = 'msg'; this.msg.setAttribute('aria-live', 'polite'); this.msg.id = 'tapHelp' + this.mode;
+      bar.appendChild(this.msg);
+    }
+    setOpts(set) { this.opts = set; this.island.setAttribute('opacity', set.has('island') ? 1 : 0); this.reset(); }
+    reset() {
+      cancelAnimationFrame(this.raf);
+      this.pos = 0; this.t = 0; this.effort = 0; this.running = false; this.done = false; this.locked = false; this.auto = false;
+      this.phase = 1; this.waitUntil = 0; this.carX = 0; this.endedOnce = false; this.leftAtRed = null;
+      this.signal = this.green + (this.opts.has('extend') ? 6 : 0);
+      this.segment = this.opts.has('island') ? 15 : 30;
+      if (this.tapBtn) { this.tapBtn.disabled = false; this.autoBtn.disabled = false; }
+      this.msg.textContent = this.mode === 'C' ? '조건을 고르고 "다시 건너기"를 누르세요.' : '버튼(또는 스페이스바)을 빠르게 눌러 걸음을 재촉하세요.';
+      this.lpiTag.textContent = '';
+      if (this.mode === 'B') { const a = $('#afterB'); if (a) a.hidden = true; }
+      this.render();
+    }
+    tap() {
+      if (this.locked || this.done) return;
+      if (!this.running) this.start();
+      this.effort = Math.min(1, this.effort + .22);
+    }
+    start() {
+      if (this.running) return;
+      this.running = true; this.last = performance.now();
+      if (this.autoBtn) this.autoBtn.disabled = true;
+      const loop = now => {
+        const dt = Math.min(.05, (now - this.last) / 1000); this.last = now;
+        this.step(dt);
+        this.render();
+        if (this.running) this.raf = requestAnimationFrame(loop);
+      };
+      this.raf = requestAnimationFrame(loop);
+    }
+    speed() {
+      if (this.auto) return this.cap;
+      return this.cap * (.25 + .75 * this.effort);
+    }
+    step(dtReal) {
+      const dt = dtReal * this.timeScale;
+      if (this.waitUntil) { // 보행섬 대기
+        if (performance.now() < this.waitUntil) return;
+        this.waitUntil = 0; this.t = 0; this.phase = 2;
+        this.msg.textContent = '다음 신호. 남은 15m를 건넌다.';
+      }
+      this.t += dt;
+      if (!this.auto) this.effort = Math.max(0, this.effort - .9 * dtReal);
+      const red = this.t >= this.signal;
+      // LPI: 차량은 보행 신호 3초 뒤 출발
+      if (this.mode === 'C' && this.opts.has('lpi')) this.lpiTag.textContent = this.t < 3 ? '보행자 먼저 출발 · 차량 대기' : '차량 출발 · 보행자는 이미 횡단보도 안';
+      if (!red) {
+        this.pos = Math.min(this.dist, this.pos + this.speed() * dt);
+        const segEnd = this.phase === 1 ? this.segment : this.dist;
+        if (this.segment < this.dist && this.phase === 1 && this.pos >= segEnd) {
+          this.pos = segEnd; this.waitUntil = performance.now() + 1400;
+          this.msg.textContent = `보행섬 도착 (${(segEnd / this.cap).toFixed(1)}초). 안전하게 다음 신호를 기다린다.`;
+          return;
+        }
+        if (this.pos >= this.dist) return this.finish(true);
+        return;
+      }
+      // 신호 종료
+      const left = this.dist - this.pos;
+      if (this.mode === 'A') {
+        if (!this.endedOnce) { this.endedOnce = true; this.leftAtRed = left; this.auto = true; }
+        this.msg.textContent = `신호가 끝났다. ${this.leftAtRed.toFixed(1)}m가 남았다. 남은 거리는 운전자의 양보에 맡겨진다.`;
+        this.pos = Math.min(this.dist, this.pos + this.cap * .9 * dt);
+        if (this.pos >= this.dist) { this.running = false; this.done = true; this.endedOnce = false; }
+        return;
+      }
+      this.leftAtRed = left; this.finish(false);
+    }
+    finish(ok) {
+      this.running = false; this.done = true;
+      if (this.tapBtn) this.tapBtn.disabled = true;
+      if (ok) {
+        const parts = [];
+        if (this.opts.has('extend')) parts.push('신호 6초 연장');
+        if (this.opts.has('island')) parts.push('보행섬');
+        if (this.opts.has('lpi')) parts.push('보행자 우선 출발');
+        this.msg.textContent = `끝까지 건넜다${parts.length ? ' · ' + parts.join(' + ') : ''}.`;
+      } else {
+        this.locked = true;
+        const tip = this.mode === 'C'
+          ? (this.opts.has('extend') && !this.opts.has('island') ? ' 6초를 더해도 모자란다. 시간만으로는 닿지 않는 걸음이 있다.' : this.opts.has('lpi') && !this.opts.has('island') ? ' 우선 출발은 회전 차량을 피하게 하지만 거리를 줄이지는 않는다.' : '')
+          : ' 입력이 끝났다.';
+        this.msg.textContent = `신호가 끝났다. 아직 길 위에 ${this.leftAtRed.toFixed(1)}m가 남았다.${tip}`;
+        if (this.mode === 'B') { const a = $('#afterB'); if (a) a.hidden = false; }
+      }
+      this.render();
+    }
+    render() {
+      const sig = Math.max(0, this.signal - this.t);
+      const red = this.t >= this.signal && !this.waitUntil;
+      const flash = !red && sig < this.signal * .6;
+      this.lr.setAttribute('fill', red ? C.r : '#333');
+      this.lg.setAttribute('fill', red ? '#333' : '#4caf50');
+      this.lg.setAttribute('opacity', flash && Math.floor(performance.now() / 300) % 2 ? .25 : 1);
+      this.clock.textContent = this.waitUntil ? '–' : Math.ceil(sig);
+      const x = this.X0 + (this.pos / this.dist) * (this.X1 - this.X0);
+      this.walkG.innerHTML = ''; elder(this.walkG, x, 300, 2.6, C.y, { cart: this.cart });
+      const showB = this.done && !(this.dist - this.pos < .05) || (this.mode === 'A' && this.endedOnce);
+      this.bracket.setAttribute('opacity', showB ? 1 : 0);
+      if (showB) {
+        const x1 = x + (this.cart ? 66 : 38);
+        this.bLine.setAttribute('x1', x1); this.bL.setAttribute('x1', x1); this.bL.setAttribute('x2', x1);
+        this.bText.setAttribute('x', Math.min((x1 + this.X1) / 2, 820));
+        this.bText.textContent = `${(this.leftAtRed ?? this.dist - this.pos).toFixed(1)}m 남음`;
+      }
+      // 차량: 오른쪽 차로에서 대기, 신호가 바뀌면 조금 다가온다(충돌 장면은 그리지 않는다)
+      const carX = red ? 900 : 930;
+      this.car.setAttribute('transform', `translate(${carX},290)`);
+      this.carShade.setAttribute('opacity', red && this.mode === 'B' ? .35 : 0);
+    }
+  }
+
+  function initSims() {
+    const sims = {};
+    $$('.sim').forEach(n => { sims[n.dataset.sim] = new Crossing(n, n.dataset.sim); });
+    const opts = $('#optionsC');
+    if (opts && sims.C) opts.addEventListener('change', () => sims.C.setOpts(new Set($$('input:checked', opts).map(i => i.value))));
+  }
+
+  /* ---------- 스크롤 컨트롤러 ---------- */
+  function initScrolly() {
+    const active = new Map();
+    const activate = step => {
+      const sec = step.closest('.scrolly');
+      const id = step.dataset.scene;
+      $$('.scene', sec).forEach(s => s.classList.toggle('on', s.dataset.scene === id));
+      active.set(sec, step);
+      // 장면별 상태
+      if (step.dataset.night) night.forklift && night.forklift.setAttribute('opacity', step.dataset.night === '2' ? 1 : 0);
+      if (step.dataset.hl != null) drawMatrix(+step.dataset.hl);
+      if (step.dataset.map) setMapMode(step.dataset.map);
+      if (sec.dataset.stage === 'prologue') {
+        const mode = step.dataset.rv;
+        $('#counter').classList.toggle('on', mode === 'count' || mode === 'total');
+        if (mode === 'total') setCounter(series.years.length - 1);
+        if (mode === 'intro') setCounter(0);
+      }
+      const rvOn = (sec.dataset.stage === 'prologue' && id === 'rv') || sec.dataset.stage === 'epilogue';
+      rvs.forEach((it, k) => { it.active = rvOn && ((k === 0) === (sec.dataset.stage === 'prologue')); });
+    };
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) activate(e.target); }), { rootMargin: '-45% 0px -45% 0px' });
+    $$('.step').forEach(s => io.observe(s));
+    $$('.scrolly').forEach(sec => { const first = $('.scene', sec); if (first) first.classList.add('on'); });
+    // 카운트 단계: 스크롤 위치를 연도로 바꾼다
+    const countStep = $('.step[data-rv="count"]');
+    addEventListener('scroll', () => {
+      if (!countStep || !series.years.length) return;
+      const r = countStep.getBoundingClientRect();
+      if (r.top > innerHeight * .5 || r.bottom < innerHeight * .5) return;
+      const p = Math.min(.999, Math.max(0, (innerHeight * .5 - r.top) / r.height));
+      setCounter(Math.floor(p * series.years.length));
+    }, { passive: true });
+  }
+
+  /* ---------- 시작 ---------- */
+  drawNight(); drawWalker(); drawSignal(); drawSpeed(); drawTurn(); drawPict(); drawPath(); drawFlow(); drawCycle();
+  initSims();
+  fetch('/elder-road/data/story.json').then(r => r.json()).then(data => {
+    D = data;
+    bindNumbers(); setCounter(0);
+    drawMatrix(0); drawUnits(); drawKpi(); drawTimeline(); drawMap(); drawTypeBars();
+    initScrolly(); initRoadviews();
+  }).catch(err => {
+    console.error('story.json 로드 실패', err);
+    initScrolly();
+    $('#rvFallback').hidden = false;
+  });
+})();
