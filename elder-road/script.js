@@ -609,7 +609,12 @@
     };
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) activate(e.target); }), { rootMargin: '-45% 0px -45% 0px' });
     $$('.step').forEach(s => io.observe(s));
-    $$('.scrolly').forEach(sec => { const first = $('.scene', sec); if (first) first.classList.add('on'); });
+    // 첫 화면은 첫 글 카드가 가리키는 장면으로 시작한다(프롤로그 타이틀은 검은 화면)
+    $$('.scrolly').forEach(sec => {
+      const step = $('.step', sec), id = step && step.dataset.scene;
+      const first = (id && $(`.scene[data-scene="${id}"]`, sec)) || $('.scene', sec);
+      if (first) first.classList.add('on');
+    });
     // 카운트 단계: 스크롤 위치를 연도로 바꾼다
     const countStep = $('.step[data-rv="count"]');
     addEventListener('scroll', () => {
