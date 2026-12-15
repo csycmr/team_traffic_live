@@ -108,7 +108,7 @@
       anchorStreakFrom: lastYear - a.streak + 1, lastYear, yearsN: sm.years.length, repeatMin: 3,
       hotspots: sm.hotspots, repeat3: sm.repeat3, repeat3OutZone: sm.repeat3_out_zone, streak5: sm.streak5, zones: sm.zones,
       damageYear: sm.repeat3_damage.year,
-      caseDate: `${cy}년 ${cm}월 ${cd}일`, caseRoad: cs.road, caseSource: cs.source, caseCircumstance: cs.circumstance,
+      caseDate: `${cy}년 ${cm}월 ${cd}일`, casePlace: cs.place, caseRoad: cs.road, caseSource: cs.source, caseCircumstance: cs.circumstance,
       caseAge: cs.age, caseVehicle: cs.vehicle, yearsSince: new Date().getFullYear() - caseYear,
       speed_general: sp.general, speed_elderly_p15: sp.elderly_p15, speed_aid: sp.aid, speedSource: D.walking_speeds_source,
       distance: cr.distance_m, green: cr.green_s, speedGo: cr.speed_go_value, speedReturn: cr.speed_return_value,
