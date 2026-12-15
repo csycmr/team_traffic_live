@@ -32,6 +32,9 @@ a{color:inherit}
 .stage::after{content:"";position:absolute;inset:0;background:var(--grain);opacity:.35;pointer-events:none;mix-blend-mode:multiply}
 .scene{position:absolute;inset:0;opacity:0;transition:opacity .7s ease;display:flex;align-items:center;justify-content:center}
 .scene.on{opacity:1}
+/* 보이지 않는 장면이 입력을 가로채지 않게 */
+.scene{pointer-events:none}
+.scene.on{pointer-events:auto}
 .scene-black{background:var(--k)}
 .steps{position:relative;z-index:2;margin-top:-100vh;margin-top:-100svh;padding-bottom:40vh;pointer-events:none}
 .step{min-height:100vh;display:flex;align-items:center;padding:0 clamp(1rem,5vw,4rem)}
@@ -45,7 +48,9 @@ a{color:inherit}
 .scrolly[data-stage="ch1"] .step,.scrolly[data-stage="ch2"] .step,.scrolly[data-stage="ch3"] .step{justify-content:flex-end}
 
 /* 로드뷰 */
-.roadview{position:absolute;inset:0;background:#2b2b29}
+/* 로드뷰는 자동 회전 배경: 휠·터치를 받으면 페이지 스크롤이 막히므로 입력을 받지 않는다 */
+.roadview{position:absolute;inset:0;background:#2b2b29;pointer-events:none}
+.roadview *{pointer-events:none!important}
 .roadview::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000022 2px 3px);mix-blend-mode:multiply}
 .rv-fallback[hidden]{display:none}
 .rv-fallback{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;color:var(--g);font-size:.8rem;padding:2rem}
