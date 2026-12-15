@@ -1,0 +1,37 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>
+@page{size:A4;margin:16mm 16mm 18mm 16mm}
+*{box-sizing:border-box}
+body{font-family:'Noto Sans CJK KR';color:#222;font-size:9.4pt;line-height:1.6;margin:0}
+.top{font-size:7.5pt;font-weight:700;color:#555;letter-spacing:.02em}
+.top b{color:#222}
+.kind{font-size:8pt;font-weight:700;color:#3c7f86;margin-top:9mm;letter-spacing:.03em}
+h1{font-size:24pt;font-weight:900;color:#1f3044;margin:1mm 0 1mm}
+.sub{font-size:10.5pt;color:#666;margin:0 0 2mm}
+.meta{font-size:7.8pt;color:#888;margin-bottom:7mm}
+h2{font-size:12.5pt;font-weight:900;color:#1f3044;margin:6mm 0 2.5mm;break-after:avoid}
+h3{font-size:10pt;font-weight:900;margin:4mm 0 2mm;break-after:avoid}
+p{margin:0 0 2.5mm}
+.note{font-size:7.8pt;color:#777}
+table{width:100%;border-collapse:collapse;font-size:8.3pt;margin:1mm 0 3mm;break-inside:auto}
+tr{break-inside:avoid}
+th{background:#1f3044;color:#fff;text-align:left;font-weight:700;padding:3px 6px}
+td{border-bottom:1px solid #cfd5dc;padding:3px 6px;vertical-align:top}
+td.k{white-space:nowrap;font-weight:700}
+.st{display:inline-block;font-size:7pt;font-weight:700;padding:0 5px;border-radius:2px;white-space:nowrap}
+.ok{background:#dbeee9;color:#2f6f69}.chk{background:#fff1c7;color:#7a5a00}.wait{background:#fbe1dd;color:#a3392d}.virt{background:#e8e6e1;color:#5d584d}
+.fig{margin:2mm 0 3mm;break-inside:avoid}
+.fig svg{display:block;width:100%;height:auto}
+.cap{font-size:7.6pt;color:#777;margin-top:1mm}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin:2mm 0 3mm}
+.sc{break-inside:avoid;border:1px solid #d9dde2}
+.sc .th{aspect-ratio:16/9;overflow:hidden}
+.sc .th svg,.sc .th img{display:block;width:100%;height:100%;object-fit:cover}
+.sc .m{padding:1.5mm 2mm 2mm;font-size:7.4pt;line-height:1.45}
+.sc .m b{font-size:8pt;color:#1f3044}
+.pb{break-before:page}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+code{font-family:'DejaVu Sans Mono',monospace;font-size:7.6pt;background:#f1f3f5;padding:0 3px}
+</style></head><body>
+<div class="top">SEOUL TRAFFIC SAFETY LIVE / <b>팀 프로젝트 03</b></div>
+<div class="kind">PROJECT DELIVERABLE / 01</div><h1>기획서</h1><p class="sub">데이터 스크롤텔링 특집의 목적 · 구조 · 보도 원칙</p><div class="meta">기준일 2026.12.15 | 버전 1.0 (검토본) | 인터랙티브 특집 「길 위의 노인」 · /elder-road/</div>
+<h2>1. 기획 배경 및 목적</h2><p>서울 교통안전 라이브의 데이터 분석 결과를 독자가 스크롤로 따라가는 인터랙티브 탐사보도로 만든다. 대시보드가 지표를 조회하는 화면이라면, 특집은 하나의 질문에 답하는 이야기다. 고령 보행사고가 이미 알려진 같은 자리에서 반복되는데, 노인보호구역은 그 자리에 닿지 않는다는 발견을 데이터·지도·체험으로 전달한다.</p><table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><tr><th>항목</th><th>내용</th></tr><tr><td class="k">콘텐츠명</td><td class="">또 그 자리였다 — 길 위의 노인 (서울 교통안전 라이브 인터랙티브 특집)</td></tr><tr><td class="k">핵심 질문</td><td class="">이미 위험하다고 알려진 자리에서 왜 노인 보행사고가 반복되는가? 보호는 그 자리에 닿고 있는가?</td></tr><tr><td class="k">야마</td><td class="">위험한 자리는 이미 알려져 있다. 보호도 그 자리에서 시작해야 한다.</td></tr><tr><td class="k">대표 장소</td><td class="">동대문구 경동시장교차로 — 2021~2025년 5년 연속 고령 보행사고 다발지역, 가장 가까운 노인보호구역 경계까지 74m</td></tr><tr><td class="k">형식</td><td class="">세로 스크롤텔링(고정 배경 + 위로 올라가는 글 카드), 카카오맵 로드뷰 360°, 데이터 차트·지도, 횡단 시뮬레이터</td></tr><tr><td class="k">이용 환경</td><td class="">PC 브라우저 우선, 모바일 대응(760px 이하 1열). 음향 없음 — 모든 설명은 화면 텍스트</td></tr><tr><td class="k">서비스 위치</td><td class="">서울 교통안전 라이브 대시보드의 "인터랙티브 특집" 버튼 → <code>/elder-road/</code> (새 탭)</td></tr></table><h2>2. 이야기 구조</h2><table><colgroup><col style="width:12%"><col style="width:22%"><col style="width:36%"><col style="width:30%"></colgroup><tr><th>장</th><th>제목</th><th>이 장의 주장</th><th>주요 장치</th></tr><tr><td class="k">프롤로그</td><td class="">또 그 자리였다</td><td class="">2021년 A씨 사건과 경동시장교차로의 반복 기록</td><td class="">A씨 재구성 일러스트, 로드뷰 + 연도별 카운터, TAAS 다발지역 지도</td></tr><tr><td class="k">01 반복</td><td class="">같은 이름이 남았다</td><td class="">노인 보행사고는 알려진 같은 자리에서 반복된다</td><td class="">반복 선정 매트릭스, 71→18→7 단위 도형, 청량리 타임라인</td></tr><tr><td class="k">02 횡단</td><td class="">신호가 끝났다. 아직 길 위에 있다</td><td class="">횡단보도의 시간·거리는 느린 걸음 기준이 아니다</td><td class="">신호 산정 도식, 보행속도 점도표, 시뮬레이터 A·B</td></tr><tr><td class="k">03 제도</td><td class="">위험한 자리와 보호구역의 간극</td><td class="">보호구역은 반복 사고 자리를 실질적으로 보호하지 않는다</td><td class="">보호구역·다발지역 지도(레이어 전환), 시설 유형, 지정 경로</td></tr><tr><td class="k">04 대안</td><td class="">사고 자리를 보호하라</td><td class="">지정 기준에 반복 사고 자리를 더하고, 조치를 재평가한다</td><td class="">지정 흐름 제안, 시뮬레이터 C, 재평가 순환</td></tr><tr><td class="k">에필로그</td><td class="">그 자리로 돌아온다</td><td class="">위험한 자리는 이미 알려져 있다</td><td class="">같은 로드뷰, 결론 카피, 출처·검증 목록</td></tr></table><h2 class="pb">3. 대상 독자와 기대 효과</h2><table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><tr><th>대상</th><th>기대하는 이해</th></tr><tr><td class="k">일반 독자</td><td class="">숫자보다 장소와 사람으로 문제를 이해한다. 로드뷰로 실제 자리를 보고, 시뮬레이터로 느린 걸음을 체험한다.</td></tr><tr><td class="k">정책 담당자·전문가</td><td class="">반복 다발지역 18곳 중 16곳이 보호구역 밖이라는 사실과 지정 경로의 한계를 근거와 함께 확인한다.</td></tr><tr><td class="k">팀(기자·편집)</td><td class="">대시보드의 분석을 기사 서사로 재구성하는 원소스 멀티유즈 사례로 쓴다.</td></tr></table><h2>4. 데이터와 보도 원칙</h2><table><colgroup><col style="width:24%"><col style="width:76%"></colgroup><tr><th>원칙</th><th>적용</th></tr><tr><td class="k">출처 없는 수치 금지</td><td class="">화면 수치는 HTML에 적지 않고 FastAPI가 data/ 파일에서 읽어 채운다. 출처 목록도 API에서 받는다.</td></tr><tr><td class="k">상태 표시</td><td class="">"검증 필요"(원자료 대조 전), "취재 대기"(현장·섭외 전), "가상 조건"(시뮬레이션) 배지를 화면에 노출한다.</td></tr><tr><td class="k">사실과 재구성 구분</td><td class="">A씨 사건은 한국일보 보도의 사실(날짜·장소·나이·차량)만 쓰고 "재구성 일러스트"로 표기. 충돌 장면은 그리지 않는다.</td></tr><tr><td class="k">인과 단정 금지</td><td class="">보호구역 비중첩을 사고의 원인으로 쓰지 않는다. 시뮬레이션은 산술이며 사고 감소 효과가 아니다.</td></tr><tr><td class="k">외부 자료 표기</td><td class="">TAAS 지도·카카오 로드뷰는 화면에 출처와 링크를 둔다.</td></tr></table><h2>5. 범위</h2><p><b>포함:</b> 프롤로그~에필로그 6개 구간, 시뮬레이터 3종, 통계 API 1종, 출처·검증 목록.<br><b>제외:</b> 낙상·추락, 고령 운전자, 개별 사고 위치 공개, 장소별 위험률 순위, 생활권 독립 장(04 길을 걷는 노인)과 클레이·게임풍 표현.</p><p class="note">설계 근거: P3 인터랙티브 기획·설계안 1차(12.14), 2차 P4 개편본, 3차 통합본(12.15). 구현: team_traffic_live main 608f3c5~6ad0841.</p></body></html>

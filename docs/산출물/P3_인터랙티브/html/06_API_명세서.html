@@ -1,0 +1,49 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>
+@page{size:A4;margin:16mm 16mm 18mm 16mm}
+*{box-sizing:border-box}
+body{font-family:'Noto Sans CJK KR';color:#222;font-size:9.4pt;line-height:1.6;margin:0}
+.top{font-size:7.5pt;font-weight:700;color:#555;letter-spacing:.02em}
+.top b{color:#222}
+.kind{font-size:8pt;font-weight:700;color:#3c7f86;margin-top:9mm;letter-spacing:.03em}
+h1{font-size:24pt;font-weight:900;color:#1f3044;margin:1mm 0 1mm}
+.sub{font-size:10.5pt;color:#666;margin:0 0 2mm}
+.meta{font-size:7.8pt;color:#888;margin-bottom:7mm}
+h2{font-size:12.5pt;font-weight:900;color:#1f3044;margin:6mm 0 2.5mm;break-after:avoid}
+h3{font-size:10pt;font-weight:900;margin:4mm 0 2mm;break-after:avoid}
+p{margin:0 0 2.5mm}
+.note{font-size:7.8pt;color:#777}
+table{width:100%;border-collapse:collapse;font-size:8.3pt;margin:1mm 0 3mm;break-inside:auto}
+tr{break-inside:avoid}
+th{background:#1f3044;color:#fff;text-align:left;font-weight:700;padding:3px 6px}
+td{border-bottom:1px solid #cfd5dc;padding:3px 6px;vertical-align:top}
+td.k{white-space:nowrap;font-weight:700}
+.st{display:inline-block;font-size:7pt;font-weight:700;padding:0 5px;border-radius:2px;white-space:nowrap}
+.ok{background:#dbeee9;color:#2f6f69}.chk{background:#fff1c7;color:#7a5a00}.wait{background:#fbe1dd;color:#a3392d}.virt{background:#e8e6e1;color:#5d584d}
+.fig{margin:2mm 0 3mm;break-inside:avoid}
+.fig svg{display:block;width:100%;height:auto}
+.cap{font-size:7.6pt;color:#777;margin-top:1mm}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin:2mm 0 3mm}
+.sc{break-inside:avoid;border:1px solid #d9dde2}
+.sc .th{aspect-ratio:16/9;overflow:hidden}
+.sc .th svg,.sc .th img{display:block;width:100%;height:100%;object-fit:cover}
+.sc .m{padding:1.5mm 2mm 2mm;font-size:7.4pt;line-height:1.45}
+.sc .m b{font-size:8pt;color:#1f3044}
+.pb{break-before:page}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+code{font-family:'DejaVu Sans Mono',monospace;font-size:7.6pt;background:#f1f3f5;padding:0 3px}
+</style></head><body>
+<div class="top">SEOUL TRAFFIC SAFETY LIVE / <b>팀 프로젝트 03</b></div>
+<div class="kind">PROJECT DELIVERABLE / 06</div><h1>API 명세서</h1><p class="sub">특집 페이지 · 통계 API · 외부 연동 규격</p><div class="meta">기준일 2026.12.15 | 버전 1.0 (검토본) | 인터랙티브 특집 「길 위의 노인」 · /elder-road/</div>
+<h2>1. 서버 및 공통 규약</h2><p>Flask(<code>app/flask_app.py</code>)가 특집 페이지와 정적 파일을 제공하고, FastAPI(<code>app/main.py</code>)가 화면 수치를 제공한다. 운영 URL: https://flask-production-343483a0.up.railway.app/elder-road/</p><table><colgroup><col style="width:27%"><col style="width:11%"><col style="width:12%"><col style="width:50%"></colgroup><tr><th>Method / Path</th><th>서버</th><th>입력</th><th>응답</th></tr><tr><td class="k">GET /elder-road/</td><td class="">Flask</td><td class="">—</td><td class="">index.html. 환경변수 있을 때 통계 API 주소(window.ELDER_ROAD_API)와 카카오 키 주입</td></tr><tr><td class="k">GET /elder-road/&lt;path&gt;</td><td class="">Flask</td><td class="">파일 경로</td><td class="">style.css, script.js, img/taas_gyeongdong_2025.jpg</td></tr><tr><td class="k">GET /api/feature/elder-road</td><td class="">FastAPI</td><td class="">없음</td><td class="">ElderRoadFeature JSON (약 100KB)</td></tr><tr><td class="k">GET /health</td><td class="">FastAPI</td><td class="">—</td><td class="">{"status":"ok"}</td></tr></table><h2>2. GET /api/feature/elder-road</h2><p>특집 화면의 숫자·차트·지도 값을 한 번에 돌려준다. 서비스: <code>elder_road_service.elder_road_feature()</code>. 응답 모델: <code>ElderRoadFeature</code>.</p><table><colgroup><col style="width:36%"><col style="width:42%"><col style="width:22%"></colgroup><tr><th>필드</th><th>예시 값</th><th>쓰이는 화면</th></tr><tr><td class="k">anchor.name / lat / lng / radius_m</td><td class="">"경동시장교차로", 37.578388, 127.039033, 150</td><td class="">카운터 범위, 지도 확대</td></tr><tr><td class="k">anchor.first_year / last_year</td><td class="">2018, 2025 (45번에서 조정)</td><td class="">카운터 연도</td></tr><tr><td class="k">anchor.years_recorded / years_total</td><td class="">7 / 8</td><td class="">"8년 가운데 7년"</td></tr><tr><td class="k">anchor.accidents / deaths</td><td class="">67 / 4</td><td class="">합계 카드·에필로그</td></tr><tr><td class="k">anchor.nearest_zone_m / streak</td><td class="">74 / 5</td><td class="">"74m", "5년 연속"</td></tr><tr><td class="k">anchor.series[]</td><td class="">{year, accidents|null, deaths|null, spots[]}</td><td class="">연도별 카운트</td></tr><tr><td class="k">summary.hotspots / repeat3 / repeat3_out_zone / streak5</td><td class="">71 / 18 / 16 / 7</td><td class="">1부·3부</td></tr><tr><td class="k">summary.repeat3_damage</td><td class="">{accidents:119, deaths:5, serious:115, year:2025}</td><td class="">1부 KPI</td></tr><tr><td class="k">summary.zones</td><td class="">195</td><td class="">3부</td></tr><tr><td class="k">crossing</td><td class="">{distance_m:30, green_s:30, extend_s:6, island_segment_m:15, lpi_s:3, time_scale:2, speed_go_value:0.88, speed_return_value:0.78}</td><td class="">시뮬레이터 A·B·C</td></tr><tr><td class="k">crossing_share</td><td class="">{value:32.4, status:"검증 필요", source}</td><td class="">2부 픽토그램</td></tr><tr><td class="k">case_2021</td><td class="">{date, place, road, age:79, circumstance, vehicle, source}</td><td class="">프롤로그 A씨 카드</td></tr></table><h3 class="pb">응답 예(일부)</h3><pre style="font-size:7.2pt;background:#f4f6f8;padding:3mm;white-space:pre-wrap">{
+  "anchor": {"name": "경동시장교차로", "first_year": 2018, "last_year": 2025,
+             "years_recorded": 7, "years_total": 8, "accidents": 67, "deaths": 4,
+             "nearest_zone_m": 74, "streak": 5,
+             "series": [{"year": 2018, "accidents": null, "deaths": null, "spots": []},
+                        {"year": 2019, "accidents": 13, "deaths": 0, "spots": ["경동시장 부근"]}, …]},
+  "summary": {"hotspots": 71, "repeat3": 18, "repeat3_out_zone": 16, "streak5": 7,
+              "years": [2021, 2022, 2023, 2024, 2025], "zones": 195,
+              "repeat3_damage": {"sites": 18, "accidents": 119, "deaths": 5, "serious": 115, "year": 2025}},
+  "hotspots": [{"district": "동대문구", "name": "경동시장교차로", "selected": [true, true, true, true, true],
+                "streak": 5, "overlap": false, "distance_m": 73.8, "nearest": "경동요양병원", …}],
+  …
+}</pre><h2>3. 오류와 실패 처리</h2><table><colgroup><col style="width:24%"><col style="width:36%"><col style="width:40%"></colgroup><tr><th>상황</th><th>서버 응답</th><th>화면 처리</th></tr><tr><td class="k">data/ 파일 누락·열 부족</td><td class="">500 {"error": "…파일을 읽지 못했어."} (ServiceError)</td><td class="">수치 "—" 유지, 시뮬레이터 자리에 연결 실패 안내, 로드뷰 사유 "통계 API에 연결하지 못함"</td></tr><tr><td class="k">CORS 미허용</td><td class="">브라우저 차단</td><td class="">위와 같음 → CORS_ORIGINS에 특집 도메인 추가</td></tr><tr><td class="k">카카오 SDK 미로드·도메인 미등록</td><td class="">—</td><td class="">대체 화면 + "SDK가 로드되지 않음(키·허용 도메인 확인)"</td></tr><tr><td class="k">로드뷰 사진 없음</td><td class="">getNearestPanoId → null</td><td class="">"근처 150m 안에 로드뷰 사진이 없음"</td></tr></table><h2>4. 외부 연동과 환경변수</h2><table><colgroup><col style="width:26%"><col style="width:74%"></colgroup><tr><th>항목</th><th>내용</th></tr><tr><td class="k">카카오맵 JavaScript SDK</td><td class="">sdk.js?appkey=…&amp;autoload=false → kakao.maps.load → RoadviewClient.getNearestPanoId(위치, 150m) → Roadview.setPanoId, setViewpoint로 자동 회전</td></tr><tr><td class="k">TAAS</td><td class="">보행자 교통사고 다발지역 지도 캡처(정적 이미지) — 화면에 출처·링크 표기</td></tr><tr><td class="k">KAKAO_MAP_JS_KEY</td><td class="">Flask가 페이지의 카카오 키를 교체(미설정 시 HTML 기본 키)</td></tr><tr><td class="k">STATISTICS_API_ORIGIN</td><td class="">Flask가 window.ELDER_ROAD_API로 주입(미설정 시 http://127.0.0.1:8000)</td></tr><tr><td class="k">CORS_ORIGINS</td><td class="">FastAPI 허용 출처(특집 페이지 도메인 포함 필요)</td></tr></table></body></html>

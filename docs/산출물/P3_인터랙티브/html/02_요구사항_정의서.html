@@ -1,0 +1,37 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>
+@page{size:A4;margin:16mm 16mm 18mm 16mm}
+*{box-sizing:border-box}
+body{font-family:'Noto Sans CJK KR';color:#222;font-size:9.4pt;line-height:1.6;margin:0}
+.top{font-size:7.5pt;font-weight:700;color:#555;letter-spacing:.02em}
+.top b{color:#222}
+.kind{font-size:8pt;font-weight:700;color:#3c7f86;margin-top:9mm;letter-spacing:.03em}
+h1{font-size:24pt;font-weight:900;color:#1f3044;margin:1mm 0 1mm}
+.sub{font-size:10.5pt;color:#666;margin:0 0 2mm}
+.meta{font-size:7.8pt;color:#888;margin-bottom:7mm}
+h2{font-size:12.5pt;font-weight:900;color:#1f3044;margin:6mm 0 2.5mm;break-after:avoid}
+h3{font-size:10pt;font-weight:900;margin:4mm 0 2mm;break-after:avoid}
+p{margin:0 0 2.5mm}
+.note{font-size:7.8pt;color:#777}
+table{width:100%;border-collapse:collapse;font-size:8.3pt;margin:1mm 0 3mm;break-inside:auto}
+tr{break-inside:avoid}
+th{background:#1f3044;color:#fff;text-align:left;font-weight:700;padding:3px 6px}
+td{border-bottom:1px solid #cfd5dc;padding:3px 6px;vertical-align:top}
+td.k{white-space:nowrap;font-weight:700}
+.st{display:inline-block;font-size:7pt;font-weight:700;padding:0 5px;border-radius:2px;white-space:nowrap}
+.ok{background:#dbeee9;color:#2f6f69}.chk{background:#fff1c7;color:#7a5a00}.wait{background:#fbe1dd;color:#a3392d}.virt{background:#e8e6e1;color:#5d584d}
+.fig{margin:2mm 0 3mm;break-inside:avoid}
+.fig svg{display:block;width:100%;height:auto}
+.cap{font-size:7.6pt;color:#777;margin-top:1mm}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin:2mm 0 3mm}
+.sc{break-inside:avoid;border:1px solid #d9dde2}
+.sc .th{aspect-ratio:16/9;overflow:hidden}
+.sc .th svg,.sc .th img{display:block;width:100%;height:100%;object-fit:cover}
+.sc .m{padding:1.5mm 2mm 2mm;font-size:7.4pt;line-height:1.45}
+.sc .m b{font-size:8pt;color:#1f3044}
+.pb{break-before:page}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+code{font-family:'DejaVu Sans Mono',monospace;font-size:7.6pt;background:#f1f3f5;padding:0 3px}
+</style></head><body>
+<div class="top">SEOUL TRAFFIC SAFETY LIVE / <b>팀 프로젝트 03</b></div>
+<div class="kind">PROJECT DELIVERABLE / 02</div><h1>요구사항 정의서</h1><p class="sub">기능 · 데이터 · 품질 요구사항과 수용 기준</p><div class="meta">기준일 2026.12.15 | 버전 1.0 (검토본) | 인터랙티브 특집 「길 위의 노인」 · /elder-road/</div>
+<h2>1. 기능 요구사항</h2><table><colgroup><col style="width:7%"><col style="width:17%"><col style="width:62%"><col style="width:14%"></colgroup><tr><th>ID</th><th>요구사항</th><th>수용 기준</th><th>상태</th></tr><tr><td class="k">F01</td><td class="">스크롤텔링 구조</td><td class="">배경(장면)은 화면에 고정되어 제자리에서 바뀌고, 글 카드는 아래에서 위로 지나간다. 카드가 화면 중앙에 오면 해당 장면으로 전환</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">F02</td><td class="">타이틀 화면</td><td class="">첫 화면은 검은 배경 + "또 그 자리였다." (로드뷰 비표시)</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">F03</td><td class="">A씨 사건 재구성</td><td class="">2021.9.30 경동시장 앞 판화풍 일러스트, 두 번째 카드에서 지게차 레이어 추가, 충돌 장면 없음</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">F04</td><td class="">로드뷰 + 카운터</td><td class="">경동시장교차로 반경 150m 로드뷰를 자동 회전, 스크롤 위치에 따라 2018~2025년 사고·사망 누적 카운트. 선정되지 않은 해는 "기록 없음"</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">F05</td><td class="">로드뷰 실패 처리</td><td class="">SDK 미로드·시간 초과·사진 없음·API 실패 시 대체 화면과 실패 사유 표시</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">F06</td><td class="">자료 화면 배경</td><td class="">"5년 전에도, 지난해에도" 카드 배경에 TAAS 다발지역 지도 + 출처·링크</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">F07</td><td class="">1부 차트</td><td class="">반복 선정 매트릭스(3년 이상 연속 18곳 × 2021~2025), 71→18→7 단위 도형, 반복 18곳 사고 규모, 청량리 타임라인</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">F08</td><td class="">2부 도식·차트</td><td class="">보행신호 산정 도식, 보행속도 점도표(연구값 4개), 회전 차량 동선 도식</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">F09</td><td class="">시뮬레이터 A·B</td><td class="">30m·녹색 30초 가상 횡단. 버튼/스페이스바 연타로 걸음 재촉, 상한 속도 0.88(A)·0.78m/s(B). B는 신호 종료 시 입력 종료 후 32.4% 픽토그램 노출. "자동으로 보기" 제공</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">F10</td><td class="">3부 지도</td><td class="">자치구 경계 위 보호구역(점·경계) → 다발지역 71곳 → 반복 18곳 강조 → 경동시장교차로 확대(최근접 거리 표시) 순 레이어 전환</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">F11</td><td class="">시뮬레이터 C</td><td class="">조건 카드 3종(보행 시간 늘리기·보행섬 설치하기·보행자 우선 출발하기) 선택 후 다시 건너기. 결과 문장 자동 생성</td><td class=""><span class="st chk">커밋 대기</span></td></tr><tr><td class="k">F12</td><td class="">수치 API 연동</td><td class="">화면의 모든 수치·차트·지도 값을 GET /api/feature/elder-road 응답으로 채움. 실패 시 "—" 유지와 안내 문구</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">F13</td><td class="">출처·검증 목록</td><td class="">페이지 끝에 API가 돌려준 출처 목록 표시</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">F14</td><td class="">진행 표시·장 이동</td><td class="">상단 진행 막대, 반복·횡단·제도·대안 바로가기</td><td class=""><span class="st ok">구현</span></td></tr></table><p class="note">"구현"은 main에 반영된 코드가 있다는 뜻이다. 배포 화면에서의 통합 확인(로드뷰 표시, API 연결)은 팀 확인 후 테스트 결과서에 기록한다.</p><h2 class="pb">2. 데이터 요구사항</h2><table><colgroup><col style="width:7%"><col style="width:30%"><col style="width:49%"><col style="width:14%"></colgroup><tr><th>ID</th><th>자료</th><th>화면 용도</th><th>상태</th></tr><tr><td class="k">D01</td><td class="">03 다발지역(2012~2025 사고연도)</td><td class="">경동시장교차로 반경 150m 연도별 사고·사망 (카운터)</td><td class=""><span class="st chk">검증 필요</span></td></tr><tr><td class="k">D02</td><td class="">40 반복 다발지역·보호구역 연결</td><td class="">71곳, 연속 선정, 경계 중첩, 최근접 거리(매트릭스·지도)</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">D03</td><td class="">43 다발지역 피해 규모</td><td class="">반복 18곳 2025 사고·사망·중상</td><td class=""><span class="st chk">검증 필요</span></td></tr><tr><td class="k">D04</td><td class="">35·36 노인보호구역 목록·경계</td><td class="">보호구역 195곳 점·경계(지도)</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">D05</td><td class="">34 시설 유형별 지정 현황</td><td class="">시설 유형 막대(경로당·노인복지관 등)</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">D06</td><td class="">08 자치구 경계</td><td class="">지도 바탕</td><td class=""><span class="st ok">구현</span></td></tr><tr><td class="k">D07</td><td class="">45 인터랙티브 참고값(JSON)</td><td class="">보행속도 연구값, 가상 횡단 조건, 32.4%, A씨 사건 사실, 2021 계획, 청량리 일정</td><td class=""><span class="st chk">검증 필요</span></td></tr><tr><td class="k">D08</td><td class="">TAAS 다발지역 지도 캡처</td><td class="">프롤로그 배경(전체 보행자 기준)</td><td class=""><span class="st chk">검증 필요</span></td></tr></table><h2>3. 비기능 요구사항</h2><table><colgroup><col style="width:7%"><col style="width:15%"><col style="width:78%"></colgroup><tr><th>ID</th><th>구분</th><th>기준</th></tr><tr><td class="k">N01</td><td class="">반응형</td><td class="">760px 이하: 1열 카드, 지도·차트 폭 100vw, 조건 카드 1열</td></tr><tr><td class="k">N02</td><td class="">접근성</td><td class="">차트 SVG에 role·aria-label, 카운터·시뮬레이터 결과 aria-live, 시뮬레이터 키보드(스페이스바·Enter) 조작, 포커스 표시</td></tr><tr><td class="k">N03</td><td class="">모션</td><td class="">prefers-reduced-motion 시 로드뷰 자동 회전·장면 전환 애니메이션 끔</td></tr><tr><td class="k">N04</td><td class="">성능</td><td class="">API 응답 1회(약 100KB), 폴리곤 꼭짓점 솎아내기, 이미지 지연 로딩</td></tr><tr><td class="k">N05</td><td class="">보안·설정</td><td class="">KAKAO_MAP_JS_KEY·STATISTICS_API_ORIGIN은 환경변수로 주입, FastAPI CORS 허용 출처 관리</td></tr><tr><td class="k">N06</td><td class="">표기</td><td class="">연도는 천 단위 쉼표 없이, 수치는 ko-KR 서식. 외부 자료 출처 상시 표기</td></tr></table></body></html>

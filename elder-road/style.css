@@ -115,12 +115,14 @@ a{color:inherit}
 .sim-bar .msg{flex:1;min-width:14rem;font-weight:700}
 .sim-bar kbd{font:inherit;font-size:.75rem;border:1px solid #EEEAE060;padding:0 .3rem;opacity:.8}
 .options{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:1.2rem}
-.options label{cursor:pointer}
+.options label{cursor:pointer;display:flex}
 .options input{position:absolute;opacity:0}
-.options span{display:block;border:1.5px solid #EEEAE080;padding:.7rem .9rem;transition:background .2s}
+.options .opt{flex:1;border:1.5px solid #EEEAE080;padding:.7rem .9rem;transition:background .2s}
+.options b{display:block}
+.options i{font-style:normal}
 .options small{display:block;opacity:.75;font-size:.78rem}
-.options input:checked + span{background:var(--y);color:var(--k);border-color:var(--y)}
-.options input:focus-visible + span{outline:3px solid var(--t)}
+.options input:checked + .opt{background:var(--y);color:var(--k);border-color:var(--y)}
+.options input:focus-visible + .opt{outline:3px solid var(--t)}
 
 .sources{background:var(--k);color:var(--p);padding:4rem 0 5rem;font-size:.88rem}
 .sources h2{color:var(--y)}

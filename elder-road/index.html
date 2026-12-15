@@ -166,9 +166,9 @@
     <h3>그 돌아오는 길을, 조건을 바꿔 다시 건너 보자.</h3>
     <p class="lead">같은 걸음(초속 <span data-bind="speedReturn">—</span>m), 같은 횡단보도. 무엇을 바꾸면 끝까지 건널 수 있을까. <span class="badge virtual">가상 조건</span></p>
     <div class="options" id="optionsC" role="group" aria-label="바꿀 조건">
-      <label><input type="checkbox" value="extend"><span><b>+<span data-bind="extend">—</span>초 신호 연장</b><small>보행 시간</small></span></label>
-      <label><input type="checkbox" value="island"><span><b>보행섬</b><small>한 번에 건너는 거리</small></span></label>
-      <label><input type="checkbox" value="lpi"><span><b>보행자 우선 출발</b><small>회전 차량보다 <span data-bind="lpi">—</span>초 먼저</small></span></label>
+      <label><input type="checkbox" value="extend"><div class="opt"><b>보행 시간 늘리기</b><small><i data-bind="extend">—</i>초 신호 연장</small></div></label>
+      <label><input type="checkbox" value="island"><div class="opt"><b>보행섬 설치하기</b><small>차로 중앙 안전지대</small></div></label>
+      <label><input type="checkbox" value="lpi"><div class="opt"><b>보행자 우선 출발하기</b><small>회전 차량보다 <i data-bind="lpi">—</i>초 먼저</small></div></label>
     </div>
     <div class="sim" data-sim="C"></div>
     <p class="small"><span data-bind="calcText">—</span> 실제 장소의 측정값이나 사고 감소 효과가 아니다.</p><p class="small" data-bind="crossingSource">—</p>
