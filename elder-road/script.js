@@ -152,6 +152,9 @@
       n.hidden = false; const p = $('.rv-reason', n); if (p) p.textContent = `로드뷰를 불러오지 못했습니다 · ${reason}`;
     });
   }
+  // 서두·에필로그 로드뷰 시점: 카카오맵 제기동 고산자로(경동시장사거리 서쪽), 2026년 06월 촬영 파노라마
+  // https://map.kakao.com/?map_attribute=ROADVIEW&panoid=1212407736&pan=0.0&tilt=13.0 (urlX=508459, urlY=1132972)
+  const RV_VIEW = { panoId: 1212407736, lat: 37.578243, lng: 127.038305, pan: 0, tilt: 13 };
   function initRoadviews() {
     const targets = ['roadview', 'roadview2'];
     if (!window.kakao || !kakao.maps || !kakao.maps.load) return rvFail('카카오맵 SDK가 로드되지 않음(키·허용 도메인 확인)');
@@ -159,25 +162,21 @@
     const timer = setTimeout(() => { if (!settled) rvFail('응답 시간 초과(키·허용 도메인 확인)'); }, 8000);
     try {
       kakao.maps.load(() => {
-        const pos = new kakao.maps.LatLng(D.anchor.lat, D.anchor.lng);
-        new kakao.maps.RoadviewClient().getNearestPanoId(pos, 150, panoId => {
-          settled = true; clearTimeout(timer);
-          if (panoId == null) return rvFail('근처 150m 안에 로드뷰 사진이 없음');
-          targets.forEach((id, k) => {
-            const rv = new kakao.maps.Roadview(document.getElementById(id));
-            rv.setPanoId(panoId, pos);
-            const item = { rv, ready: false, active: false, pan: k ? 180 : 0 };
-            kakao.maps.event.addListener(rv, 'init', () => { item.ready = true; setView(item); });
-            rvs.push(item);
-          });
-          if (!reduce) requestAnimationFrame(spin);
+        const pos = new kakao.maps.LatLng(RV_VIEW.lat, RV_VIEW.lng);
+        targets.forEach(id => {
+          const rv = new kakao.maps.Roadview(document.getElementById(id));
+          rv.setPanoId(RV_VIEW.panoId, pos);
+          const item = { rv, ready: false, active: false, pan: RV_VIEW.pan, tilt: RV_VIEW.tilt };
+          kakao.maps.event.addListener(rv, 'init', () => { settled = true; clearTimeout(timer); item.ready = true; setView(item); });
+          rvs.push(item);
         });
+        if (!reduce) requestAnimationFrame(spin);
       });
     } catch (e) { settled = true; clearTimeout(timer); rvFail(e.message); }
   }
   function setView(it) {
     try {
-      const vp = kakao.maps.Viewpoint ? new kakao.maps.Viewpoint(it.pan, 0, 0) : { pan: it.pan, tilt: 0, zoom: 0 };
+      const vp = kakao.maps.Viewpoint ? new kakao.maps.Viewpoint(it.pan, it.tilt, 0) : { pan: it.pan, tilt: it.tilt, zoom: 0 };
       it.rv.setViewpoint(vp);
     } catch (e) { it.ready = false; }
   }
