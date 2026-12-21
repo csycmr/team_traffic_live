@@ -374,7 +374,7 @@ def dashboard():
 
 @app.get("/elder-road/")
 def elder_road_page():
-    """인터랙티브 특집 《길 위의 노인》을 독립 페이지로 제공한다.
+    """인터랙티브 특집 《또 그 자리였다》을 독립 페이지로 제공한다.
 
     대시보드와 같은 방식으로 통계 API 주소(STATISTICS_API_ORIGIN)와
     카카오맵 JavaScript 키(KAKAO_MAP_JS_KEY)를 배포 환경 값으로 바꿔 넣는다.

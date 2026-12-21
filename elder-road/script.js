@@ -1,4 +1,4 @@
-/* 《길 위의 노인》 인터랙티브 특집 1버전
+/* 《또 그 자리였다》 인터랙티브 특집 1버전
  * - 스크롤텔링: 고정 배경(.stage .scene)이 제자리에서 바뀌고, 글 카드(.step)가 아래에서 위로 지나간다.
  * - 데이터: FastAPI GET /api/feature/elder-road (app/services/elder_road_service.py가 data/ 파일에서 읽음)
  * - 화면의 숫자는 HTML에 적지 않고 '—'로 두었다가 API 값으로 채운다.

@@ -209,7 +209,7 @@ def get_crash_detail():
 
 @app.get("/api/feature/elder-road", response_model=ElderRoadFeature)
 def get_elder_road_feature():
-    """인터랙티브 특집 《길 위의 노인》 화면의 숫자·차트·지도 자료."""
+    """인터랙티브 특집 《또 그 자리였다》 화면의 숫자·차트·지도 자료."""
     return elder_road_service.elder_road_feature()
 
 

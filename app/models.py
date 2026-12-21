@@ -559,7 +559,7 @@ class CrashDetail(BaseModel):
     deaths_by_vehicle: list[VehicleDeaths]
 
 
-# ── 인터랙티브 특집 《길 위의 노인》 ───────────────────────────
+# ── 인터랙티브 특집 《또 그 자리였다》 ───────────────────────────
 class ElderRoadYear(BaseModel):
     year: int
     accidents: int | None

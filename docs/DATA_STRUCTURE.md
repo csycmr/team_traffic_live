@@ -65,7 +65,7 @@ FastAPI(`app.main`)가 제공한다. 전체 목록은 `http://127.0.0.1:8000/doc
 | `GET /api/statistics/elderly/zone-before-after` | `protection_service.zone_before_after` | `04_보호구역_마스터.csv` + `01_자치구연도_패널.csv` |
 | `GET /api/statistics/elderly/district-comparison` | `comparison_service.district_comparison` | `01_자치구연도_패널.csv` (서울·동대문구·도봉구 4년) |
 | `GET /api/statistics/hotspots` | `hotspot_service.hotspots` | `03_다발지역_서울.csv` (2025) |
-| `GET /api/feature/elder-road` | `elder_road_service.elder_road_feature` | 인터랙티브 특집 《길 위의 노인》 화면 자료: `03`·`08`·`34`·`35`·`36`·`40`·`43` + `45_길위의노인_인터랙티브_참고값.json` |
+| `GET /api/feature/elder-road` | `elder_road_service.elder_road_feature` | 인터랙티브 특집 《또 그 자리였다》 화면 자료: `03`·`08`·`34`·`35`·`36`·`40`·`43` + `45_길위의노인_인터랙티브_참고값.json` |
 | `GET /api/statistics/hotspots/review` | `hotspot_service.hotspot_review` | `03_다발지역_서울.csv` + `06_다발지역_보호구역_연결.csv` + `01_자치구연도_패널.csv` |
 
 ### 보호구역·예산
