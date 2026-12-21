@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from urllib.parse import quote
 
-from flask import Flask, Response, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, redirect, request, send_from_directory
 
 from app.config import load_settings
 from app.errors import ServiceError
@@ -372,30 +372,16 @@ def dashboard():
     return Response(html, mimetype="text/html")
 
 
+ELDER_ROAD_SITE = os.getenv("ELDER_ROAD_SITE", "https://csycmr.github.io/team_traffic_interactive/")
+
+
 @app.get("/elder-road/")
 def elder_road_page():
-    """인터랙티브 특집 《또 그 자리였다》을 독립 페이지로 제공한다.
+    """인터랙티브 특집 《또 그 자리였다》는 독립 사이트(csycmr/team_traffic_interactive, GitHub Pages)로 옮겼다.
 
-    대시보드와 같은 방식으로 통계 API 주소(STATISTICS_API_ORIGIN)와
-    카카오맵 JavaScript 키(KAKAO_MAP_JS_KEY)를 배포 환경 값으로 바꿔 넣는다.
+    예전 주소로 들어오면 새 사이트로 보낸다.
     """
-    kakao_key = os.getenv("KAKAO_MAP_JS_KEY", "").strip()
-    statistics_origin = os.getenv("STATISTICS_API_ORIGIN", "").strip().rstrip("/")
-    if not kakao_key and not statistics_origin:
-        return send_from_directory(ROOT / "elder-road", "index.html")
-    html = (ROOT / "elder-road" / "index.html").read_text(encoding="utf-8")
-    if statistics_origin:
-        html = html.replace('<script src="/elder-road/script.js"></script>',
-                            f'<script>window.ELDER_ROAD_API = {json.dumps(statistics_origin)};</script>\n<script src="/elder-road/script.js"></script>')
-    if kakao_key:
-        html = re.sub(
-            r"(https://dapi\.kakao\.com/v2/maps/sdk\.js\?appkey=)[^&\"]+",
-            lambda match: match[1] + quote(kakao_key, safe=""),
-            html,
-            count=1,
-        )
-    return Response(html, mimetype="text/html")
-
+    return redirect(ELDER_ROAD_SITE, code=302)
 
 
 @app.route("/elder-road/media/<media_name>", methods=["GET", "HEAD"])
