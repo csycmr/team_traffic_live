@@ -259,7 +259,7 @@ FastAPI(`app.main`)가 제공한다. 전체 목록은 `http://127.0.0.1:8000/doc
 | `data/raw/boundaries/HangJeongDong_ver20250401.txt` | [vuski/admdongkor](https://github.com/vuski/admdongkor) 행정안전부 코드 기준 2025-04-01 행정동 GeoJSON 보유본(확장자 txt), 서울 426개 사용. 기존 README의 SGIS·가공 경계 출처 및 라이선스 주의 유지 |
 | `data/raw/population/202512_서울_행정동별_70세이상_주민등록인구.csv` | 행정안전부 주민등록 연령별 인구 기존 다운로드. 실제 내용은 서울 전체·25개 자치구, 2025년 12월, CP949. 파일명만 보고 행정동 자료로 사용하지 않음 |
 | 같은 폴더 `KOSIS_DT_1B04006_다운로드20261201.csv` | 기존 KOSIS DT_1B04006, 26번 어린이·고령인구 시계열 출처. 01번 인구 출처와 구분 |
-| `data/raw/traffic_signals/동대문 신호DB.zip` | 2026-12-21 사용자 제공 동대문경찰서 정보공개 첨부 원본, PDF 213건, SHA-256 `d5bdfe79b17a9c62b353c4bef92c1071c983187f0dda36bc0fd396173995613d`. 원본 ZIP 그대로 로컬 보관, Git 제외. 일부 PDF 선별 비교만 수행 |
+| `data/raw/traffic_signals/동대문 신호DB.zip` | 2026-12-21 사용자 제공 동대문경찰서 정보공개 첨부 원본, PDF 213건, SHA-256 `d5bdfe79b17a9c62b353c4bef92c1071c983187f0dda36bc0fd396173995613d`. 원본 ZIP 그대로 로컬 보관, Git 제외. 선별 비교 및 359개 기본 운영 현시 정제(12/23 재현) |
 | `data/raw/traffic_signals/20261209_서울_신호제어기_신호및잔여시간.csv` | 서울교통빅데이터플랫폼 C-ITS 신호·잔여시간 기존 다운로드. **18,272,664,514바이트**, Git 제외 경로를 .gitignore에 명시. [공식 서비스 정의 확인 기록의 원문](https://t-data.seoul.go.kr/dataprovide/trafficdataviewopenapi.do?data_id=10381), [설명서](https://t-data.seoul.go.kr/dataprovide/download.do?id=10000) 참조 |
 | 같은 폴더 `서울_교차로_MAP정보.csv`, `서울_교차로_MAP차로정보.csv`, `서울_교차로_MAP신호연결정보.csv` | 서울교통빅데이터플랫폼 C-ITS 계열 MAP 기존 다운로드. ITST_ID를 신호와 연결; 시설 관리번호 체계와 구분. 개별 다운로드 URL 미기록 |
 | 같은 폴더 `석수역_2534_WT_신호관측_20261209.csv` | 위 대용량 원본에서 이미 추출한 시험 분석용 선별 기록. 신규 API 자료가 아니며 50·51 재현에 필요 |
@@ -269,6 +269,17 @@ FastAPI(`app.main`)가 제공한다. 전체 목록은 `http://127.0.0.1:8000/doc
 한국도로교통공단 연구용 횡단보도별 신호 운영 DB 청구(18344868)는 2026-12-21 **청구취하**(사용자 제공 포털 목록 기준), 미확보로 회신 대기 종료. 별도 서울시 신호시간·횡단거리 청구(18339746)는 2026-12-17 결재중. 52·53번 전수 분석 보류는 유지한다.
 
 동대문경찰서 신호운영 DB는 별도로 확보했다. 선별 비교 결과는 `data/processed/traffic_signals/20261221_dongdaemun_signal_comparison.csv`(4개 교차로, 12개 비교행)로 보존하며, 52·53번 전체 분석 결과를 대신하지 않는다. 원본 PDF 표기거리·현시별 녹색/점멸시간과 두 가정 보행속도의 순수 이동시간을 대조한 사례 자료로, 실제 운영 검증·서울 대표성·사고 인과관계·법적 적합성 판정과 구분한다. 자세한 출처와 운영방식은 INVESTIGATION.md의 2026-12-21 기록 참조.
+
+### 2부 추가 분석 (2026-12-23 반영)
+
+| 파일 | 역할 및 상태 |
+| --- | --- |
+| `data/processed/part2/20261221_ddm_crosswalk_phase_clean.csv` | 동대문경찰서 PDF 213건에서 정제된 359행/205 교차로. 원본 재실행 결과와 일치. 기본 운영표·현시 단위의 EXPLORATORY 계산, 실제 횡단보도 수·운영 실태·위반 판정 아님. `w0.88`, `w0.78`은 전체 명목 보행시간에서 순수 횡단 필요시간을 뺀 초 단위 여유. |
+| `data/processed/part2/20261221_age_violation_by_signal.csv` | Claude 첨부 16행 연령별/신호 설치 여부별 집계. EXPLORATORY. 최근접 시설점 15m 이내 횡단중 사고 비교이며 횡단보도 위 사고·신호시간 원인 입증 아님. 67번 전체 원본 재실행 미수행. |
+| `scripts/part2/parse_signals.py`, `ddm_stats.py` | PDF 추출 및 기본 운영표 정제. 원본 ZIP을 임시 해제한 폴더에서 실행; 상세 실행 방법은 INVESTIGATION.md 12/23 기록. |
+| `scripts/part2/summarize_crossing_accidents.py` | 67번 자료 기반 신호·연령 집계 재현용, 개별 사고 기록을 출력하지 않음. |
+
+원본 ZIP·사고별 분석행·메타 CSV는 Git 제외. 로컬 원형 패키지 권장 위치는 `data/processed/part2/20261221_part2_crosswalk_signal_analysis.zip`이며 실제 저장 여부 미확인. 52·53번은 계속 보류. 집계 등록은 프론트엔드 구현 완료를 뜻하지 않는다.
 
 ## 자료를 새로 받았을 때
 
