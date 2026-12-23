@@ -22,7 +22,7 @@
       kakao.maps.event.addListener(marker,"click",()=>select(i));
       return marker;
     });
-    function select(i){const s=d.sites[i],marker=markers[i];list.querySelectorAll("button").forEach((b,n)=>b.classList.toggle("is-active",n===i));const b=list.children[i];b?.scrollIntoView({block:"nearest"});map.panTo(marker.getPosition());info.setContent(`<div class="ax-repeat-popup"><strong>${AX.escapeHtml(s.name)}</strong><p>${AX.escapeHtml(s.district)} · ${s.streak}회 연속<br>최근접 보호구역: ${AX.escapeHtml(s.nearest)} (${AX.fmt(s.distance_m)}m)</p></div>`);info.setZIndex(50);info.open(map,marker);}
+    function select(i){const s=d.sites[i],marker=markers[i];list.querySelectorAll("button").forEach((b,n)=>b.classList.toggle("is-active",n===i));const b=list.children[i];if(b){const row=b.getBoundingClientRect(),box=list.getBoundingClientRect();if(row.top<box.top)list.scrollTop+=row.top-box.top;else if(row.bottom>box.top+list.clientHeight)list.scrollTop+=row.bottom-(box.top+list.clientHeight);}map.panTo(marker.getPosition());info.setContent(`<div class="ax-repeat-popup"><strong>${AX.escapeHtml(s.name)}</strong><p>${AX.escapeHtml(s.district)} · ${s.streak}회 연속<br>최근접 보호구역: ${AX.escapeHtml(s.nearest)} (${AX.fmt(s.distance_m)}m)</p></div>`);info.setZIndex(50);info.open(map,marker);}
     list.addEventListener("click",e=>{const b=e.target.closest("button[data-index]");if(b)select(Number(b.dataset.index));}); select(0);
   });
 })();
