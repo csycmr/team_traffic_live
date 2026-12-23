@@ -30,6 +30,10 @@ from app.media_routes import bp as media_bp  # noqa: E402
 
 app.register_blueprint(media_bp)
 
+from app.public_news import bp as public_news_bp  # noqa: E402
+
+app.register_blueprint(public_news_bp)
+
 # 워크스페이스 입장 로그인: 한 번 로그인하면(쿠키) 기사 제작·사진·승인 API를 모두 쓸 수 있다.
 # 승인 기사 공개 API(GET /api/newsroom/articles)는 게시판용이라 로그인 없이 연다.
 _PUBLIC_NEWSROOM = re.compile(r"^/api/newsroom/articles(?:/\d+(?:/photos/\d+)?)?$")
@@ -356,10 +360,25 @@ def newsroom_recommend():
 def dashboard():
     kakao_key = os.getenv("KAKAO_MAP_JS_KEY", "").strip()
     statistics_origin = os.getenv("STATISTICS_API_ORIGIN", "").strip().rstrip("/")
-    if not kakao_key and not statistics_origin:
-        return send_from_directory(ROOT, "seoul-traffic-demo.html")
-
     html = (ROOT / "seoul-traffic-demo.html").read_text(encoding="utf-8")
+    # Keep the existing dashboard source and map configuration intact.
+    # The book launcher opens the editorial feature, not the independent interactive itself.
+    html = re.sub(
+        r'<a\b[^>]*\bid="openInteractiveFeature"[^>]*>',
+        lambda match: re.sub(
+            r'\s+(?:target|rel)="[^"]*"',
+            "",
+            re.sub(r'aria-label="[^"]*"', 'aria-label="기획연재 특집 열기"',
+                   re.sub(r'href="[^"]*"', 'href="/news/elder-safety"', match[0], count=1)),
+        ),
+        html,
+        count=1,
+    )
+    html = html.replace(
+        '<span class="newsroom-fab-label">인터랙티브 특집</span>',
+        '<span class="newsroom-fab-label">기획연재 특집</span>',
+        1,
+    )
     if statistics_origin:
         html = html.replace("http://127.0.0.1:8000", statistics_origin)
     if kakao_key:

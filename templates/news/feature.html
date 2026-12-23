@@ -1,0 +1,73 @@
+{% extends "news/base.html" %}
+{% block content %}
+<section class="hero{% if hero_photo %} has-cover{% endif %}" aria-labelledby="feature-title">
+  {% if hero_photo %}<img class="hero-photo" src="{{ hero_photo.url }}" alt="{{ hero_photo.title or hero_photo.caption or '' }}">{% else %}
+  <div class="hero-mark" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>{% endif %}
+  <div class="shell hero-inner">
+    <div class="hero-copy">
+      <p class="eyebrow hero-eyebrow">데이터 저널리즘 · 서울 고령 보행안전</p>
+      <h1 id="feature-title">{{ series.title }}</h1>
+      <p class="hero-subtitle">{{ series.subtitle }}</p>
+      <p class="hero-description">{{ series.description }}</p>
+      <div class="hero-actions">
+        <a class="button primary" href="#episodes">연재 기사 보기 <span aria-hidden="true">↓</span></a>
+        {% if interactive %}<a class="button ghost" href="{{ interactive.url }}" target="_blank" rel="noopener noreferrer">인터랙티브 특집 <span aria-hidden="true">↗</span></a>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% if hero_photo %}<p class="hero-credit">{{ hero_photo.caption or hero_photo.title or '' }}{% if hero_photo.photographer %} · {{ hero_photo.photographer }}{% endif %}{% if hero_photo.source_name %} · {{ hero_photo.source_name }}{% endif %}</p>{% endif %}
+</section>
+<section class="shell section" id="episodes" aria-labelledby="episodes-title">
+  <div class="section-heading">
+    <div><h2 id="episodes-title">연재 기사</h2></div>
+    <p class="section-note">{% if not episodes|selectattr('article')|list %}취재 및 기사 제작 진행 중{% else %}발행된 기사부터 읽을 수 있습니다{% endif %}</p>
+  </div>
+  {% if lookup_failed %}<p role="status" class="notice">일부 기사를 일시적으로 불러오지 못했습니다.</p>{% endif %}
+  <div class="episode-list">
+    {% for item in episodes %}
+      {% set entry = item.entry %}{% set article = item.article %}
+      {% if article %}
+        <a class="episode published" href="{{ url_for('public_news.feature_article', number=entry.number) }}">
+          <span class="episode-number">{{ '%02d'|format(entry.number) }}</span>
+          <div class="episode-copy"><span class="episode-status">기획연재 {{ entry.number }}편 · {{ date_label(article.published_at) }}</span><h3>{{ article.title }}</h3>{% if entry.summary %}<p>{{ entry.summary }}</p>{% endif %}</div>
+          <span class="episode-arrow" aria-hidden="true">↗</span>
+        </a>
+      {% else %}
+        <div class="episode pending">
+          <span class="episode-number">{{ '%02d'|format(entry.number) }}</span>
+          <div class="episode-copy"><span class="episode-status">잠정 구성</span><h3>{{ entry.working_title }}</h3></div>
+          <span class="pending-label">준비 중</span>
+        </div>
+      {% endif %}
+    {% else %}<p class="notice">연재 기사를 준비하고 있습니다.</p>{% endfor %}
+  </div>
+</section>
+<section class="multimedia" id="multimedia" aria-labelledby="media-title">
+  <div class="shell section">
+    <div class="section-heading"><div><h2 id="media-title">보고, 듣고, 살펴보기</h2></div></div>
+    <div class="media-grid">
+      {% if interactive %}
+      <a class="media-card interactive-card" href="{{ interactive.url }}" target="_blank" rel="noopener noreferrer">
+        <div class="media-art map-art" aria-hidden="true"></div>
+        <div class="media-copy"><p class="eyebrow">인터랙티브 보도</p><h3>{{ interactive.title }}</h3><p>{{ interactive.description }}</p><span class="media-link">특집 열기 ↗</span></div>
+      </a>
+      {% endif %}
+      <div class="media-card video-card">
+        {% if video %}
+          <video controls preload="metadata" playsinline{% if video.poster %} poster="{{ video.poster }}"{% endif %} src="{{ video.url }}"></video>
+          <div class="media-copy"><p class="eyebrow">영상 보도</p><h3>{{ video.title }}</h3>{% if video.description %}<p>{{ video.description }}</p>{% endif %}</div>
+        {% else %}
+          <div class="media-art video-art"><span class="media-pending">영상 제작 중</span></div>
+          <div class="media-copy"><p class="eyebrow">영상 보도</p><h3>현장에서 만난 고령 보행자</h3><p>영상 보도는 제작이 완료된 뒤 이곳에 게재됩니다.</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+<section class="shell methods-teaser">
+  <div><h2>이 기획은 어떻게 취재했나</h2><p>자료 출처와 분석 방법, 취재 과정 및 해석의 한계를 한곳에서 확인할 수 있도록 정리합니다.</p></div>
+  <a class="button outline" href="{{ url_for('public_news.methodology') }}">취재 방법론 <span aria-hidden="true">↗</span></a>
+</section>
+{% endblock %}

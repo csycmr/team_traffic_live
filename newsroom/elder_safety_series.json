@@ -1,0 +1,36 @@
+{
+  "title": "또 그 자리였다",
+  "subtitle": "서울 노인 보행사고, 보호구역 밖에서 반복된다.",
+  "description": "사고가 반복되는 장소, 횡단보도 위의 시간, 노인보호구역 지정 제도. 서울의 도로가 고령 보행자의 실제 이동을 얼마나 고려하고 있는지 데이터와 현장 취재로 살펴봅니다.",
+  "episodes": [
+    {
+      "number": 1,
+      "working_title": "노인 보행사고의 공간적 반복",
+      "article_id": null
+    },
+    {
+      "number": 2,
+      "working_title": "고령자의 걸음을 고려한 횡단환경",
+      "article_id": null
+    },
+    {
+      "number": 3,
+      "working_title": "반복 위험지와 노인보호구역",
+      "article_id": null
+    },
+    {
+      "number": 4,
+      "working_title": "더 안전한 길을 위한 대안",
+      "article_id": null
+    }
+  ],
+  "interactive": {
+    "title": "또 그 자리였다 — 인터랙티브 특집",
+    "description": "데이터와 지도, 인터랙티브 시각화로 탐사 기획을 살펴봅니다.",
+    "url": "https://csycmr.github.io/team_traffic_interactive/"
+  },
+  "video": null,
+  "methodology": [],
+  "credits": [],
+  "hero_photo": null
+}

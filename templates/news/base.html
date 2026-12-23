@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ series.title }} | 서울 교통안전 라이브{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ series.subtitle }}{% endblock %}">
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:title" content="{{ self.title() }}">
+  <meta property="og:description" content="{{ self.description() }}">
+  <link rel="stylesheet" href="/assets/public-news/feature.css?v=1">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main-content">본문 바로가기</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="/" aria-label="서울 교통안전 라이브 대시보드">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span><b>서울 교통안전 라이브</b><small>SEOUL TRAFFIC SAFETY</small></span>
+      </a>
+      <nav aria-label="특집 메뉴">
+        <a href="{{ url_for('public_news.feature') }}">특집 홈</a>
+        <a href="{{ url_for('public_news.feature') }}#episodes">연재</a>
+        <a href="{{ url_for('public_news.feature') }}#multimedia">멀티미디어</a>
+        <a href="{{ url_for('public_news.methodology') }}">취재 방법</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main-content">{% block content %}{% endblock %}</main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div><strong>{{ series.title }}</strong><p>서울 고령 보행안전 탐사보도</p></div>
+      <div class="footer-links">
+        <a href="{{ url_for('public_news.feature') }}">특집 홈</a>
+        <a href="{{ url_for('public_news.methodology') }}">취재 방법·자료 출처</a>
+        <a href="/">교통안전 대시보드</a>
+      </div>
+    </div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

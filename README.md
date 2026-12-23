@@ -141,6 +141,14 @@
 
 기사 초안 생성 시 입력한 기자 지침은 `articles.reporter_guidance` 열에 저장합니다. **이 열을 로컬 MySQL에 추가한 이력은 Git 커밋만으로 팀원의 DB에 적용되지 않습니다.** 다른 환경에서는 해당 스키마 변경을 반영해야 합니다.
 
+### 독자용 탐사 특집
+
+대시보드의 책 버튼은 `/news/elder-safety`로 연결됩니다. 기존 `/newsroom/board`와 승인 기사 API는 유지합니다. 특집에 포함할 발행 기사만 `newsroom/elder_safety_series.json`의 `episodes`에 고정 회차(`number`)와 승인된 DB 기사 ID(`article_id`)를 지정합니다. ID가 없거나 기존 공개 조회 조건을 통과하지 못하면 기사 페이지는 404이며 목록에는 준비 중으로 표시됩니다. 본문은 DB에서 읽으며 사진과 차트는 기존 기사 삽입 규칙을 사용합니다.
+
+실제 콘텐츠 준비 후 항목별 `byline`, `summary`, `sources`, `inline_media`(예: `{"kind":"interactive","after_paragraph":2}`)를 추가할 수 있습니다. 대표 사진은 `hero_photo`에 공개 기사 회차와 사진 번호(`{"number":1,"asset_id":123}`)를 지정하며 기존 공개 사진 API를 재사용합니다. 영상은 공개 허용한 스트리밍 경로를 연결하고, 팀 인터랙티브의 독립 페이지는 링크로 제공하며 임베드 전용 주소가 제공될 때만 `interactive.embed_url`을 설정합니다. 테스트 원고 및 실제 비공개 취재 자료는 설정 파일에 넣지 않습니다.
+
+로컬에서 `python run.py flask`로 실행한 후 `http://127.0.0.1:5001/news/elder-safety`를 확인하고, `python -m pytest tests/test_public_news.py`를 실행합니다.
+
 ### Railway 배포
 
 Flask 앱(대시보드 + 뉴스룸)은 Railway에 배포되어 있습니다: [https://elder-safety-newsroom-production.up.railway.app/](https://elder-safety-newsroom-production.up.railway.app/)

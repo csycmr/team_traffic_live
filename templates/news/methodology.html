@@ -1,0 +1,16 @@
+{% extends "news/base.html" %}
+{% block title %}취재 방법론 | {{ series.title }}{% endblock %}
+{% block content %}
+<section class="shell method-page">
+  <a class="article-series" href="{{ url_for('public_news.feature') }}">← {{ series.title }}</a>
+  <h1>취재 방법론</h1>
+  <p class="method-deck">데이터의 출처, 취재 과정, 분석의 한계를 독자가 확인할 수 있도록 정리합니다.</p>
+  {% for section in series.methodology %}
+    <section class="method-section"><h2>{{ section.title }}</h2>{% for paragraph in section.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}{% if section.sources %}<ul>{% for source in section.sources %}<li>{% if safe_https(source.url) %}<a href="{{ safe_https(source.url) }}" target="_blank" rel="noopener noreferrer">{{ source.title }} ↗</a>{% else %}{{ source.title }}{% endif %}</li>{% endfor %}</ul>{% endif %}</section>
+  {% else %}
+    <p class="notice">취재와 자료 검토가 마무리되면 원자료 출처 및 분석 기준을 공개할 예정입니다.</p>
+  {% endfor %}
+  {% if series.credits %}<section class="method-section"><h2>제작진</h2><dl>{% for credit in series.credits %}<dt>{{ credit.role }}</dt><dd>{{ credit.name }}</dd>{% endfor %}</dl></section>{% endif %}
+  <a class="button outline" href="{{ url_for('public_news.feature') }}">특집으로 돌아가기 <span>→</span></a>
+</section>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "news/base.html" %}
+{% block title %}{{ article.title }} | {{ series.title }}{% endblock %}
+{% block description %}{{ entry.summary or series.subtitle }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block body_class %}article-page{% endblock %}
+{% block head %}<link rel="canonical" href="{{ url_for('public_news.feature_article', number=entry.number, _external=True) }}">{% endblock %}
+{% block content %}
+<article class="article">
+  <header class="article-header shell">
+    <a class="article-series" href="{{ url_for('public_news.feature') }}">← {{ series.title }}</a>
+    <p class="eyebrow">기획연재 {{ entry.number }}편</p>
+    <h1>{{ article.title }}</h1>
+    {% if entry.summary %}<p class="article-deck">{{ entry.summary }}</p>{% endif %}
+    <div class="article-meta">
+      <div>{% if entry.byline %}<strong>{{ entry.byline }}</strong>{% endif %}<span>{{ date_label(article.published_at) }}{% if article.published_at %} 게재{% endif %}</span></div>
+      <div class="share-wrap"><button type="button" id="share-article" class="share-button">기사 공유 ↗</button><span id="share-status" role="status" aria-live="polite"></span></div>
+    </div>
+  </header>
+  <div class="article-prose">
+    {% for block in blocks %}
+      {% if block.kind == 'paragraph' %}<p>{{ block.text }}</p>
+      {% elif block.kind == 'heading' %}<h2>{{ block.text }}</h2>
+      {% elif block.kind == 'photo' %}
+        <figure class="article-photo">
+          <img src="{{ block.photo.url }}" alt="{{ block.photo.title or block.photo.caption or '' }}" loading="lazy">
+          {% if block.photo.caption or block.photo.photographer or block.photo.source_name %}
+          <figcaption>{{ block.photo.caption or block.photo.title or '' }}{% if block.photo.photographer %} · {{ block.photo.photographer }}{% endif %}{% if block.photo.source_name %} · {{ block.photo.source_name }}{% endif %}</figcaption>{% endif %}
+        </figure>
+      {% elif block.kind == 'chart' %}
+        <div class="article-chart" data-chart-slot><script type="application/json">{{ block.chart|tojson }}</script><noscript>데이터 차트를 보려면 자바스크립트를 켜 주세요.</noscript></div>
+      {% elif block.kind == 'video' %}
+        <figure class="article-video"><video controls preload="metadata" playsinline src="{{ block.media.url }}"{% if block.media.poster %} poster="{{ block.media.poster }}"{% endif %}></video><figcaption>{{ block.media.title }}</figcaption></figure>
+      {% elif block.kind == 'interactive' %}
+        <aside class="inline-media"><p class="eyebrow">인터랙티브 보도</p><h3>{{ block.media.title }}</h3><p>{{ block.media.description }}</p>{% if block.media.embed_url %}<iframe class="interactive-embed" src="{{ block.media.embed_url }}" title="{{ block.media.title }}" loading="lazy" sandbox="allow-scripts allow-same-origin" allowfullscreen></iframe>{% endif %}<a href="{{ block.media.url }}" target="_blank" rel="noopener noreferrer">인터랙티브 특집 열기 ↗</a></aside>
+      {% endif %}
+    {% endfor %}
+    {% if entry.sources %}
+    <section class="article-sources"><h2>자료 출처</h2><ul>
+      {% for source in entry.sources %}<li>{% if safe_https(source.url) %}<a href="{{ safe_https(source.url) }}" rel="noopener noreferrer" target="_blank">{{ source.title }} ↗</a>{% else %}{{ source.title }}{% endif %}{% if source.note %}<p>{{ source.note }}</p>{% endif %}</li>{% endfor %}
+    </ul></section>{% endif %}
+    <div class="article-method"><a href="{{ url_for('public_news.methodology') }}">이 기획의 취재 방법과 분석 기준 ↗</a></div>
+  </div>
+</article>
+<section class="shell article-navigation" aria-label="연재 기사 탐색">
+  <div class="neighbor-grid">
+    {% if previous %}<a href="{{ url_for('public_news.feature_article', number=previous.entry.number) }}"><span>← 이전 기사</span><strong>{{ previous.article.title }}</strong></a>{% else %}<a href="{{ url_for('public_news.feature') }}#episodes"><span>← 기획연재</span><strong>연재 기사 목록</strong></a>{% endif %}
+    {% if following %}<a href="{{ url_for('public_news.feature_article', number=following.entry.number) }}"><span>다음 기사 →</span><strong>{{ following.article.title }}</strong></a>{% else %}<a href="{{ url_for('public_news.feature') }}#multimedia"><span>이어서 보기 →</span><strong>영상과 인터랙티브</strong></a>{% endif %}
+  </div>
+  {% if related %}<h2>이 기획의 다른 기사</h2><div class="related-list">{% for item in related %}<a href="{{ url_for('public_news.feature_article', number=item.entry.number) }}"><span>{{ '%02d'|format(item.entry.number) }}</span>{{ item.article.title }} <span aria-hidden="true">↗</span></a>{% endfor %}</div>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="/assets/newsroom-charts.js" defer></script><script src="/assets/public-news/article.js?v=1" defer></script>{% endblock %}
