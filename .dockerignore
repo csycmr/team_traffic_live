@@ -1,0 +1,12 @@
+.git
+**/__pycache__
+**/*.pyc
+.env
+.env.*
+**/.env
+**/.env.*
+.venv
+data/raw
+**/*.pem
+**/*.key
+**/*.clixml
