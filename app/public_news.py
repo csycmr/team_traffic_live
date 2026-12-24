@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, abort, current_app, render_template
+from flask import Blueprint, abort, current_app, redirect, render_template, url_for
 
 ROOT = Path(__file__).resolve().parents[1]
 SERIES_PATH = ROOT / "newsroom" / "elder_safety_series.json"
@@ -18,7 +18,7 @@ KST = ZoneInfo("Asia/Seoul")
 
 
 def load_series():
-    # Editorial metadata lives outside /data and /assets. No draft bodies are stored here.
+    # Editorial content lives outside /data and /assets.
     return json.loads(SERIES_PATH.read_text(encoding="utf-8"))
 
 
@@ -174,10 +174,17 @@ def hero_photo(series, episodes):
     return None
 
 
+def public_notes(series):
+    return [note for note in series.get("methodology", [])
+            if note.get("status") == "published"
+            and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", note.get("slug", ""))
+            and note.get("title") and note.get("paragraphs")]
+
+
 def context(series):
     return {
         "series": series, "interactive": interactive_info(series), "video": video_info(series),
-        "date_label": date_label, "safe_https": safe_https,
+        "date_label": date_label, "safe_https": safe_https, "notes": public_notes(series),
     }
 
 
@@ -217,8 +224,16 @@ def feature_article(number):
 
 @bp.get("/news/elder-safety/methodology")
 def methodology():
+    return redirect(url_for("public_news.feature") + "#inside")
+
+
+@bp.get("/news/elder-safety/inside/<slug>")
+def inside_article(slug):
     series = load_series()
-    return render_template("news/methodology.html", **context(series))
+    note = next((item for item in public_notes(series) if item["slug"] == slug), None)
+    if note is None:
+        abort(404)
+    return render_template("news/methodology.html", note=note, **context(series))
 
 
 @bp.after_request

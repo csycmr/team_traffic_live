@@ -30,7 +30,7 @@ def test_pending_feature_has_no_fake_links(feature_app, monkeypatch):
         assert 'href="/news/elder-safety/1"' not in response.get_data(as_text=True)
         assert response.headers["Cache-Control"] == "no-store"
         assert client.get("/news/elder-safety/1").status_code == 404
-        assert client.get("/news/elder-safety/methodology").status_code == 200
+        assert client.get("/news/elder-safety/methodology").status_code == 302
 
 
 @pytest.fixture
@@ -158,3 +158,29 @@ def test_independent_editorial_publication_requires_explicit_status(feature_app,
         series["episodes"][0]["editorial"]["status"] = "draft"
         assert client.get("/news/elder-safety/1").status_code == 404
         assert "직접 작성 원고" not in client.get("/news/elder-safety").get_data(as_text=True)
+
+
+def test_inside_only_published_notes(feature_app, monkeypatch):
+    series = deepcopy(public_news.load_series())
+    series["methodology"] = [
+        {"slug": "planning", "status": "published", "title": "기획 테스트", "paragraphs": ["본문"]},
+        {"slug": "draft", "status": "draft", "title": "비공개 노트", "paragraphs": ["본문"]},
+    ]
+    monkeypatch.setattr(public_news, "load_series", lambda: series)
+    with feature_app.test_client() as client:
+        html = client.get("/news/elder-safety").get_data(as_text=True)
+        assert 'href="/news/elder-safety/inside/planning"' in html
+        assert "비공개 노트" not in html
+        assert client.get("/news/elder-safety/inside/planning").status_code == 200
+        assert client.get("/news/elder-safety/inside/draft").status_code == 404
+        assert client.get("/news/elder-safety/methodology").location.endswith("#inside")
+
+
+def test_actual_editorial_links(feature_app):
+    with feature_app.test_client() as client:
+        html = client.get("/news/elder-safety").get_data(as_text=True)
+        for entry in public_news.load_series()["episodes"]:
+            if entry.get("editorial", {}).get("status") == "published":
+                path = f"/news/elder-safety/{entry['number']}"
+                assert f'href="{path}"' in html
+                assert client.get(path).status_code == 200

@@ -38,7 +38,7 @@
     <section class="article-sources"><h2>자료 출처</h2><ul>
       {% for source in entry.sources %}<li>{% if safe_https(source.url) %}<a href="{{ safe_https(source.url) }}" rel="noopener noreferrer" target="_blank">{{ source.title }} ↗</a>{% else %}{{ source.title }}{% endif %}{% if source.note %}<p>{{ source.note }}</p>{% endif %}</li>{% endfor %}
     </ul></section>{% endif %}
-    <div class="article-method"><a href="{{ url_for('public_news.methodology') }}">이 기획의 취재 방법과 분석 기준 ↗</a></div>
+    {% if notes %}<div class="article-method"><a href="{{ url_for('public_news.feature') }}#inside">Inside · 취재 노트 ↗</a></div>{% endif %}
   </div>
 </article>
 <section class="shell article-navigation" aria-label="연재 기사 탐색">

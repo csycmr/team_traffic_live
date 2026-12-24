@@ -1,39 +1,29 @@
 {% extends "news/base.html" %}
-{% block title %}취재 노트 | {{ series.title }}{% endblock %}
-{% block description %}이 기획의 취재 과정, 데이터 분석 방법과 웹 제작 이야기{% endblock %}
+{% block title %}{{ note.title }} | {{ series.title }}{% endblock %}
+{% block description %}{{ note.summary or series.subtitle }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block body_class %}article-page{% endblock %}
 {% block content %}
-<section class="shell method-page">
-  <a class="article-series" href="{{ url_for('public_news.feature') }}">← {{ series.title }}</a>
-  <p class="eyebrow">Inside</p>
-  <h1>취재의 안쪽</h1>
-  <p class="method-deck">한 편의 기사 뒤에는 수많은 질문과 선택이 있습니다. 이 기획을 시작한 이유부터 데이터를 분석하고 독자에게 전달하는 화면을 만든 과정까지, 취재팀의 작업을 기록합니다.</p>
-  <p class="section-note" style="text-align:left;margin-bottom:28px">2026년 12월 23일 기준 · 취재 및 제작 진행 중</p>
-  {% if series.methodology %}
-  <nav aria-label="취재 노트 목차" class="related-list" style="margin-bottom:40px">
-    {% for section in series.methodology %}
-    <a href="#inside-{{ loop.index }}"><span>{{ section.title }}</span><span aria-hidden="true">↓</span></a>
-    {% endfor %}
-  </nav>
-  {% endif %}
-  {% for section in series.methodology %}
-    <section class="method-section" id="inside-{{ loop.index }}">
-      <h2>{{ section.title }}</h2>
-      {% for paragraph in section.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
-      {% if section.sources %}
-      <aside class="article-sources" aria-label="관련 자료와 출처">
-        <h3>관련 자료와 출처</h3>
-        <ul>
-          {% for source in section.sources %}
-          <li>{% if safe_https(source.url) %}<a href="{{ safe_https(source.url) }}" target="_blank" rel="noopener noreferrer">{{ source.title }} ↗</a>{% else %}{{ source.title }}{% endif %}</li>
-          {% endfor %}
-        </ul>
-      </aside>
-      {% endif %}
-    </section>
-  {% else %}
-    <p class="notice">취재와 자료 검토가 마무리되면 원자료 출처 및 분석 기준을 공개할 예정입니다.</p>
-  {% endfor %}
-  {% if series.credits %}<section class="method-section"><h2>제작진</h2><dl>{% for credit in series.credits %}<dt>{{ credit.role }}</dt><dd>{{ credit.name }}</dd>{% endfor %}</dl></section>{% endif %}
-  <a class="button outline" href="{{ url_for('public_news.feature') }}">특집으로 돌아가기 <span>→</span></a>
+<article class="article">
+  <header class="article-header shell">
+    <a class="article-series" href="{{ url_for('public_news.feature') }}#inside">← Inside</a>
+    <p class="eyebrow">{{ note.category or "취재 노트" }}</p>
+    <h1>{{ note.title }}</h1>
+    {% if note.summary %}<p class="article-deck">{{ note.summary }}</p>{% endif %}
+    {% if note.byline or note.date %}<div class="article-meta"><div>{% if note.byline %}<strong>{{ note.byline }}</strong>{% endif %}<span>{{ date_label(note.date) }}</span></div></div>{% endif %}
+  </header>
+  <div class="article-prose">
+    {% for paragraph in note.paragraphs %}{% if paragraph.startswith('## ') %}<h2>{{ paragraph[3:] }}</h2>{% else %}<p>{{ paragraph }}</p>{% endif %}{% endfor %}
+    {% if note.sources %}
+    <section class="article-sources"><h2>관련 자료와 출처</h2><ul>
+      {% for source in note.sources %}<li>{% if safe_https(source.url) %}<a href="{{ safe_https(source.url) }}" target="_blank" rel="noopener noreferrer">{{ source.title }} ↗</a>{% else %}{{ source.title }}{% endif %}</li>{% endfor %}
+    </ul></section>
+    {% endif %}
+  </div>
+</article>
+<section class="shell article-navigation" aria-label="취재 노트 탐색">
+  <h2>Inside</h2><div class="related-list">
+  {% for item in notes if item.slug != note.slug %}<a href="{{ url_for('public_news.inside_article', slug=item.slug) }}">{{ item.title }} <span aria-hidden="true">↗</span></a>{% endfor %}
+  <a href="{{ url_for('public_news.feature') }}#inside">특집으로 돌아가기 <span aria-hidden="true">↗</span></a></div>
 </section>
 {% endblock %}
