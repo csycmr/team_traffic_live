@@ -71,7 +71,7 @@ def test_only_explicit_approved_members_exposed(feature_app, assigned_series):
         assert response.status_code == 200
         html = response.get_data(as_text=True)
         assert "테스트 기자" in html
-        assert "2026년 12월 23일" in html
+        assert "2026-12-23 03:00:00" in html
         assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
         assert "<script>alert(1)</script>" not in html
         assert "PRIVATE EVIDENCE" not in html
