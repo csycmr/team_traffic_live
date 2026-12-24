@@ -147,11 +147,17 @@ def body_blocks(article, entry, series):
     # without changing archived article text or the newsroom's marker syntax.
     insertions = entry.get("inline_media", [])
     enriched, count = [], 0
+    # This feature's own field photographs are explicitly selected from static assets.
+    if entry.get("cover_photo"):
+        enriched.append({"kind": "photo", "photo": entry["cover_photo"]})
     for block in blocks:
         enriched.append(block)
         if block["kind"] != "paragraph":
             continue
         count += 1
+        for photo in entry.get("inline_photos", []):
+            if photo.get("after_paragraph") == count:
+                enriched.append({"kind": "photo", "photo": photo})
         for insertion in insertions:
             if insertion.get("after_paragraph") != count:
                 continue

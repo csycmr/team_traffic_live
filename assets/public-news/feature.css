@@ -144,3 +144,17 @@ a{color:inherit;text-decoration:none}button{font:inherit}a:focus-visible,button:
   .article-prose h2{margin-top:30px;padding-top:16px;font-size:25px}
   .article-prose>figure.article-photo,.article-prose>figure.article-video{width:calc(100vw - 36px)}
 }
+
+/* Field-report thumbnails: the entire story row remains the link. */
+.episode.has-thumbnail{grid-template-columns:52px minmax(0,1fr) 138px;align-items:center;gap:14px}
+.episode-thumbnail{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--line)}
+.article-prose>figure.article-photo img{display:block;width:100%;height:auto;max-height:680px;object-fit:contain;margin:auto}
+@media(max-width:900px){
+  #episodes .episode-list{grid-template-columns:1fr;gap:0}
+  .episode.has-thumbnail{grid-template-columns:44px minmax(0,1fr) 148px}
+}
+@media(max-width:600px){
+  .episode.has-thumbnail{grid-template-columns:30px minmax(0,1fr) 94px;gap:10px;align-items:start}
+  .episode.has-thumbnail .episode-copy h3{font-size:18px}
+  .episode.has-thumbnail .episode-number{font-size:25px}
+}

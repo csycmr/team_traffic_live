@@ -36,14 +36,16 @@
     {% for item in episodes %}
       {% set entry = item.entry %}{% set article = item.article %}
       {% if article %}
-        <a class="episode published" href="{{ url_for('public_news.feature_article', number=entry.number) }}">
+        <a class="episode published{% if entry.cover_photo %} has-thumbnail{% endif %}" href="{{ url_for('public_news.feature_article', number=entry.number) }}">
           <span class="episode-number">{{ '%02d'|format(entry.number) }}</span>
           <div class="episode-copy">
             <h3>{{ article.title }}</h3>
             {% if entry.summary %}<p>{{ entry.summary }}</p>{% elif article.subtitles %}<p>{{ article.subtitles[0] }}</p>{% endif %}
             {% if article.edition %}<span class="episode-meta">{{ article.edition }}</span>{% elif entry.byline or article.published_at %}<span class="episode-meta">{% if entry.byline %}{{ entry.byline }}{% endif %}{% if entry.byline and article.published_at %} · {% endif %}{{ date_label(article.published_at) }}</span>{% endif %}
           </div>
-          <span class="episode-arrow" aria-hidden="true">↗</span>
+          {% if entry.cover_photo %}
+          <img class="episode-thumbnail" src="{{ entry.cover_photo.url }}" alt="" loading="lazy" decoding="async">
+          {% else %}<span class="episode-arrow" aria-hidden="true">↗</span>{% endif %}
         </a>
       {% else %}
         <div class="episode pending">
