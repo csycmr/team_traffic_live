@@ -12,7 +12,7 @@
     <h1>{{ article.title }}</h1>
     {% if article.subtitles %}<div class="article-deck">{% for subtitle in article.subtitles %}<p>{{ subtitle }}</p>{% endfor %}</div>{% elif entry.summary %}<p class="article-deck">{{ entry.summary }}</p>{% endif %}
     <div class="article-meta">
-      <div>{% if entry.byline %}<strong>{{ entry.byline }}</strong>{% endif %}<span>{% if article.edition %}{{ article.edition }}{% if article.edition_date %} · {{ date_label(article.edition_date) }} 기준{% endif %}{% else %}{{ date_label(article.published_at) }}{% if article.published_at %} 게재{% endif %}{% endif %}</span></div>
+      <div>{% if entry.byline %}<strong>{{ entry.byline }}</strong>{% endif %}<span>{{ date_label(article.updated_at or article.published_at, '%Y-%m-%d %H:%M:%S') }}</span></div>
       <div class="share-wrap"><button type="button" id="share-article" class="share-button">기사 공유 ↗</button><span id="share-status" role="status" aria-live="polite"></span></div>
     </div>
   </header>
