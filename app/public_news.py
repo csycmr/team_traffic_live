@@ -45,8 +45,8 @@ def article_for(entry):
         return None
     return {"title": item["title"], "body": item["body"],
             "subtitles": item.get("subtitles", []),
-            "edition": item.get("edition", ""), "edition_date": item.get("date"),
-            "photos": [], "charts": [], "published_at": None}
+            "updated_at": item.get("updated_at"),
+            "photos": [], "charts": [], "published_at": item.get("date")}
 
 
 def public_episodes(series):
@@ -61,7 +61,7 @@ def public_episodes(series):
     return result, failed
 
 
-def date_label(value):
+def date_label(value, pattern=None):
     if not value:
         return ""
     if isinstance(value, str):
@@ -74,7 +74,7 @@ def date_label(value):
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
     local = value.astimezone(KST)
-    return f"{local.year}년 {local.month}월 {local.day}일"
+    return local.strftime(pattern) if pattern else f"{local.year}년 {local.month}월 {local.day}일"
 
 
 def safe_https(value):
