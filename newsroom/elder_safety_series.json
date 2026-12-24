@@ -108,7 +108,8 @@
       },
       "cover_photo": {
         "url": "/assets/public-news/photos/04/04-cover.gif",
-        "title": "기획연재 4편 대표 사진"
+        "title": "기획연재 4편 대표 사진",
+        "thumbnail_url": "/assets/public-news/photos/04/04-thumb.jpg"
       },
       "inline_photos": [
         {
