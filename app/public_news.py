@@ -1,4 +1,4 @@
-"""Reader-facing feature pages; the newsroom remains the source of article truth."""
+"""Reader-facing features: approved newsroom articles or explicitly published editorial copy."""
 from __future__ import annotations
 
 import json
@@ -34,9 +34,19 @@ def approved_detail(article_id):
 
 def article_for(entry):
     article_id = entry.get("article_id")
-    if type(article_id) is not int or article_id <= 0:
+    if type(article_id) is int and article_id > 0:
+        return approved_detail(article_id)
+    # Independently edited reporting is explicitly published by the feature editor.
+    # Never bypass the newsroom's approval filter for a database article.
+    item = entry.get("editorial") or {}
+    if article_id is not None or item.get("status") != "published":
         return None
-    return approved_detail(article_id)
+    if not item.get("title") or not item.get("body"):
+        return None
+    return {"title": item["title"], "body": item["body"],
+            "subtitles": item.get("subtitles", []),
+            "edition": item.get("edition", ""), "edition_date": item.get("date"),
+            "photos": [], "charts": [], "published_at": None}
 
 
 def public_episodes(series):
@@ -184,7 +194,7 @@ def feature_article(number):
     series = load_series()
     entries = series.get("episodes", [])
     entry = next((item for item in entries if item["number"] == number), None)
-    if entry is None or not entry.get("article_id"):
+    if entry is None:
         abort(404)
     try:
         article = article_for(entry)
