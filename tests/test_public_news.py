@@ -18,6 +18,10 @@ def test_pending_feature_has_no_fake_links(feature_app, monkeypatch):
     def forbidden(_):
         pytest.fail("Unassigned episodes must not query the database")
     monkeypatch.setattr(public_news, "approved_detail", forbidden)
+    series = deepcopy(public_news.load_series())
+    for entry in series["episodes"]:
+        entry.pop("editorial", None)
+    monkeypatch.setattr(public_news, "load_series", lambda: series)
     with feature_app.test_client() as client:
         response = client.get("/news/elder-safety")
         assert response.status_code == 200
@@ -138,3 +142,19 @@ def test_existing_flask_pages_remain_registered():
             ("/assets/public-news/feature.css", 200),
         ]:
             assert client.get(path).status_code == expected, path
+
+
+def test_independent_editorial_publication_requires_explicit_status(feature_app, monkeypatch):
+    series = deepcopy(public_news.load_series())
+    series["episodes"] = [{
+        "number": 1, "article_id": None, "working_title": "테스트",
+        "editorial": {"status": "published", "title": "직접 작성 원고", "body": "본문",
+                      "subtitles": ["부제"], "edition": "1차 원고", "date": "2026-12-24"},
+    }]
+    monkeypatch.setattr(public_news, "load_series", lambda: series)
+    with feature_app.test_client() as client:
+        assert client.get("/news/elder-safety/1").status_code == 200
+        assert "직접 작성 원고" in client.get("/news/elder-safety").get_data(as_text=True)
+        series["episodes"][0]["editorial"]["status"] = "draft"
+        assert client.get("/news/elder-safety/1").status_code == 404
+        assert "직접 작성 원고" not in client.get("/news/elder-safety").get_data(as_text=True)
