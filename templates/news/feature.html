@@ -40,8 +40,8 @@
           <span class="episode-number">{{ '%02d'|format(entry.number) }}</span>
           <div class="episode-copy">
             <h3>{{ article.title }}</h3>
-            {% if entry.summary %}<p>{{ entry.summary }}</p>{% endif %}
-            {% if entry.byline or article.published_at %}<span class="episode-meta">{% if entry.byline %}{{ entry.byline }}{% endif %}{% if entry.byline and article.published_at %} · {% endif %}{{ date_label(article.published_at) }}</span>{% endif %}
+            {% if entry.summary %}<p>{{ entry.summary }}</p>{% elif article.subtitles %}<p>{{ article.subtitles[0] }}</p>{% endif %}
+            {% if article.edition %}<span class="episode-meta">{{ article.edition }}</span>{% elif entry.byline or article.published_at %}<span class="episode-meta">{% if entry.byline %}{{ entry.byline }}{% endif %}{% if entry.byline and article.published_at %} · {% endif %}{{ date_label(article.published_at) }}</span>{% endif %}
           </div>
           <span class="episode-arrow" aria-hidden="true">↗</span>
         </a>
