@@ -162,3 +162,10 @@ a{color:inherit;text-decoration:none}button{font:inherit}a:focus-visible,button:
 /* Match article media and captions to the prose column at every viewport. */
 .article-prose>figure.article-photo,.article-prose>figure.article-video{width:100%;max-width:100%;margin-inline:0;position:static;left:auto;transform:none}
 .article-prose>figure.article-photo img{width:100%;height:auto;max-height:none;object-fit:contain}
+
+/* Reviewed editorial infographic proportions and field-photo captions. */
+.article-prose>figure.article-photo.infographic{width:85%;max-width:600px;margin-inline:auto}
+.article-prose>figure.article-photo figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:9px}
+@media(max-width:600px){
+  .article-prose>figure.article-photo.infographic{width:100%;max-width:100%}
+}

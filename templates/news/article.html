@@ -21,7 +21,7 @@
       {% if block.kind == 'paragraph' %}<p>{{ block.text }}</p>
       {% elif block.kind == 'heading' %}<h2>{{ block.text }}</h2>
       {% elif block.kind == 'photo' %}
-        <figure class="article-photo">
+        <figure class="article-photo{% if block.photo.kind == 'infographic' %} infographic{% endif %}">
           <img src="{{ block.photo.url }}" alt="{{ block.photo.title or block.photo.caption or '' }}" loading="lazy">
           {% if block.photo.caption or block.photo.photographer or block.photo.source_name %}
           <figcaption>{{ block.photo.caption or block.photo.title or '' }}{% if block.photo.photographer %} · {{ block.photo.photographer }}{% endif %}{% if block.photo.source_name %} · {{ block.photo.source_name }}{% endif %}</figcaption>{% endif %}
