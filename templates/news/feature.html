@@ -41,7 +41,7 @@
           <div class="episode-copy">
             <h3>{{ article.title }}</h3>
             {% if entry.summary %}<p>{{ entry.summary }}</p>{% elif article.subtitles %}<p>{{ article.subtitles[0] }}</p>{% endif %}
-            {% if entry.byline or article.published_at %}<span class="episode-meta">{% if entry.byline %}{{ entry.byline }}{% endif %}{% if entry.byline and article.published_at %} · {% endif %}{{ date_label(article.published_at, '%Y.%m.%d') }}</span>{% endif %}
+            {% set display_date = article.updated_at or article.published_at %}{% if entry.byline or display_date %}<span class="episode-meta">{% if entry.byline %}{{ entry.byline }}{% endif %}{% if entry.byline and display_date %} · {% endif %}{{ date_label(display_date, '%Y.%m.%d') }}</span>{% endif %}
           </div>
           {% if entry.cover_photo %}
           <img class="episode-thumbnail" src="{{ entry.cover_photo.thumbnail_url or entry.cover_photo.url }}" alt="" loading="lazy" decoding="async">
