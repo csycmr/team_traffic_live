@@ -10,7 +10,7 @@
     <p class="eyebrow">{{ note.category or "취재 노트" }}</p>
     <h1>{{ note.title }}</h1>
     {% if note.summary %}<p class="article-deck">{{ note.summary }}</p>{% endif %}
-    {% if note.byline or note.date %}<div class="article-meta"><div>{% if note.byline %}<strong>{{ note.byline }}</strong>{% endif %}<span>{{ date_label(note.date) }}</span></div></div>{% endif %}
+    {% if note.byline or note.updated_at or note.date %}<div class="article-meta"><div>{% if note.byline %}<strong>{{ note.byline }}</strong>{% endif %}<span>{{ date_label(note.updated_at or note.date, '%Y-%m-%d %H:%M:%S') }}</span></div></div>{% endif %}
   </header>
   <div class="article-prose">
     {% for paragraph in note.paragraphs %}

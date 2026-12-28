@@ -112,7 +112,7 @@
           <span class="episode-status">{{ note.category or "취재 노트" }}</span>
           <h3>{{ note.title }}</h3>
           {% if note.summary %}<p>{{ note.summary }}</p>{% endif %}
-          {% if note.date %}<span class="episode-meta">{{ date_label(note.date) }}</span>{% endif %}
+          {% set display_date = note.updated_at or note.date %}{% if note.byline or display_date %}<span class="episode-meta">{% if note.byline %}{{ note.byline }}{% endif %}{% if note.byline and display_date %} · {% endif %}{{ date_label(display_date, '%Y.%m.%d') }}</span>{% endif %}
         </div>
         {% if note.thumbnail %}<img class="inside-thumbnail" src="{{ note.thumbnail }}" alt="" loading="lazy" decoding="async">{% endif %}
         <span class="inside-arrow" aria-hidden="true">↗</span>
