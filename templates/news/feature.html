@@ -1,7 +1,38 @@
 {% extends "news/base.html" %}
 {% block body_class %}feature-page{% endblock %}
+{% block head %}
+<style>
+/* The feature's opening uses the actual first-episode field photograph. */
+.feature-page .hero{position:relative;isolation:isolate;min-height:610px;display:flex;align-items:center;overflow:hidden;background:#1a2922}
+.feature-page .hero::before{content:"";display:block;position:absolute;inset:-12px;z-index:-2;opacity:1;background:url("/assets/public-news/photos/01/01-cover.jpg") center 51%/cover no-repeat;filter:blur(5px) saturate(.7);transform:scale(1.025)}
+.feature-page .hero::after{content:"";display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(16,28,24,.91) 0%,rgba(16,28,24,.76) 39%,rgba(16,28,24,.39) 75%,rgba(16,28,24,.32) 100%),linear-gradient(0deg,rgba(13,24,20,.32),transparent 48%)}
+.feature-page .hero-inner{display:block;min-height:0;width:calc(100% - 100px);max-width:1180px;margin-inline:auto;padding:70px 0 80px}
+.feature-page .hero-copy{max-width:710px}
+.feature-page .hero-eyebrow{font-size:13px;font-weight:700;color:#e6cf86;letter-spacing:normal;padding-left:12px;margin:0 0 26px}
+.feature-page .hero h1{font-family:"Noto Serif CJK KR",var(--serif);font-size:clamp(48px,7.8vw,78px);font-weight:900;line-height:1.12;letter-spacing:-.07em;margin:0 0 22px}
+.feature-page .hero-subtitle{font-size:29px;font-weight:750;line-height:1.45;letter-spacing:-.035em;max-width:710px;color:#f7f6ef;margin:0 0 18px}
+.feature-page .hero-description{font-size:16px;line-height:1.85;color:#dedfd5;max-width:520px;margin:0 0 30px}
+.feature-page .hero-actions{gap:10px}
+.feature-page .hero-actions .button{font-size:14px;font-weight:700;gap:24px;min-height:45px;padding:13px 19px;line-height:normal}
+.feature-page .hero-actions .primary{background:#edce70;border-color:#ebd080;color:#18251e}
+.feature-page .hero-actions .ghost{background:#17282036;border-color:#ffffff75;color:#fff}
+.feature-page .hero-actions .primary:hover{background:#f1d783}
+.feature-page .hero-actions .ghost:hover{background:#3b4b3a}
+@media(max-width:600px){
+  .feature-page .hero{min-height:530px}
+  .feature-page .hero-inner{width:calc(100% - 40px);padding:64px 0}
+  .feature-page .hero::before{background-position:60% center}
+  .feature-page .hero::after{background:linear-gradient(90deg,#10201bd9,#10201b75)}
+  .feature-page .hero h1{font-size:clamp(40px,11.8vw,60px)}
+  .feature-page .hero-subtitle{font-size:21px}
+  .feature-page .hero-description{font-size:14px}
+  .feature-page .hero-eyebrow{font-size:12px;margin-bottom:20px}
+  .feature-page .hero-actions .button{font-size:12px;gap:15px;padding:11px 12px}
+}
+</style>
+{% endblock %}
 {% block content %}
-<section class="hero{% if hero_photo %} has-cover{% endif %}" aria-labelledby="feature-title">
+<section class="hero" aria-labelledby="feature-title">
   <div class="shell hero-inner">
     <div class="hero-copy">
       <p class="eyebrow hero-eyebrow">서울 고령 보행안전 탐사보도</p>
@@ -13,17 +44,6 @@
         {% if interactive %}<a class="button ghost" href="{{ interactive.url }}" target="_blank" rel="noopener noreferrer">인터랙티브 특집 <span aria-hidden="true">↗</span></a>{% endif %}
       </div>
     </div>
-    {% if hero_photo %}
-      <figure class="hero-visual cover-visual">
-        <img class="hero-photo" src="{{ hero_photo.url }}" alt="{{ hero_photo.title or hero_photo.caption or '' }}">
-        {% if hero_photo.caption or hero_photo.photographer or hero_photo.source_name %}<figcaption>{{ hero_photo.caption or hero_photo.title or '' }}{% if hero_photo.photographer %} · {{ hero_photo.photographer }}{% endif %}{% if hero_photo.source_name %} · {{ hero_photo.source_name }}{% endif %}</figcaption>{% endif %}
-      </figure>
-    {% else %}
-      <div class="hero-visual crossing-visual" aria-hidden="true">
-        <div class="crossing-road"><span class="crossing-stripes"></span></div>
-        <span class="crossing-edge"></span>
-      </div>
-    {% endif %}
   </div>
 </section>
 <section class="shell section episode-section" id="episodes" aria-labelledby="episodes-title">
