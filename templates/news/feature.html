@@ -105,16 +105,17 @@
 <section class="shell section episode-section" id="inside" aria-labelledby="inside-title">
   <div class="section-heading"><h2 id="inside-title">Inside</h2></div>
   {% if notes %}
-  <div class="episode-list">
+  <div class="inside-list">
     {% for note in notes %}
-      <a class="episode published" href="{{ url_for('public_news.inside_article', slug=note.slug) }}">
-        <span class="episode-status">{{ note.category or "취재 노트" }}</span>
-        <div class="episode-copy">
+      <a class="inside-card" href="{{ url_for('public_news.inside_article', slug=note.slug) }}">
+        <div class="inside-copy">
+          <span class="episode-status">{{ note.category or "취재 노트" }}</span>
           <h3>{{ note.title }}</h3>
           {% if note.summary %}<p>{{ note.summary }}</p>{% endif %}
           {% if note.date %}<span class="episode-meta">{{ date_label(note.date) }}</span>{% endif %}
         </div>
-        <span class="episode-arrow" aria-hidden="true">↗</span>
+        {% if note.thumbnail %}<img class="inside-thumbnail" src="{{ note.thumbnail }}" alt="" loading="lazy" decoding="async">{% endif %}
+        <span class="inside-arrow" aria-hidden="true">↗</span>
       </a>
     {% endfor %}
   </div>

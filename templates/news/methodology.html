@@ -2,7 +2,7 @@
 {% block title %}{{ note.title }} | {{ series.title }}{% endblock %}
 {% block description %}{{ note.summary or series.subtitle }}{% endblock %}
 {% block og_type %}article{% endblock %}
-{% block body_class %}article-page{% endblock %}
+{% block body_class %}article-page inside-page{% endblock %}
 {% block content %}
 <article class="article">
   <header class="article-header shell">
@@ -13,7 +13,16 @@
     {% if note.byline or note.date %}<div class="article-meta"><div>{% if note.byline %}<strong>{{ note.byline }}</strong>{% endif %}<span>{{ date_label(note.date) }}</span></div></div>{% endif %}
   </header>
   <div class="article-prose">
-    {% for paragraph in note.paragraphs %}{% if paragraph.startswith('## ') %}<h2>{{ paragraph[3:] }}</h2>{% else %}<p>{{ paragraph }}</p>{% endif %}{% endfor %}
+    {% for paragraph in note.paragraphs %}
+      {% set block_index = loop.index %}
+      {% if paragraph.startswith('## ') %}<h2>{{ paragraph[3:] }}</h2>{% else %}<p>{{ paragraph }}</p>{% endif %}
+      {% for photo in note.photos|default([]) if photo.after_block == block_index %}
+      <figure class="inside-photo{% if photo.compact %} compact{% endif %}{% if photo.tall %} tall{% endif %}">
+        <a href="{{ photo.url }}" target="_blank" rel="noopener"><img src="{{ photo.url }}" alt="{{ photo.caption }}" loading="lazy" decoding="async"></a>
+        <figcaption>{{ photo.caption }}</figcaption>
+      </figure>
+      {% endfor %}
+    {% endfor %}
     {% if note.sources %}
     <section class="article-sources"><h2>관련 자료와 출처</h2><ul>
       {% for source in note.sources %}<li>{% if safe_https(source.url) %}<a href="{{ safe_https(source.url) }}" target="_blank" rel="noopener noreferrer">{{ source.title }} ↗</a>{% else %}{{ source.title }}{% endif %}</li>{% endfor %}

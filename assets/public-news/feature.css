@@ -169,3 +169,36 @@ a{color:inherit;text-decoration:none}button{font:inherit}a:focus-visible,button:
 @media(max-width:600px){
   .article-prose>figure.article-photo.infographic{width:100%;max-width:100%}
 }
+
+/* Inside: reporting notes remain visually secondary to the main series. */
+#inside{padding-block:36px 52px}
+#inside .section-heading h2{font-size:clamp(25px,3vw,33px)}
+.inside-list{border-top:1px solid var(--ink);max-width:920px}
+.inside-card{display:grid;grid-template-columns:minmax(0,1fr) 104px 18px;gap:18px;align-items:center;padding:17px 4px;border-bottom:1px solid var(--line);min-height:100px}
+.inside-card:hover{background:#eae9df}
+.inside-copy h3{font-family:var(--serif);font-size:clamp(17px,1.8vw,21px);line-height:1.4;letter-spacing:-.035em}
+.inside-copy p{margin-top:5px;color:var(--muted);font-size:13px;line-height:1.6}
+.inside-copy .episode-meta{margin-top:6px;font-size:11px}
+.inside-thumbnail{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line)}
+.inside-arrow{grid-column:3;color:var(--green);font-size:18px}
+.inside-page .article-header{max-width:730px}
+.inside-page .article-header h1{font-size:clamp(28px,4.1vw,45px)}
+.inside-page .article-deck{font-size:17px}
+.inside-page .article-prose{width:min(650px,calc(100% - 36px));font-size:18px}
+.inside-page .article-prose h2{font-size:25px}
+.inside-photo{width:100%;max-width:570px;margin:26px auto 30px}
+.inside-photo.compact{max-width:455px}
+.inside-photo.tall{max-width:340px}
+.inside-photo a{display:block;cursor:zoom-in}
+.inside-photo img{width:100%;height:auto;display:block}
+.inside-photo figcaption{font-size:12px;line-height:1.65;color:var(--muted);margin-top:9px}
+@media(max-width:600px){
+  #inside{padding-block:29px 40px}
+  .inside-card{grid-template-columns:minmax(0,1fr) 76px 14px;gap:10px;padding:14px 0}
+  .inside-copy h3{font-size:17px}
+  .inside-copy p{font-size:12px}
+  .inside-page .article-prose{font-size:16px}
+  .inside-page .article-prose h2{font-size:23px}
+  .inside-photo.compact{width:85%}
+  .inside-photo.tall{width:75%}
+}
