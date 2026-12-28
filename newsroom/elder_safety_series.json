@@ -153,7 +153,7 @@
     {
       "slug": "planning",
       "status": "published",
-      "category": "취재 노트",
+      "category": "취재 노트 - 기획",
       "title": "망치를 든 사람에게는 모든 것이 못으로 보인다",
       "summary": "하나의 정책에 골몰하던 취재가 고령 보행환경 전체로 넓어지기까지.",
       "byline": "최서영",
@@ -199,7 +199,7 @@
     {
       "slug": "field-reporting",
       "status": "published",
-      "category": "취재 노트",
+      "category": "취재 노트 - 방법론",
       "title": "지도 속 점을 찾아갔다",
       "summary": "공간 분석으로 취재 대상을 발굴하고, 지도 속 장소와 그곳의 사람들을 만났다.",
       "byline": "최서영",
@@ -254,7 +254,7 @@
     {
       "slug": "ai-reporting",
       "status": "published",
-      "category": "취재 노트",
+      "category": "취재 노트 - AI",
       "title": "AI를 잘 다루게 될수록 AI를 의심하게 됐다",
       "summary": "AI와 함께 취재하며 마주한 가능성과 시행착오, 인간 기자의 판단.",
       "byline": "최서영",
