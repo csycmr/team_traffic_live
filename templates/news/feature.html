@@ -4,7 +4,7 @@
 <style>
 /* The feature's opening uses the actual first-episode field photograph. */
 .feature-page .hero{position:relative;isolation:isolate;min-height:610px;display:flex;align-items:center;overflow:hidden;background:#1a2922}
-.feature-page .hero::before{content:"";display:block;position:absolute;inset:-12px;z-index:-2;opacity:1;background:url("/assets/public-news/photos/01/01-cover.jpg") center 51%/cover no-repeat;filter:blur(5px) saturate(.7);transform:scale(1.025)}
+.feature-page .hero::before{content:"";display:block;position:absolute;inset:-12px;z-index:-3;opacity:1;background:url("/assets/public-news/photos/01/01-cover.jpg") center 51%/cover no-repeat;filter:blur(5px) saturate(.7);transform:scale(1.025)}
 .feature-page .hero::after{content:"";display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(16,28,24,.91) 0%,rgba(16,28,24,.76) 39%,rgba(16,28,24,.39) 75%,rgba(16,28,24,.32) 100%),linear-gradient(0deg,rgba(13,24,20,.32),transparent 48%)}
 .feature-page .hero-inner{display:block;min-height:0;width:calc(100% - 100px);max-width:1180px;margin-inline:auto;padding:70px 0 80px}
 .feature-page .hero-copy{max-width:710px}
@@ -29,10 +29,26 @@
   .feature-page .hero-eyebrow{font-size:12px;margin-bottom:20px}
   .feature-page .hero-actions .button{font-size:12px;gap:15px;padding:11px 12px}
 }
+
+.feature-page .hero-backgrounds{position:absolute;inset:-12px;z-index:-2;pointer-events:none;overflow:hidden;filter:blur(5px) saturate(.7);transform:scale(1.025)}
+.feature-page .hero-background{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 51%;opacity:0;z-index:0;transition:opacity 1.5s ease-in-out}
+.feature-page .hero-background.is-current{opacity:1;z-index:1}
+.feature-page .hero-background.is-incoming{opacity:1;z-index:2}
+.feature-page .hero-pause{position:absolute;bottom:17px;right:24px;z-index:3;width:34px;height:34px;border:1px solid #ffffff65;background:#14241d55;color:#fff;border-radius:50%;font-size:13px;line-height:1;display:grid;place-items:center}
+.feature-page .hero-pause[hidden]{display:none}
+.feature-page .hero-pause:hover{background:#14241dbb}
+@media(max-width:600px){.feature-page .hero-background{object-position:60% center}.feature-page .hero-pause{right:16px;bottom:12px}}
+@media(prefers-reduced-motion:reduce){.feature-page .hero-background{transition:none}}
 </style>
 {% endblock %}
 {% block content %}
 <section class="hero" aria-labelledby="feature-title">
+  <div class="hero-backgrounds" aria-hidden="true">
+    {% for item in episodes if item.article and item.entry.cover_photo %}
+      <img class="hero-background{% if loop.first %} is-current{% endif %}" src="{{ item.entry.cover_photo.thumbnail_url or item.entry.cover_photo.url }}" alt="" decoding="async">
+    {% endfor %}
+  </div>
+  <button type="button" class="hero-pause" hidden aria-label="배경 사진 전환 일시정지" title="배경 사진 전환 일시정지">Ⅱ</button>
   <div class="shell hero-inner">
     <div class="hero-copy">
       <p class="eyebrow hero-eyebrow">서울 고령 보행안전 탐사보도</p>
@@ -121,4 +137,48 @@
   </div>
   {% else %}<p class="notice">취재 노트를 준비하고 있습니다.</p>{% endif %}
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const hero = document.querySelector('.feature-page .hero');
+  if (!hero) return;
+  const slides = Array.from(hero.querySelectorAll('.hero-background'));
+  const control = hero.querySelector('.hero-pause');
+  if (slides.length < 2 || !control) return;
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let index = 0, timer = null, changing = false, paused = false;
+  function advance() {
+    if (changing || document.hidden) return;
+    const nextIndex = (index + 1) % slides.length;
+    const next = slides[nextIndex];
+    if (!next.complete || !next.naturalWidth) return;
+    const previous = slides[index];
+    changing = true;
+    next.classList.add('is-incoming');
+    window.setTimeout(() => {
+      // The old image remains visible until this crossfade ends.
+      previous.classList.remove('is-current');
+      next.classList.replace('is-incoming', 'is-current');
+      index = nextIndex;
+      changing = false;
+    }, 1500);
+  }
+  function update() {
+    window.clearInterval(timer);
+    timer = null;
+    control.hidden = reduced.matches;
+    if (!paused && !reduced.matches) timer = window.setInterval(advance, 10000);
+    const label = paused ? '배경 사진 전환 재생' : '배경 사진 전환 일시정지';
+    control.textContent = paused ? '▶' : 'Ⅱ';
+    control.setAttribute('aria-label', label);
+    control.title = label;
+  }
+  control.addEventListener('click', () => { paused = !paused; update(); });
+  if (reduced.addEventListener) reduced.addEventListener('change', update);
+  update();
+})();
+</script>
 {% endblock %}
