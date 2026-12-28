@@ -1,0 +1,46 @@
+name: Publish elder-safety feature
+on:
+  push:
+    branches: [deploy/gcp-elder-safety]
+    paths:
+      - 'newsroom/elder_safety_series.json'
+      - 'app/public_news.py'
+      - 'templates/news/**'
+      - 'assets/public-news/**'
+      - 'assets/newsroom-charts.js'
+      - 'scripts/build_elder_safety_pages.py'
+      - '.github/workflows/elder-safety-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: elder-safety-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'Flask>=3.1,<4'
+      - run: python scripts/build_elder_safety_pages.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/elder-safety-pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
