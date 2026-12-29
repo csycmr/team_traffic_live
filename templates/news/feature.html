@@ -40,7 +40,13 @@
 @media(max-width:600px){.feature-page .hero-background{object-position:60% center}.feature-page .hero-pause{right:16px;bottom:12px}}
 @media(prefers-reduced-motion:reduce){.feature-page .hero-background{transition:none}}
 .feature-page .video-card .feature-video-player{display:block;width:100%;aspect-ratio:16/9;border:0;background:#161c18}
-.feature-page .media-grid > .interactive-card{align-self:start}
+.feature-page .media-grid > .interactive-card{align-self:stretch;background:var(--white);color:var(--ink);border-color:#c9cdc0}
+.feature-page .interactive-card .interactive-thumbnail{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#eae8db}
+.feature-page .media-grid .media-copy{display:flex;flex-direction:column;padding:28px 29px}
+.feature-page .interactive-card .eyebrow{color:#65715f}
+.feature-page .interactive-card .media-copy p:not(.eyebrow){color:var(--muted)}
+.feature-page .media-grid .media-link{margin-top:auto;padding-top:20px;color:var(--green)}
+@media(max-width:600px){.feature-page .media-grid .media-copy{padding:22px}}
 </style>
 {% endblock %}
 {% block content %}
@@ -100,13 +106,13 @@
     <div class="media-grid">
       {% if interactive %}
       <a class="media-card interactive-card" href="{{ interactive.url }}" target="_blank" rel="noopener noreferrer">
+        <img class="interactive-thumbnail" src="/assets/public-news/interactive-thumbnail.webp" alt="시장으로 가는 길, 횡단보도 건너기 체험 화면" loading="lazy" decoding="async">
         <div class="media-copy">
           <p class="eyebrow">인터랙티브</p>
           <h3>{{ interactive.title }}</h3>
           <p>{{ interactive.description }}</p>
           <span class="media-link">특집 열기 ↗</span>
         </div>
-        <span class="media-card-arrow" aria-hidden="true">↗</span>
       </a>
       {% endif %}
       <div class="media-card video-card{% if not video %} video-pending{% endif %}">
