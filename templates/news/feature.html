@@ -39,6 +39,7 @@
 .feature-page .hero-pause:hover{background:#14241dbb}
 @media(max-width:600px){.feature-page .hero-background{object-position:60% center}.feature-page .hero-pause{right:16px;bottom:12px}}
 @media(prefers-reduced-motion:reduce){.feature-page .hero-background{transition:none}}
+.feature-page .video-card .feature-video-player{display:block;width:100%;aspect-ratio:16/9;border:0;background:#161c18}
 </style>
 {% endblock %}
 {% block content %}
@@ -109,8 +110,12 @@
       {% endif %}
       <div class="media-card video-card{% if not video %} video-pending{% endif %}">
         {% if video %}
+          {% if video.embed_url %}
+          <iframe class="feature-video-player" src="{{ video.embed_url }}" title="{{ video.title }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+          {% else %}
           <video controls preload="metadata" playsinline{% if video.poster %} poster="{{ video.poster }}"{% endif %} src="{{ video.url }}"></video>
-          <div class="media-copy"><p class="eyebrow">영상 보도</p><h3>{{ video.title }}</h3>{% if video.description %}<p>{{ video.description }}</p>{% endif %}</div>
+          {% endif %}
+          <div class="media-copy"><p class="eyebrow">영상 보도</p><h3>{{ video.title }}</h3>{% if video.description %}<p>{{ video.description }}</p>{% endif %}{% if video.embed_url %}<a class="media-link" href="{{ video.url }}" target="_blank" rel="noopener noreferrer">유튜브에서 보기 ↗</a>{% endif %}</div>
         {% else %}
           <div class="media-copy"><p class="eyebrow">영상</p><h3>영상 보도 제작 중</h3><p>현장 영상과 취재를 바탕으로 한 보도를 준비하고 있습니다.</p></div>
         {% endif %}
