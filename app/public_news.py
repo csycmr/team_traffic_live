@@ -99,10 +99,16 @@ def interactive_info(series):
 
 def video_info(series):
     item = series.get("video") or {}
-    # Only the existing explicitly allowlisted video route is supported initially.
-    if item.get("url") != "/elder-road/media/hero.mp4":
-        return None
-    return {**item, "poster": "/elder-road/media/hero.webp" if item.get("poster") else None}
+    if item.get("url") == "/elder-road/media/hero.mp4":
+        return {**item, "poster": "/elder-road/media/hero.webp" if item.get("poster") else None}
+    url = safe_https(item.get("url"))
+    if url:
+        parts = urlsplit(url)
+        video_id = parts.path.lstrip("/")
+        if parts.netloc == "youtu.be" and re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id):
+            return {**item, "url": url,
+                    "embed_url": f"https://www.youtube-nocookie.com/embed/{video_id}"}
+    return None
 
 
 def body_blocks(article, entry, series):
