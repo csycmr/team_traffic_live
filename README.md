@@ -79,7 +79,7 @@
 | 대시보드·데이터 시각화 | 사고·보호구역 지도와 비교 그래프를 구성하고 화면 전환·반응형 표시를 다듬었습니다. [34fa736](https://github.com/csycmr/team_traffic_live/commit/34fa736), [71ecd53](https://github.com/csycmr/team_traffic_live/commit/71ecd53) |
 | 자료 정리·실시간 연동 | OECD 자료 정제 스크립트와 교통사고 분석 노트북을 만들고, 서울시 실시간 도시데이터를 대시보드에 연결했습니다. [b40b609](https://github.com/csycmr/team_traffic_live/commit/b40b609), [8322643](https://github.com/csycmr/team_traffic_live/commit/8322643) |
 | 뉴스룸 기능 보완 | 의미 검색과 평가 도구를 추가하고 사진 라이브러리의 선택·삭제 기능을 구현했습니다. [91ef4ed](https://github.com/csycmr/team_traffic_live/commit/91ef4ed), [76f2853](https://github.com/csycmr/team_traffic_live/commit/76f2853) |
-| 인터랙티브 특집·제출 자료 | `elder-road` 특집 화면을 작업하고 제출용 문서 5종을 정리했습니다. [7abbd4f](https://github.com/csycmr/team_traffic_live/commit/7abbd4f), [cd0cd6e](https://github.com/csycmr/team_traffic_live/commit/cd0cd6e) |
+| 인터랙티브 특집·제출 자료 | 인터랙티브 특집 화면을 작업하고 제출용 문서 5종을 정리했습니다. [7abbd4f](https://github.com/csycmr/team_traffic_live/commit/7abbd4f), [cd0cd6e](https://github.com/csycmr/team_traffic_live/commit/cd0cd6e) |
 
 ## 후속 취재 방향
 
