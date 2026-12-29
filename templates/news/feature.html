@@ -47,6 +47,15 @@
 .feature-page .interactive-card .media-copy p:not(.eyebrow){color:var(--muted)}
 .feature-page .media-grid .media-link{margin-top:auto;padding-top:20px;color:var(--green)}
 @media(max-width:600px){.feature-page .media-grid .media-copy{padding:22px}}
+
+.feature-page .hero-preview-button{position:relative}
+.feature-page .hero-preview{display:block;position:absolute;z-index:6;bottom:calc(100% + 12px);left:0;width:260px;overflow:hidden;background:var(--white);color:var(--ink);border:1px solid #ffffff70;box-shadow:0 8px 24px #0005;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .18s,transform .18s,visibility .18s;pointer-events:none;text-align:left;white-space:normal}
+.feature-page .hero-preview img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#eae8db}
+.feature-page .hero-preview>span{display:block;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.5}
+.feature-page .hero-preview-button:hover .hero-preview,.feature-page .hero-preview-button:focus-visible .hero-preview{opacity:1;visibility:visible;transform:none}
+.feature-page #feature-video{scroll-margin-top:24px}
+@media(hover:none),(max-width:600px){.feature-page .hero-preview{display:none}}
+@media(prefers-reduced-motion:reduce){.feature-page .hero-preview{transition:none}}
 </style>
 {% endblock %}
 {% block content %}
@@ -65,7 +74,12 @@
       <p class="hero-description">{{ series.description }}</p>
       <div class="hero-actions">
         <a class="button primary" href="#episodes">연재 기사 보기 <span aria-hidden="true">↓</span></a>
-        {% if interactive %}<a class="button ghost" href="{{ interactive.url }}" target="_blank" rel="noopener noreferrer">인터랙티브 특집 <span aria-hidden="true">↗</span></a>{% endif %}
+        {% if interactive %}<a class="button ghost hero-preview-button" href="{{ interactive.url }}" target="_blank" rel="noopener noreferrer">인터랙티브 특집 <span aria-hidden="true">↗</span>
+          <span class="hero-preview" aria-hidden="true"><img src="/assets/public-news/interactive-thumbnail.webp" alt="" loading="lazy"><span>{{ interactive.title }}</span></span>
+        </a>{% endif %}
+        {% if video %}<a class="button ghost hero-preview-button" href="#feature-video">영상 특집 <span aria-hidden="true">↓</span>
+          {% if video.thumbnail_url %}<span class="hero-preview" aria-hidden="true"><img src="{{ video.thumbnail_url }}" alt="" loading="lazy"><span>{{ video.title }}</span></span>{% endif %}
+        </a>{% endif %}
       </div>
     </div>
   </div>
@@ -115,14 +129,14 @@
         </div>
       </a>
       {% endif %}
-      <div class="media-card video-card{% if not video %} video-pending{% endif %}">
+      <div id="feature-video" class="media-card video-card{% if not video %} video-pending{% endif %}">
         {% if video %}
           {% if video.embed_url %}
           <iframe class="feature-video-player" src="{{ video.embed_url }}" title="{{ video.title }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
           {% else %}
           <video controls preload="metadata" playsinline{% if video.poster %} poster="{{ video.poster }}"{% endif %} src="{{ video.url }}"></video>
           {% endif %}
-          <div class="media-copy"><p class="eyebrow">영상 보도</p><h3>{{ video.title }}</h3>{% if video.description %}<p>{{ video.description }}</p>{% endif %}{% if video.embed_url %}<a class="media-link" href="{{ video.url }}" target="_blank" rel="noopener noreferrer">유튜브에서 보기 ↗</a>{% endif %}</div>
+          <div class="media-copy"><p class="eyebrow">영상 특집</p><h3>{{ video.title }}</h3>{% if video.description %}<p>{{ video.description }}</p>{% endif %}{% if video.embed_url %}<a class="media-link" href="{{ video.url }}" target="_blank" rel="noopener noreferrer">유튜브에서 보기 ↗</a>{% endif %}</div>
         {% else %}
           <div class="media-copy"><p class="eyebrow">영상</p><h3>영상 보도 제작 중</h3><p>현장 영상과 취재를 바탕으로 한 보도를 준비하고 있습니다.</p></div>
         {% endif %}

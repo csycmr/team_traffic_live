@@ -149,8 +149,9 @@
     "url": "https://csycmr.github.io/team_traffic_interactive/"
   },
   "video": {
-    "title": "또 그 자리였다 — 영상 보도",
-    "url": "https://youtu.be/5KWRHsP2Iyg"
+    "title": "또 그 자리였다 — 영상 특집",
+    "url": "https://youtu.be/5KWRHsP2Iyg",
+    "thumbnail_url": "https://i.ytimg.com/vi/5KWRHsP2Iyg/mqdefault.jpg"
   },
   "methodology": [
     {
