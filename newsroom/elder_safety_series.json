@@ -148,7 +148,10 @@
     "description": "데이터와 지도, 인터랙티브 시각화로 탐사 기획을 살펴봅니다.",
     "url": "https://csycmr.github.io/team_traffic_interactive/"
   },
-  "video": null,
+  "video": {
+    "title": "또 그 자리였다 — 영상 보도",
+    "url": "https://youtu.be/5KWRHsP2Iyg"
+  },
   "methodology": [
     {
       "slug": "planning",
